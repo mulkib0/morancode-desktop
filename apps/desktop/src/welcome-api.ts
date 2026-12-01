@@ -1,6 +1,7 @@
 /** Operations available to the isolated native welcome renderer. */
 
-import type { AccountView, SignInAttemptId } from '@deepseek-ai/dsh-deepseek-account/types'
+// MoRan: 환영 창은 DeepSeek 계정 대신 MoRan 기기 로그인 상태를 받는다. 타입은 아래 `WelcomeLoginView`.
+import type { SignInAttemptId, SignInErrorCode } from '@deepseek-ai/dsh-deepseek-account/types'
 import type { ProductEventMap } from '@deepseek-ai/dsh-client-product-analytics/types'
 import type { DesktopLocale } from './locale.ts'
 
@@ -34,9 +35,9 @@ export interface WelcomeOperations {
   /** @returns the pending notification, clearing it before another renderer can receive it. */
   takeNotice(): Promise<WelcomeNotice | undefined>
   /** @returns account state after starting a login attempt. */
-  startSignIn(): Promise<AccountView>
+  startSignIn(): Promise<WelcomeLoginView>
   /** @param id - attempt to cancel. @returns the settled state. */
-  cancelSignIn(id: SignInAttemptId): Promise<AccountView>
+  cancelSignIn(id: SignInAttemptId): Promise<WelcomeLoginView>
   /** @param id - current waiting attempt whose authorization URL is copied to the system clipboard. */
   copySignInLink(id: SignInAttemptId): Promise<void>
 
@@ -56,7 +57,70 @@ export interface WelcomeOperations {
 /** The renderer receives localized copy, login operations, and safe account snapshots. */
 export type WelcomeApi = DesktopLocale & WelcomeOperations & {
   /** @param listener - safe account snapshot recipient. @returns subscription disposer. */
-  onAccountState(listener: (state: AccountView) => void): () => void
+  onAccountState(listener: (state: WelcomeLoginView) => void): () => void
+  // MoRan: MoRan 전용 문구는 셸 사전(locale.ts) 밖에 둔다. 없으면 렌더러가 로케일 id로 고른다(upstream 테스트의 API 목과 호환).
+  readonly moran?: MoranWelcomeMessages
+}
+
+/**
+ * MoRan 기기 로그인 실패 코드. `role-denied`는 학생 계정, `access-denied`는 브라우저에서 거절,
+ * `storage`는 `credentials.json`을 쓰지 못한 것이다.
+ */
+export type MoranLoginErrorCode =
+  | 'role-denied' | 'access-denied' | 'classroom-inactive' | 'rate-limited' | 'outdated' | 'network' | 'server' | 'storage'
+
+/**
+ * 환영 창이 받는 로그인 시도. DeepSeek `SignInAttemptView`도 이 꼴에 들어맞아 upstream 환영 흐름이 그대로 컴파일된다.
+ * 토큰과 `device_code`는 넣지 않는다. `userCode`와 `verificationUrl`은 브라우저에 보이는 값과 같아 비밀이 아니다.
+ */
+export interface WelcomeLoginAttempt {
+  readonly id: SignInAttemptId
+  readonly phase: 'initializing' | 'waiting-browser' | 'exchanging' | 'committing' | 'succeeded' | 'cancelled' | 'expired' | 'failed'
+  /** 브라우저에 보이는 기기 코드(예: `WDJB-MJHT`). */
+  readonly userCode?: string
+  /** 코드를 담은 로그인 주소(`…/cli/connect?code=…`). */
+  readonly verificationUrl?: string
+  readonly expiresAt?: number
+  readonly errorCode?: MoranLoginErrorCode | SignInErrorCode
+}
+
+/** 환영 창이 받는 로그인 상태 한 장. */
+export interface WelcomeLoginView {
+  readonly status: 'signed-out' | 'signed-in' | 'credential-stored'
+  readonly attempt: WelcomeLoginAttempt | null
+}
+
+/** 환영 창의 MoRan 문구. 값은 `src/moran/messages.ts`(ko·en)에 있다. */
+export interface MoranWelcomeMessages {
+  readonly windowTitle: string
+  readonly brand: string
+  readonly badge: string
+  readonly title: string
+  readonly subtitle: string
+  readonly signIn: string
+  readonly teacherOnly: string
+  readonly cliHelp: string
+  readonly waitingTitle: string
+  readonly codeLabel: string
+  readonly waitingBody: string
+  readonly opening: string
+  readonly completing: string
+  readonly copyHelp: string
+  readonly addressLabel: string
+  readonly copyLink: string
+  readonly copied: string
+  readonly copyFailed: string
+  readonly cancel: string
+  readonly deniedBadge: string
+  readonly deniedTitle: string
+  readonly deniedBody: string
+  readonly deniedAction: string
+  readonly expiredBadge: string
+  readonly expiredTitle: string
+  readonly expiredBody: string
+  readonly failedTitle: string
+  readonly failedBody: string
+  readonly retry: string
 }
 
 /** Authentication facts supplied at cold start or after a completed sign-out. */

@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { app, BrowserWindow, ipcMain, type BrowserWindowConstructorOptions, type IpcMainInvokeEvent } from 'electron'
 import type { DesktopLocale } from './locale.ts'
 import { WELCOME_IPC, type WelcomeOperations } from './welcome-api.ts'
+import { moranMessages } from './moran/messages.ts'
 
 /**
  * Resolve the fixed-size welcome window's native material and controls.
@@ -23,7 +24,8 @@ export function welcomeWindowOptions(platform: NodeJS.Platform, locale: DesktopL
     maximizable: false,
     fullscreenable: false,
     show: false,
-    title: locale.messages.welcomeTitle,
+    // MoRan: 창 제목은 언제나 MoRanCode다(문구 정본 welcome "창 제목").
+    title: moranMessages(locale.id).welcome.windowTitle,
     backgroundColor: platform === 'darwin' || platform === 'win32' ? '#00000000' : '#FFFFFF',
     ...(platform === 'darwin' ? {
       titleBarStyle: 'hidden',

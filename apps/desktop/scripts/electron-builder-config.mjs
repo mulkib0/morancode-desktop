@@ -20,10 +20,7 @@ import {
   resolveWindowsUpdatePublisher,
   scrubWindowsSigningEnvironment,
 } from './windows-sign.mjs'
-import { resolveDesktopAutoUpdateConfig } from './desktop-auto-update-environment.mjs'
 import { resolveDesktopBuildCommit } from './desktop-build-commit.mjs'
-import { resolveDesktopBuildVersion } from './desktop-build-version.mjs'
-import { resolveDesktopPolicyEnvironment } from './desktop-policy-environment.mjs'
 import { desktopArtifactOutput, desktopTargetBuildPaths, resolveDesktopBuildTarget } from './desktop-build-paths.mjs'
 import { installWindowsDirectoryInstaller } from './windows-directory-installer.mjs'
 import { preserveWindowsRuntimeSignature, signWindowsCode } from './windows-runtime-signature.mjs'
@@ -34,6 +31,11 @@ import {
   verifyMacOSAppUpdateConfig,
   writeMacOSAppUpdateConfig,
 } from './macos-app-update-config.mjs'
+// MoRan: 식별 정보와 앱 버전을 한곳(moran-app.mjs)에서 읽는다.
+import {
+  MORAN_APP_VERSION, MORAN_ARTIFACT_PREFIX, MORAN_MICROPHONE_USAGE, MORAN_PACKAGE_NAME, MORAN_PRODUCT_NAME,
+  MORAN_PUBLISHER, MORAN_URL_SCHEME,
+} from './moran-app.mjs'
 
 /**
  * Create electron-builder configuration from one release environment.
@@ -66,7 +68,8 @@ export function createElectronBuilderConfig(
   if (skipNotarization && (unsigned || resolvedPlatform !== 'darwin')) throw new Error('Skipping notarization requires a signed macOS build')
   const packagesMacOS = targetPlatform === 'darwin' || (targetPlatform === undefined && hostPlatform === 'darwin')
   const packagesWindows = resolvedPlatform === 'win32'
-  const policy = packagesMacOS && unsigned ? undefined : resolveDesktopPolicyEnvironment(env)
+  // MoRan: DeepSeek 강제 업데이트 정책을 어떤 빌드에도 싣지 않는다. 정책 환경 변수 없이 빌드된다.
+  const policy = undefined
   if (resolvedPlatform === 'win32') installWindowsDirectoryInstaller()
   const macOSSigning = packagesMacOS && !unsigned ? resolveMacOSSigningEnvironment(env) : undefined
   if (packagesMacOS && !unsigned && !skipNotarization) resolveMacOSNotarizationEnvironment(env)
@@ -99,28 +102,32 @@ export function createElectronBuilderConfig(
   if (windowsSigner !== undefined) {
     installWindowsNsisBootstrapSigner({ sign: windowsSigner })
   }
-  const update = unsigned ? undefined : resolveDesktopAutoUpdateConfig(env, resolvedPlatform, resolvedArch)
+  // MoRan: 자동 업데이트 피드(download.deepseek.com)를 어떤 빌드에도 싣지 않는다. app-update.yml 쓰기·검증도 건너뛴다.
+  const update = undefined
   if (preparedRuntime !== undefined) buildPaths.dsh = preparedRuntime
   // electron-builder merges extraMetadata into the packaged manifest, so a build version here reaches
   // the artifact names, the update feed, and the installed app.getVersion() the updater compares against.
   const productVersion = JSON.parse(readFileSync(fileURLToPath(new URL('../package.json', import.meta.url)), 'utf8')).version
-  const buildVersion = resolveDesktopBuildVersion(env, productVersion)
   const packaged = resolveDesktopBuildCommit(env)
   return {
     appId,
-    protocols: [{ name: 'DeepSeek Harness', schemes: ['dsh'] }],
+    // MoRan: 제품 이름과 스킴.
+    protocols: [{ name: MORAN_PRODUCT_NAME, schemes: [MORAN_URL_SCHEME] }],
     extraMetadata: {
       dshDesktopAppId: appId,
       dshDesktopUpdateChannel: update?.channel ?? 'nightly',
       ...(policy === undefined ? {} : { dshMandatoryUpdatePolicy: policy }),
-      ...buildVersion === productVersion ? {} : { version: buildVersion },
+      // MoRan: 앱 버전은 dsh 버전과 따로 간다. dsh 쪽 검사는 런타임 설명서의 dsh 버전(productVersion)을 본다.
+      name: MORAN_PACKAGE_NAME,
+      version: MORAN_APP_VERSION,
       ...packaged === undefined ? {} : { dshBuildCommit: packaged.commit, dshBuildDirty: packaged.dirty },
     },
-    productName: 'DeepSeek Harness',
-    // The default copyright uses author.name; this line names the product instead.
-    copyright: `Copyright © ${new Date().getFullYear()} \${productName}`,
+    // MoRan: 제품 이름과 발행자.
+    productName: MORAN_PRODUCT_NAME,
+    copyright: `Copyright © ${new Date().getFullYear()} ${MORAN_PUBLISHER}`,
     // Unsigned builds carry their own suffix so a shared file can never pass for a release artifact.
-    artifactName: `deepseek-harness-\${version}-\${os}-\${arch}${output.suffix}.\${ext}`,
+    // MoRan: 산출물 이름.
+    artifactName: `${MORAN_ARTIFACT_PREFIX}-\${version}-\${os}-\${arch}${output.suffix}.\${ext}`,
     directories: { output: output.directory },
     asar: true,
     electronDist: buildPaths.electron,
@@ -162,14 +169,19 @@ export function createElectronBuilderConfig(
       { from: fileURLToPath(new URL('../resources/icon-windows.png', import.meta.url)), to: 'icon.png' },
       // Windows tray bitmaps; macOS keeps the Dock and ships no menu bar icon.
       ...(packagesWindows ? [{ from: fileURLToPath(new URL('../resources/tray-windows.ico', import.meta.url)), to: 'tray.ico' }] : []),
+      // MoRan: 저장소 루트의 MIT 고지와 제3자 고지를 resourcesPath 바로 아래에 싣는다.
+      { from: fileURLToPath(new URL('../../../LICENSE', import.meta.url)), to: 'LICENSE' },
+      { from: fileURLToPath(new URL('../../../THIRD_PARTY_NOTICES.md', import.meta.url)), to: 'THIRD_PARTY_NOTICES.md' },
     ],
     mac: {
-      icon: fileURLToPath(new URL('../resources/icon-macos.png', import.meta.url)),
+      // MoRan: 16·32px 칸을 따로 그린 .icns(apps/desktop/scripts/moran-icons.ts). 1024 PNG에서 줄이면 작은 칸의 점이 메워진다.
+      icon: fileURLToPath(new URL('../resources/icon-macos.icns', import.meta.url)),
       category: 'public.app-category.developer-tools',
       // macOS matches the application locale against this bundle, not Electron Framework resources.
       extendInfo: {
-        CFBundleLocalizations: ['en', 'zh_CN', 'ja', 'es', 'fr', 'de', 'ru', 'pt'],
-        NSMicrophoneUsageDescription: 'DeepSeek Harness uses your microphone to transcribe speech into message drafts.',
+        // MoRan: 한국어 번들 언어와 마이크 사용 설명.
+        CFBundleLocalizations: ['en', 'ko', 'zh_CN', 'ja', 'es', 'fr', 'de', 'ru', 'pt'],
+        NSMicrophoneUsageDescription: MORAN_MICROPHONE_USAGE,
       },
       // Ad-hoc signing keeps the modified Electron executable runnable without a Developer ID.
       identity: unsigned ? '-' : macOSSigning?.signingIdentity,
@@ -245,7 +257,8 @@ export function createElectronBuilderConfig(
       )
     },
     win: {
-      icon: fileURLToPath(new URL('../resources/icon-windows.png', import.meta.url)),
+      // MoRan: 16~32px 칸을 따로 그린 .ico(apps/desktop/scripts/moran-icons.ts).
+      icon: fileURLToPath(new URL('../resources/icon-windows.ico', import.meta.url)),
       forceCodeSigning: !unsigned,
       signtoolOptions: {
         sign: windowsSigner,
@@ -267,7 +280,8 @@ export function createElectronBuilderConfig(
       perMachine: false,
       allowElevation: false,
       allowToChangeInstallationDirectory: false,
-      installerLanguages: readInstallerLocales().map(locale => locale.id),
+      // MoRan: 설치기는 한국어 하나로 낸다(문구는 installer/locales/ko_KR.json).
+      installerLanguages: ['ko_KR'],
       differentialPackage: true,
     },
     detectUpdateChannel: false,

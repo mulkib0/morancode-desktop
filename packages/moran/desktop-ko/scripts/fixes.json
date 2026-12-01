@@ -1,0 +1,188 @@
+{
+  "settings.models": {
+    "welcomeBody": {
+      "ko": "MoRanCode Desktop은 지금 교사 계정 전용 알파예요. 아직 다듬을 곳이 많고, 기능은 앞으로 빠르게 바뀔 수 있어요.\n\n불편한 점이나 바라는 점이 있으면 MoRan에 알려 주세요.",
+      "why": "원문은 DeepSeek Harness 0.2 미리보기와 전 세계 개발자 생태계 이야기라 MoRanCode에 맞지 않는다. 공통 규칙의 사실(교사 계정 전용 알파)로 다시 썼다. 문단 나눔(\\n\\n)은 원문대로 둘이다"
+    },
+    "welcomeTitle": {
+      "ko": "알파 안내",
+      "why": "본문을 알파 안내로 바꿨으니 제목도 맞춘다(정본 배지 '알파')"
+    },
+    "onboardingSaving": {
+      "ko": "저장 중…",
+      "why": "용어 통일: 'Saving…'를 여러 이름공간에서 같은 말로"
+    }
+  },
+  "conversation": {
+    "tool.title.createSchedule": {
+      "ko": "예약 작업 만들기",
+      "why": "용어 통일: automation task → 예약 작업(용어집을 고친 뒤 다시 받음)"
+    },
+    "tool.title.listSchedules": {
+      "ko": "예약 작업 목록 보기",
+      "why": "용어 통일: automation task → 예약 작업(용어집을 고친 뒤 다시 받음)"
+    },
+    "tool.title.viewSchedule": {
+      "ko": "예약 작업 보기",
+      "why": "용어 통일: automation task → 예약 작업(용어집을 고친 뒤 다시 받음)"
+    },
+    "tool.title.editSchedule": {
+      "ko": "예약 작업 수정",
+      "why": "용어 통일: automation task → 예약 작업(용어집을 고친 뒤 다시 받음)"
+    },
+    "tool.title.deleteSchedule": {
+      "ko": "예약 작업 삭제",
+      "why": "용어 통일: automation task → 예약 작업(용어집을 고친 뒤 다시 받음)"
+    },
+    "tool.title.updateSchedule": {
+      "ko": "예약 작업 업데이트",
+      "why": "용어 통일: automation task → 예약 작업(용어집을 고친 뒤 다시 받음)"
+    },
+    "detail.schedule.empty": {
+      "ko": "예약 작업 없음",
+      "why": "용어 통일: automation task → 예약 작업(용어집을 고친 뒤 다시 받음)"
+    },
+    "detail.schedule.count": {
+      "ko": "예약 작업 {count}개",
+      "why": "용어 통일: automation task → 예약 작업(용어집을 고친 뒤 다시 받음)"
+    }
+  },
+  "chat": {
+    "message.trigger.schedule": {
+      "ko": "예약 작업",
+      "why": "용어 통일: automation task → 예약 작업(용어집을 고친 뒤 다시 받음)"
+    },
+    "message.stopped": {
+      "ko": "멈춤",
+      "why": "용어 통일: 'Stopped'를 여러 이름공간에서 같은 말로"
+    }
+  },
+  "desktop-shell": {
+    "welcomeKeyDescription": {
+      "ko": "MoRanCode를 시작하려면 모델을 설정하세요",
+      "why": "DeepSeek 모델 이름을 뺐다(DeepSeek API 키 화면은 MoRan 로그인으로 바뀌어 쓰이지 않을 가능성이 높다)"
+    }
+  },
+  "cordis": {
+    "body.copied": {
+      "ko": "복사했어요",
+      "why": "용어 통일: Copied → 정본 '복사했어요'"
+    }
+  },
+  "documentMarkdown": {
+    "code.copied": {
+      "ko": "복사했어요",
+      "why": "용어 통일: Copied → 정본 '복사했어요'"
+    }
+  },
+  "fileActions": {
+    "menu.copied": {
+      "ko": "복사했어요",
+      "why": "용어 통일: Copied → 정본 '복사했어요'"
+    }
+  },
+  "job": {
+    "terminal.copied": {
+      "ko": "복사했어요",
+      "why": "용어 통일: Copied → 정본 '복사했어요'"
+    }
+  },
+  "open-in-app": {
+    "menu.copied": {
+      "ko": "복사했어요",
+      "why": "용어 통일: Copied → 정본 '복사했어요'"
+    }
+  },
+  "settings.agentPreset": {
+    "guideCopied": {
+      "ko": "복사했어요",
+      "why": "용어 통일: Copied → 정본 '복사했어요'"
+    },
+    "inUse": {
+      "ko": "새 대화 기본값",
+      "why": "비전 검수(vision-1·2) 반영"
+    },
+    "setDefault": {
+      "ko": "새 대화 기본값으로 설정",
+      "why": "비전 검수(vision-1·2) 반영"
+    }
+  },
+  "sidebarCodePreview": {
+    "copied": {
+      "ko": "복사했어요",
+      "why": "용어 통일: Copied → 정본 '복사했어요'"
+    }
+  },
+  "workspace": {
+    "hover.copied": {
+      "ko": "복사했어요",
+      "why": "용어 통일: Copied → 정본 '복사했어요'"
+    },
+    "search.clear": {
+      "ko": "검색어 지우기",
+      "why": "용어 통일: 'Clear search'를 여러 이름공간에서 같은 말로"
+    }
+  },
+  "documentHtml": {
+    "loading": {
+      "ko": "문서를 표시하는 중...",
+      "why": "용어 통일: 'Rendering document...'를 여러 이름공간에서 같은 말로"
+    }
+  },
+  "schedule.manager": {
+    "search.clear": {
+      "ko": "검색어 지우기",
+      "why": "용어 통일: 'Clear search'를 여러 이름공간에서 같은 말로"
+    }
+  },
+  "sidebarExcel": {
+    "loading": {
+      "ko": "문서를 표시하는 중...",
+      "why": "용어 통일: 'Rendering document...'를 여러 이름공간에서 같은 말로"
+    }
+  },
+  "sidebarImage": {
+    "loading": {
+      "ko": "문서를 표시하는 중...",
+      "why": "용어 통일: 'Rendering document...'를 여러 이름공간에서 같은 말로"
+    }
+  },
+  "sidebarOffice": {
+    "loading": {
+      "ko": "문서를 표시하는 중...",
+      "why": "용어 통일: 'Rendering document...'를 여러 이름공간에서 같은 말로"
+    }
+  },
+  "sidebarPdf": {
+    "loading": {
+      "ko": "문서를 표시하는 중...",
+      "why": "용어 통일: 'Rendering document...'를 여러 이름공간에서 같은 말로"
+    }
+  },
+  "permission.access": {
+    "confirm.description": {
+      "ko": "전체 권한을 켜면 확인 단계가 줄어들고, 에이전트가 민감한 동작, 파일 변경, 외부 명령 실행 등 더 많은 작업을 직접 수행할 수 있어요. 현재 작업을 신뢰할 수 있을 때만 사용하세요.",
+      "why": "비전 검수(vision-1·2) 반영"
+    },
+    "confirm.acknowledge": {
+      "ko": "위험을 이해했고 계속할게요",
+      "why": "비전 검수(vision-1·2) 반영"
+    },
+    "auto.confirm.acknowledge": {
+      "ko": "이 위험을 이해했고 계속할게요",
+      "why": "비전 검수(vision-1·2) 반영"
+    }
+  },
+  "settings.permission": {
+    "confirm.acknowledge": {
+      "ko": "위험을 이해했고 계속할게요",
+      "why": "비전 검수(vision-1·2) 반영"
+    }
+  },
+  "command": {
+    "description.permission": {
+      "ko": "권한 모드를 바꿔요 (샌드박스 모드 + 승인 정책)",
+      "why": "비전 검수(vision-1·2) 반영"
+    }
+  }
+}

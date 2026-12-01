@@ -1,0 +1,87 @@
+/*
+ * 예산 소진 카드(바탕은 대화상자 판 --dsw-alias-bg-layer-2: 밝은 화면은 흰색, 어두운 화면은 띄운 판): 리브랜딩 시트 .upd(폭 360, 안쪽 24, 모서리 16, 사이 10, 1px 선 + 띄운 그림자),
+ * 배지 .badge.err(높이 20, 좌우 6, 모서리 6, 12px, 아이콘 12), 제목 16/24, 본문 13/21 보조색, 단추 .btn.primary(높이 32, 좌우 12, 모서리 8, 13px).
+ * Modal 기본 카드(.dialog)의 폭·안쪽·모서리를 같은 요소에서 덮으므로 선택자를 두 번 써서 이긴다.
+ */
+
+.card.card {
+  gap: 10px;
+  width: min(360px, 100%);
+  padding: 24px;
+  border-radius: var(--dsw-radius-lg);
+  background: var(--dsw-alias-bg-layer-2);
+  box-shadow: 0 0 0 1px var(--dsw-alias-border-l2), var(--dsw-elevation-prominent);
+  color: var(--dsw-alias-label-primary);
+}
+
+.badge {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--dsw-radius-xs);
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, var(--dsw-alias-bg-layer-2));
+  color: var(--dsw-alias-state-error-primary);
+  font-size: 12px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.badge svg {
+  stroke-width: 1.5;
+}
+
+.title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: inherit;
+  line-height: 24px;
+}
+
+.body {
+  margin: 0;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+  line-height: 21px;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.confirm {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-button-primary-fill);
+  color: var(--dsw-alias-label-primary-foreground);
+  font: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .confirm:hover {
+    opacity: 0.88;
+  }
+}
+
+.confirm:active {
+  opacity: 0.76;
+}
+
+.confirm:focus-visible {
+  outline: 2px solid var(--dsw-alias-link);
+  outline-offset: 2px;
+}

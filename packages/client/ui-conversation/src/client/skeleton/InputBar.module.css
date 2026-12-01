@@ -39,6 +39,58 @@
   padding: 0 var(--dsh-composer-side-clearance);
 }
 
+/* MoRan: 입력창 시안 36(받침대). 카드와 받침을 한 칸에 묶는다. 받침이 없으면 카드가 칸을 다 쓴다. */
+.stand {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: var(--dsh-composer-card-max-width);
+}
+
+/* 카드를 양옆 12px 좁혀 받침 위에 올린다. 받침이 카드 아래로 18px 들어가므로 카드가 위에 그려진다. */
+.standWithBase .card {
+  z-index: 1;
+  width: calc(100% - 24px);
+  margin-inline: auto;
+}
+
+/* 받침: 카드보다 양옆 12px 넓은 판. 카드 아래 틈에 고정 입력 키와 이름을 적는다. */
+.base {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 16px;
+  margin-top: -18px;
+  padding: 26px 14px 8px;
+  border-radius: var(--dsw-radius-xl);
+  background: var(--dsw-alias-bg-module-platform);
+  box-shadow: inset 0 0 0 1px var(--dsw-alias-border-l1);
+  color: var(--dsw-alias-label-caption);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+/* 손가락 입력이 주인 기기에서는 키 안내가 쓸모없어 받침을 감추고 카드를 원래 폭으로 돌린다
+   (메뉴의 단축키 표시와 같은 기준). */
+@media (pointer: coarse) {
+  .base {
+    display: none;
+  }
+
+  .standWithBase .card {
+    width: 100%;
+  }
+}
+
 .notice {
   width: 100%;
   max-width: var(--dsh-composer-card-max-width);
@@ -68,7 +120,14 @@
   border: 0;
   --dsw-elevation-stroke-color: var(--dsw-alias-border-l2);
   border-radius: var(--dsw-radius-panel);
-  background: var(--dsw-specific-input-major);
+  /* MoRan: 입력창 시안 08(두 모서리) — 왼쪽 위 파랑, 오른쪽 아래 분홍 번짐을 입력 표면 위에 얹는다. */
+  /* MoRan: 두 색 값(시안 08 그대로)은 @morancode/desktop-theme의 --moran-composer-mesh-* 토큰이 싣는다. */
+  --dsh-composer-mesh-blue: var(--moran-composer-mesh-blue);
+  --dsh-composer-mesh-pink: var(--moran-composer-mesh-pink);
+  background:
+    radial-gradient(70% 110% at 0% 0%, color-mix(in srgb, var(--dsh-composer-mesh-blue) 30%, transparent), transparent 50%),
+    radial-gradient(70% 110% at 100% 100%, color-mix(in srgb, var(--dsh-composer-mesh-pink) 26%, transparent), transparent 50%),
+    var(--dsw-specific-input-major);
   box-shadow: var(--dsw-elevation-soft);
   /* The draft text follows the Settings font-size preference (the textarea,
      mirror, and backdrop all inherit from here, so the three layers stay in
@@ -96,6 +155,8 @@
    inside the rounded box prevents clipped corner pixels from reading heavier. */
 .cardWorkspaceTrigger {
   --dsw-elevation-stroke-color: transparent;
+  /* MoRan: 작업 공간 선택 상태는 입력창이 아니므로 번짐 없이 기본 표면을 쓴다. */
+  background: var(--dsw-specific-input-major);
   cursor: pointer;
 }
 
@@ -392,9 +453,8 @@
   cursor: default;
 }
 
-/* Primary send (figma IconButton 34:10465): 34px circle, #3964FE light /
-   #679EFE dark — the info-fill pair (500→400), NOT button-primary (ink);
-   white glyph; empty text = 0.4 opacity. */
+/* Primary send (figma IconButton 34:10465): 34px circle, NOT button-primary
+   (ink); white glyph; empty text = 0.4 opacity. */
 .primary {
   display: grid;
   place-items: center;
@@ -404,12 +464,13 @@
   border: none;
   border-radius: 999px;
   corner-shape: round;
-  background: var(--dsw-alias-button-info-fill);
+  /* MoRan: 시안 08 — 카드의 두 모서리 색을 잇는 파랑→분홍 그라디언트. */
+  background: linear-gradient(135deg, var(--dsh-composer-mesh-blue), var(--dsh-composer-mesh-pink));
   /* On-color ink, not the foreground token: the arrow stays white on the blue
      fill in both themes (design 34:10465). */
   color: var(--dsw-alias-label-on-color);
   cursor: pointer;
-  transition: background-color 100ms ease;
+  transition: filter 100ms ease;
   /* Opts out of the row's 2px downward shift (.row top pad): the send circle
      keeps its original seat while the smaller chips sit lower. Transform, not
      margin, so flex centering math is untouched. */
@@ -422,8 +483,9 @@
 }
 
 @media (hover: hover) {
+  /* MoRan: 그라디언트를 단색으로 덮지 않고 밝기만 올린다. */
   .primary:hover:not(:disabled) {
-    background: var(--dsw-alias-button-info-hover);
+    filter: brightness(1.08);
   }
 }
 

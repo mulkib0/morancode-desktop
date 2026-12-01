@@ -7,7 +7,9 @@
   "include": [
     "src/client",
     "src/welcome-api.ts",
-    "src/locale.ts"
+    "src/locale.ts",
+    // MoRan: 환영 창 렌더러가 MoRan 문구를 고른다.
+    "src/moran/messages.ts"
   ],
   "references": [
     {

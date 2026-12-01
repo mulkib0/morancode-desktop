@@ -16,10 +16,14 @@ const CLIENT_BUILD_ENV_PREFIX = 'DSH_CLIENT_'
 /** Non-public selector used by build orchestration to request a named client profile. */
 export const CLIENT_BUILD_PROFILE_SELECTOR = 'DSH_BUILD_CLIENT_PROFILE'
 
+// MoRan: 포크의 모든 클라이언트 빌드가 싣는 창 제목. 프로필 없는 빌드에서는 상속한 값이 이긴다.
+const MORAN_CLIENT_TITLE = 'MoRanCode'
+
 /** Public client environment required by official DSH artifacts. */
 const OFFICIAL_CLIENT_BUILD_ENVIRONMENT = {
   DSH_CLIENT_BUILD_PROFILE: 'official',
-  DSH_CLIENT_TITLE: 'DeepSeek Harness',
+  // MoRan: 창 제목.
+  DSH_CLIENT_TITLE: MORAN_CLIENT_TITLE,
 } as const
 
 /** Public variable carrying the source commit embedded in client artifacts. */
@@ -191,7 +195,8 @@ export function resolveClientBuildEnvironment(
   environment: NodeJS.ProcessEnv,
   profile: string | undefined = environment[CLIENT_BUILD_PROFILE_SELECTOR],
 ): ClientBuildEnvironment {
-  if (profile === undefined) return clientBuildEnvironment(environment)
+  // MoRan: 프로필 없는 빌드(build:artifacts 등)도 창 제목을 싣는다.
+  if (profile === undefined) return clientBuildEnvironment({ DSH_CLIENT_TITLE: MORAN_CLIENT_TITLE, ...environment })
   if (profile === 'official' || profile === 'local') {
     const commitHash = environment[CLIENT_COMMIT_HASH_VARIABLE]
     const version = environment[CLIENT_VERSION_VARIABLE]
@@ -206,6 +211,8 @@ export function resolveClientBuildEnvironment(
       DSH_CLIENT_VERSION: version,
       ...(profile === 'official' ? OFFICIAL_CLIENT_BUILD_ENVIRONMENT : {
         DSH_CLIENT_BUILD_PROFILE: 'local',
+        // MoRan: unsigned·로컬 빌드도 창 제목을 싣는다.
+        DSH_CLIENT_TITLE: MORAN_CLIENT_TITLE,
         ...(environment.DSH_CLIENT_GIT_DIRTY === 'true' ? { DSH_CLIENT_GIT_DIRTY: 'true' } : {}),
       }),
     }

@@ -1,0 +1,55 @@
+# @morancode/desktop-models
+
+MoRanCode Desktop의 모델 프로바이더(행 `moran-models`, Host 쪽)와 앱 레이어 `moran.patch.yml`을 담는다.
+
+## 하는 일
+
+- `moran` 라우트에 MoRan 게이트웨이(`<publicUrl>/api/cli`, OpenAI 호환) `LlmAdapter`를 올린다.
+- 모델 목록: `GET /api/cli/session`의 별칭. 아는 별칭은 `ultrafast, fast, basic, deep, superdeep` 순서, 모르는 별칭은 서버 순서로 뒤에 둔다(CLI `sortMoranAliases`와 같다). 선택기에는 `ultrafast, basic, deep, superdeep` 네 개만 이 순서로 올린다(사용자 결정 2026-11-30, `PICKER_ALIASES`). 서버가 그 가운데 일부만 주면 준 것만 올린다. `fast`, 모르는 별칭, `purpose`가 `aux`·`vision`인 별칭과 `vision_alias`는 목록에서 빼고 호출은 받는다.
+- 가상 모델 id `aux`·`vision`은 서버의 그 `purpose` 별칭으로 바꿔 부른다. 레이어의 `session-title-llm`이 `moran/aux`를 쓴다.
+- 레이어의 `workspace-controller` 행은 환경 변수 `MORAN_DOCUMENTS_DIR`가 있으면 그것을 문서 폴더로 쓴다(격리 실행용). 없으면 OS 문서 폴더이고, 기본 작업 폴더는 `<문서>/MoRanCode/default-workspace`다.
+- 호출: `POST /api/cli/chat/completions`(`stream: true`, `stream_options.include_usage`, `session_id`). 글·추론(`reasoning_content`/`reasoning`)·도구 호출 조각·사용량·끝난 까닭을 DSH 청크로 바꾼다.
+- 첫 목록을 받으면 저장된 기본 모델이 `moran`이 아닐 때 `basic`(없으면 가운데 것)으로 한 번 저장하고 `llm/models-updated`를 다시 보낸다.
+
+## 자격 증명
+
+- `<MORAN_HOME 또는 QWEN_HOME 또는 ~/.moran>/credentials.json`을 요청마다 읽는다. 토큰은 `authorization` 헤더에만 싣고 `process.env`·설정·로그·오류 글·세션 로그에 넣지 않는다. 서버 오류 글에 토큰이 들어 있으면 `[redacted]`로 지운다.
+- `DSH_HOME`이 `<MORAN_HOME>/accounts/<key>/dsh` 꼴이면 파일의 `publicUrl`·`username`으로 계산한 키와 대조한다. 다르면 부르지 않고 "앱을 다시 시작" 오류를 낸다. 그 꼴이 아니면(개발용 웹 Host) 대조를 건너뛴다.
+
+## 오류
+
+| 응답 | 코드 | 글 |
+|---|---|---|
+| 자격 증명 없음, 401 | `ACCOUNT_TOKEN_INVALID` | 다시 로그인 안내. 데스크톱 앱에서는 `desktop-shell`(`src/client/reauth.ts`)이 이 코드로 끝난 새 턴을 보고 셸의 다시 로그인 대화상자를 띄운다(확인하면 로그인 정보를 지우고 환영 창으로 다시 시작) |
+| 계정 바뀜 | `ACCOUNT_TOKEN_INVALID` | 앱을 다시 시작 |
+| 402 | `QUOTA`(`status: 402`) | 서버 글 |
+| 403 `classroom_inactive` | `HTTP_403` | 선생님께 물어보기 |
+| `unknown_alias`·`alias_forbidden` | `MODEL_UNSUPPORTED` | 서버 글 |
+| 컨텍스트 초과 글 | `CONTEXT_WINDOW_EXCEEDED` | 서버 글 |
+| 429 | `RATE_LIMIT`(`retry-after` 반영) | 서버 글 |
+| 502 `upstream_rejected` | `HTTP_502` | 새 대화 안내 |
+| 그 밖의 5xx, 스트림 안 오류 | `SERVER` | 서버 글 |
+| 네트워크 | `TRANSPORT` | 원점만 담은 안내 |
+
+`AUTH`·`ACCOUNT_SIGN_IN_REQUIRED`는 쓰지 않는다. 채팅 UI가 그 코드를 DeepSeek용 고정 문구로 바꾸기 때문이다.
+
+## 개발용 fixture 모드
+
+`MORAN_MODELS_FIXTURE=1`이면 서버·자격 증명 없이 선택기의 네 별칭을 준다. `NODE_ENV=production`이거나, 모듈 경로가 `.asar` 안이거나, 위쪽 폴더에 `.git`이 없으면(설치된 앱) 무시한다. fixture 모드의 호출은 `MODEL_UNSUPPORTED`로 실패한다.
+
+## Model Experience
+
+### Request context and condition
+
+#### What the model sees
+
+이 패키지는 모델이 읽는 글을 더하지 않는다. 런타임이 투영한 요청을 OpenAI chat 메시지로 옮길 뿐이다: 맨 앞 system 글은 첫 `system` 메시지 하나로 합치고, 중간의 system·developer 글은 `<system-reminder>` user 메시지로, 어시스턴트 추론은 `reasoning_content`로 돌려보낸다. 이 라우트는 입력을 `text`만 받는다고 알리므로 이미지는 런타임이 글자 자리표시로 바꾼다. 도구 선언은 늘 완전한 목록이다(`toolUpdate`를 알리지 않는다).
+
+## Known Limitations and Deferred Work
+
+- vision 다리가 없다. 서버가 이미지를 받는 별칭을 주어도 이미지는 자리표시 글로 간다.
+- 402의 MoRan 문구(개인 한도·학교 크레딧)는 `QUOTA` 코드 때문에 채팅 UI가 고정 문구로 바꾼다. `shell.quota-notice` 슬롯을 맡는 클라이언트 플러그인(2단계 `moran-budget`)이 필요하다.
+- 401 뒤 환영 창(다시 로그인)으로 돌려보내는 흐름은 셸 몫이다. 이 패키지는 오류 글만 낸다.
+- 안내 글은 한국어 한 벌이다(Host 쪽에 로케일이 없다).
+- 목록 캐시 30초·실패 캐시 5초·갱신 간격 5분은 상수다. `Config`를 두려면 `@deepseek-ai/schemastery` 의존(설치)이 필요하다.
+- 압축 요약(`compaction-basic`)은 프리셋 안 행이라 레이어가 닿지 않는다. 설정이 없으면 직전 요청의 대화 모델로 간다(`compaction-basic/src/summarizer.ts`).

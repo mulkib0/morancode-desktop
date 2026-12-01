@@ -1,0 +1,16 @@
+{
+  "menu.copyMarkdown": "Markdown으로 대화 복사",
+  "menu.download": "대화 기록 내려받기",
+  "menu.feedback": "피드백",
+  "toast.copied": "대화를 Markdown으로 복사했어요.",
+  "toast.preparationFailed": "복사할 대화를 읽지 못했어요. 다시 시도하세요.",
+  "toast.clipboardFailed": "클립보드에 쓰지 못했어요. 클립보드 권한을 확인한 뒤 다시 시도하세요.",
+  "dialog.session": "대화: {sessionId}",
+  "dialog.preparingTitle": "대화 내보내는 중",
+  "dialog.preparingDescription": "선택한 대화와 하위 대화, 첨부 파일을 담은 ZIP 파일을 준비하고 있어요.",
+  "dialog.successTitle": "대화 내려받기를 시작했어요",
+  "dialog.successDescription": "브라우저에서 대화 ZIP 파일을 내려받고 있어요.",
+  "dialog.errorTitle": "대화를 내보내지 못했어요",
+  "dialog.close": "닫기",
+  "dialog.commandFailed": "대화 내보내기를 시작하지 못했어요."
+}

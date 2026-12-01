@@ -14,6 +14,10 @@ import type { DesktopRuntimeDescriptor } from '../src/runtime-tree.ts'
 
 const OFFICE_SKILLS = ['office', 'office-docx', 'office-pptx', 'office-xlsx']
 
+
+// MoRan: MoRan 레이어(@morancode/desktop-models/moran.patch.yml)가 plugin-manager 행을 끈다.
+const MORAN_PLUGIN_MANAGER_ENABLED = false
+
 /**
  * Require each bundled Office skill to be listed and loaded with a nonempty body.
  * @param results - Host probe results; `bytes` is the loaded body length, 0 when unlisted or not loaded.
@@ -171,7 +175,8 @@ export function apply(ctx) {
   }
 }
 `)
-    writeFileSync(join(plugin, 'bundle.yml'), '- insert:\n    - id: desktop-runtime-smoke-plugin\n      name: desktop-runtime-smoke-plugin\n      inject: [webServer, officeKit, pluginManager, skills]\n')
+    // MoRan: MoRan 레이어가 plugin-manager 행을 끄므로 스모크 플러그인은 pluginManager를 inject하지 않는다.
+    writeFileSync(join(plugin, 'bundle.yml'), '- insert:\n    - id: desktop-runtime-smoke-plugin\n      name: desktop-runtime-smoke-plugin\n      inject: [webServer, officeKit, skills]\n')
     cpSync(plugin, join(profile, 'node_modules', pluginName), { recursive: true })
     const manifest = JSON.parse(readFileSync(join(profile, 'package.json'), 'utf8')) as {
       dependencies?: Record<string, string>
@@ -193,13 +198,16 @@ export function apply(ctx) {
     }
     const pluginResponse = await fetch(new URL('/desktop-smoke', ready.url), { headers: { cookie } })
     if (await pluginResponse.text() !== 'plugin route ready') throw new Error('desktop runtime: plugin HTTP route failed')
-    const installation = await fetch(new URL('/desktop-smoke-install', ready.url), {
-      headers: { cookie }, signal: AbortSignal.timeout(120_000),
-    })
-    const installationResult = await installation.text()
-    const installed = await fetch(new URL('/desktop-smoke-installed', ready.url), { headers: { cookie } })
-    if (!installation.ok || !installed.ok || await installed.text() !== 'installed plugin ready') {
-      throw new Error(`desktop runtime: bundled pnpm plugin installation failed: ${installationResult}`)
+    // MoRan: plugin-manager 행이 꺼져 런타임 플러그인 설치는 확인하지 않는다. 번들 pnpm은 위의 CLI 설치·제거가 확인한다.
+    if (MORAN_PLUGIN_MANAGER_ENABLED) {
+      const installation = await fetch(new URL('/desktop-smoke-install', ready.url), {
+        headers: { cookie }, signal: AbortSignal.timeout(120_000),
+      })
+      const installationResult = await installation.text()
+      const installed = await fetch(new URL('/desktop-smoke-installed', ready.url), { headers: { cookie } })
+      if (!installation.ok || !installed.ok || await installed.text() !== 'installed plugin ready') {
+        throw new Error(`desktop runtime: bundled pnpm plugin installation failed: ${installationResult}`)
+      }
     }
     const skills = await fetch(new URL('/desktop-smoke-skills', ready.url), { headers: { cookie }, signal: AbortSignal.timeout(120_000) })
     if (!skills.ok) throw new Error(`desktop runtime: Office skill loading failed: ${await skills.text()}`)

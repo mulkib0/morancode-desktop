@@ -12,6 +12,8 @@ import { syncWindowsAppearance } from './preload-windows.ts'
 import { installMandatoryUpdateOverlay } from './preload-mandatory-overlay.ts'
 import { createDesktopBrowserBridge } from './preload-browser.ts'
 import type { FileDragHandle } from '@deepseek-ai/dsh-util-file-drag'
+// MoRan: 작업 창에 MoRan 계정 API(`window.moran`)를 더한다.
+import { installMoranPreload } from './moran/preload.ts'
 
 function createProductApi(): DshDesktopProductApi {
   return {
@@ -121,6 +123,8 @@ if (location.protocol === `${SCHEME}:` && location.hostname === 'app') {
   })
 }
 
+// MoRan: 계정 정보·로그아웃·계정 전환(.review/orchestration/desktop-app/work/p1-shell/preload-api.md).
+installMoranPreload()
 markDocumentPlatform()
 syncWindowFullscreen()
 syncNativeTheme()

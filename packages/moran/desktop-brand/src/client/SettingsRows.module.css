@@ -1,0 +1,8 @@
+/* 설정 일반 칸의 정보 줄. upstream current-version 줄과 같은 글자 크기·간격이다. */
+.row {
+  padding: 16px 0;
+  color: var(--dsw-alias-label-primary);
+  font-size: 14px;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}

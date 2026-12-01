@@ -1,0 +1,29 @@
+/* 로고 색은 desktop-theme의 --moran-logo-* 토큰이다(레이어가 늘 함께 싣는다). */
+.mark {
+  display: block;
+  flex: none;
+}
+
+.tile {
+  fill: var(--moran-logo-tile);
+}
+
+.stroke {
+  fill: none;
+  stroke: var(--moran-logo-line);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dot {
+  fill: var(--moran-logo-tile);
+}
+
+/* 높이는 받는 자리의 글자 크기를 따른다(1em). 사이드바 13px 글자 줄에서 시트의 글자 높이 13이 된다. */
+.word {
+  display: block;
+  flex: none;
+  width: auto;
+  height: 1em;
+  fill: currentColor;
+}

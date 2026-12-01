@@ -1,0 +1,17 @@
+{
+  "zoomControls": "확대/축소 조절",
+  "zoomMenu": "배율 선택",
+  "zoomOut": "축소",
+  "zoomIn": "확대",
+  "zoomFitWidth": "너비에 맞추기",
+  "zoomValue": "{percent}%",
+  "title": "PDF",
+  "pageImage": "PDF {page}페이지",
+  "loading": "문서를 표시하는 중...",
+  "rendering": "페이지 표시하는 중…",
+  "failed": "PDF를 표시하지 못했어요: {message}",
+  "password": "비밀번호가 필요한 PDF예요. 비밀번호로 보호된 문서는 미리보기를 지원하지 않아요.",
+  "workerFailed": "PDF를 계속 표시하지 못했어요. 다시 시도하세요.",
+  "unsupported": "PDF 미리보기에는 전체 파일 내용이 필요해요.",
+  "retry": "다시 시도"
+}

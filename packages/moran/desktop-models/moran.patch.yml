@@ -1,0 +1,102 @@
+# MoRanCode Desktop 레이어 (dsh-v0.2.2-rc.5 기준).
+#
+# Desktop Host가 runProfile({ patchFiles: [<이 파일>] })로 넘기는 마지막 레이어다
+# (apps/desktop-host/src/index.ts). 웹으로 확인할 때는 `dsh web --patch <이 파일>`로 준다.
+# 합치는 순서: dsh-base → dsh-web-app → <home>/profiles/desktop/cordis.patch.yml
+#   → <home>/cordis.patch.yml → 이 파일 → (DSH_TELEMETRY_DISABLED면) 텔레메트리 행 끄기.
+# 문법: id로 행을 찾아 키를 얕게 덮는다(config는 통째로 바뀐다). insert는 행을 덧붙인다.
+# 이 파일이 config를 덮은 행은 설정 화면의 저장이 실패하므로 config 덮기는 session-title-llm 한 행만 쓴다(설정 화면에 없는 행).
+# 기본 모델(agent-default-model)은 덮지 않는다. moran-models가 한 번 저장한다.
+
+# ── DeepSeek 계정·모델 ─────────────────────────────────────────────
+- id: deepseek-account
+  disabled: true
+- id: llm-deepseek
+  disabled: true
+- id: llm-deepseek-account
+  disabled: true
+- id: deepseek-llm-api-extensions
+  disabled: true
+- id: plugin-package-inventory-deepseek
+  disabled: true
+- id: llm-pi-ai
+  disabled: true
+
+# ── 로그·분석 업로드 ───────────────────────────────────────────────
+- id: session-log-deepseek
+  disabled: true
+- id: session-telemetry-otel
+  disabled: true
+- id: desktop-product-telemetry
+  disabled: true
+- id: product-analytics
+  disabled: true
+
+# ── 웹 검색·가져오기(DeepSeek). web-fetch-http는 켜 둔다 ────────────
+- id: web-search-deepseek
+  disabled: true
+- id: web-deepseek-api
+  disabled: true
+
+# ── 플러그인 관리 ─────────────────────────────────────────────────
+- id: plugin-manager
+  disabled: true
+- id: ui-plugin-manager
+  disabled: true
+- id: ui-settings-plugins
+  disabled: true
+
+# ── 계정 화면 ─────────────────────────────────────────────────────
+- id: ui-settings-account
+  disabled: true
+- id: ui-account-notifications
+  disabled: true
+# 모델 탭: API 키·모델 제공자·DeepSeek 첫 실행 안내 화면. MoRan 모델은 계정으로 받으므로 탭이 비어
+# "API 키를 입력하세요"만 남는다(p3-review). 모델은 선택기(moran-model-picker)에서 고른다.
+- id: ui-settings-models
+  disabled: true
+
+# ── MoRan 플러그인이 같은 슬롯을 맡는 upstream 행 ────────────────────
+- id: ui-brand-official      # → moran-brand (sidebar.brand.*)
+  disabled: true
+- id: ui-sidebar             # → moran-shell (sidebar, 자식 슬롯, sidebar.panel.icon, shell.leading)
+  disabled: true
+- id: ui-model-selection     # → moran-model-picker (conversation.input.model)
+  disabled: true
+
+# ── 보조 모델 ─────────────────────────────────────────────────────
+# 제목 생성은 MoRan의 aux 별칭으로 보낸다(가상 id `aux`는 moran-models가 서버의 purpose: aux 별칭으로 바꾼다).
+# config는 통째로 바뀌므로 base(packages/bundle/base/cordis.patch.yml)의 값을 그대로 옮기고 provider·model만 더한다.
+# compaction-basic은 프리셋 안 행이라 이 레이어가 닿지 않는다. 설정이 없으면 대화 모델(moran/…)을 따라간다.
+- id: session-title-llm
+  config:
+    targetWords: 5
+    targetCjkCharacters: 10
+    maxInputBytes: 4096
+    maxOutputTokens: 4096
+    timeoutMs: 60000
+    provider: moran
+    model: aux
+
+# ── 기본 작업 폴더 ────────────────────────────────────────────────
+# 격리 실행(검수 도구)이 문서 폴더를 MORAN_DOCUMENTS_DIR로 돌린다. 없으면 undefined라 지금처럼 OS 문서 폴더를 쓴다.
+# base(packages/bundle/web-app/cordis.patch.yml)의 이 행에는 config가 없어 덮어도 잃는 값이 없다. 설정 화면에 없는 행이다.
+- id: workspace-controller
+  config:
+    documentsDirectory: !!js "process.env.MORAN_DOCUMENTS_DIR || undefined"
+
+# ── MoRan 플러그인 ────────────────────────────────────────────────
+# 패키지는 @deepseek-ai/dsh(apps/cli)의 dependencies에 있어야 Loader가 이름을 푼다.
+- insert:
+    - id: moran-models
+      name: '@morancode/desktop-models'
+    - id: moran-theme
+      name: '@morancode/desktop-theme'
+    - id: moran-brand
+      name: '@morancode/desktop-brand'
+    - id: moran-shell
+      name: '@morancode/desktop-shell'
+    - id: moran-model-picker
+      name: '@morancode/desktop-model-picker'
+    - id: moran-ko
+      name: '@morancode/desktop-ko'

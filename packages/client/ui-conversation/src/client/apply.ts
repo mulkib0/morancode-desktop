@@ -20,7 +20,7 @@ import { sessionReferenceRule } from './user-text/session-reference-rule.ts'
 import { collapseWhitespaceRule, trimWhitespaceRule } from './user-text/whitespace-rules.ts'
 import type { ViewTab } from './contract/views.ts'
 import type {
-  ComposerBarInjected, ConversationInjected, ConversationSessionHeaderInjected,
+  ComposerBarInjected, ComposerInputHint, ConversationInjected, ConversationSessionHeaderInjected,
   ConversationSessionInjected, DraftFileUploads, UserTextInjected,
 } from './contract/slots.ts'
 import type { InputNotice } from './contract/input.ts'
@@ -269,6 +269,12 @@ export function apply(ctx: Context, config: Config = Config({})): void {
     })
   }
   const stopShortcut = createSnapshotStore<readonly string[]>([])
+  // MoRan: 입력창 받침대(시안 36)는 아래 고정 입력 목록 가운데 네 줄의 키와 이름을 그대로 보여 준다.
+  const inputHints = createSnapshotStore<readonly ComposerInputHint[]>([])
+  const inputHintLabels = new Map<string, ComposerInputHint['label']>([
+    ['fixed.send', 'input.send'], ['fixed.newline', 'shortcut.newline'],
+    ['fixed.slash', 'shortcut.slash'], ['fixed.mention', 'shortcut.mention'],
+  ])
   ctx.inject(['shortcuts'], (scope) => {
     const fixedInputs: readonly ShortcutFixedCommand[] = [
       { id: 'fixed.send' as ShortcutCommandId, label: () => t('input.send'), keys: ['Enter'],
@@ -287,6 +293,13 @@ export function apply(ctx: Context, config: Config = Config({})): void {
     for (const command of fixedInputs) {
       scope.effect(() => scope.shortcuts.registerFixed(command), `ui-conversation: ${command.id}`)
     }
+    scope.effect(() => {
+      inputHints.set(fixedInputs.flatMap((command) => {
+        const label = inputHintLabels.get(command.id)
+        return label === undefined ? [] : [{ keys: command.keys, label }]
+      }))
+      return () => { inputHints.set([]) }
+    }, 'ui-conversation: composer input hints')
     scope.effect(() => installStopShortcut(
       scope.shortcuts, sessions, binding => uiConversation.binding(binding).openTurn, ctx.uiSession, stop,
     ), 'ui-conversation: fixed stop input')
@@ -490,6 +503,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
           retry: undefined,
           hooks: {
             stopShortcut,
+            inputHints,
             busyEnter: submissionPolicy.busyEnter,
             fileUploads: ABSENT_FILE_UPLOADS,
             notices: ABSENT_NOTICES,
@@ -571,6 +585,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
         retry: (failureSeq) => { inputHub.retry(sessionId, failureSeq) },
         hooks: {
           stopShortcut,
+          inputHints,
           busyEnter: submissionPolicy.busyEnter,
           fileUploads: conversation.fileUploads,
           notices: shell.notices,

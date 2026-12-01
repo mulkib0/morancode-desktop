@@ -5,7 +5,8 @@ export interface DesktopElectronBuilderConfig {
   readonly appId: string
   readonly copyright: string
   readonly artifactName: string
-  readonly protocols: readonly [{ readonly name: 'DeepSeek Harness'; readonly schemes: readonly ['dsh'] }]
+  // MoRan: 제품 이름과 스킴.
+  readonly protocols: readonly [{ readonly name: 'MoRanCode Desktop'; readonly schemes: readonly ['morancode'] }]
   readonly directories: {
     readonly output: string
   }
@@ -14,12 +15,14 @@ export interface DesktopElectronBuilderConfig {
     { readonly from: string, readonly to: 'dsh', readonly filter: readonly ['**/*'] },
     { readonly from: string, readonly to: 'dsh/node_modules', readonly filter: readonly ['**/*'] },
   ]
-  readonly extraMetadata: { readonly dshDesktopAppId: string }
+  // MoRan: userData 이름과 앱 버전.
+  readonly extraMetadata: { readonly dshDesktopAppId: string, readonly name: string, readonly version: string }
   readonly asarUnpack: readonly string[]
   readonly extraResources: readonly [
     { readonly from: string, readonly to: 'runtime' },
     { readonly from: string, readonly to: 'icon.png' },
-    ...{ readonly from: string, readonly to: 'tray.ico' }[],
+    // MoRan: tray.ico(Windows)와 고지 파일 둘.
+    ...{ readonly from: string, readonly to: 'tray.ico' | 'LICENSE' | 'THIRD_PARTY_NOTICES.md' }[],
   ]
   readonly mac: {
     readonly extendInfo: {

@@ -14,9 +14,11 @@ export const SIDEBAR_MIN = 264
 /** Sidebar drag clamp ceiling. */
 export const SIDEBAR_MAX = 420
 /** Sidebar width before any user drag. */
-export const SIDEBAR_DEFAULT = 280
+// MoRan: 배치 10번 — rail 52 + sidebar 232.
+export const SIDEBAR_DEFAULT = 284
 /** Closed-sidebar rail: a 24px icon column between 16px horizontal paddings. */
-export const SIDEBAR_COLLAPSED = 56
+// MoRan: 배치 10번 — the closed column is the 52px rail (36px tiles, 8px sides).
+export const SIDEBAR_COLLAPSED = 52
 /** Frame width below which the sidebar overlays the main content without a rail. */
 export const SIDEBAR_DRAWER_BREAKPOINT = 768
 /** Viewport width below which the sidebar auto-collapses to the rail (deepsuite

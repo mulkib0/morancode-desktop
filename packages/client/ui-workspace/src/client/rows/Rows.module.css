@@ -22,7 +22,9 @@
 }
 
 .sessionRow.selected {
-  background-color: var(--dsw-alias-interactive-bg-hover);
+  /* MoRan: 배치 10번 — the selected row lifts as a white tile with a 1px ring (outer, so it meets the fill when the shell's paint inset is 0). */
+  background-color: var(--dsw-alias-bg-base);
+  box-shadow: 0 0 0 1px var(--dsw-alias-border-l2);
 }
 
 .dragPreview {

@@ -172,6 +172,12 @@
     { "path": "./packages/api/workspace-files/tsconfig.client.json" },
     { "path": "./packages/client/web" },
     { "path": "./packages/context/file-reference" },
-    { "path": "./apps/web" }
+    { "path": "./apps/web" },
+    // MoRan: MoRanCode Desktop client plugins.
+    { "path": "./packages/moran/desktop-brand" },
+    { "path": "./packages/moran/desktop-ko" },
+    { "path": "./packages/moran/desktop-model-picker" },
+    { "path": "./packages/moran/desktop-shell" },
+    { "path": "./packages/moran/desktop-theme" }
   ]
 }

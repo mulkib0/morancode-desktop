@@ -1,0 +1,68 @@
+/** SVG 점 그림: 알약의 작은 하프톤 공과 머리의 점 글자. 색은 CSS(`currentColor`·`--t`)가 준다. */
+import { useMemo, type CSSProperties } from 'react'
+import { ballDots, ledMatrix } from './dots.ts'
+import css from './ModelPicker.module.css'
+
+/**
+ * 작은 하프톤 공(41번 알약: 지름 12, 4×4 점).
+ * @param props - 지름과 한 줄의 점 수.
+ * @returns 장식 SVG.
+ */
+export function Ball({ size = 12, n = 4 }: { size?: number; n?: number }) {
+  const dots = useMemo(() => ballDots(size, n), [size, n])
+  return (
+    <svg className={css.ball} width={size} height={size} viewBox={`0 0 ${size} ${size}`} fill="currentColor" aria-hidden="true">
+      {dots.map(dot => <circle key={`${dot.cx},${dot.cy}`} cx={dot.cx} cy={dot.cy} r={dot.r} />)}
+    </svg>
+  )
+}
+
+/**
+ * `/model` 명령 줄 아이콘: 작은 하프톤 공. 단계 색 없이 명령 목록의 글자색(`currentColor`)을 따른다.
+ * @param props - 명령 목록이 주는 크기와 자리 클래스.
+ * @returns 장식 SVG를 감싼 요소.
+ */
+export function ModelCommandIcon({ size = 16, className }: { size?: number | undefined; className?: string | undefined }) {
+  return <span className={className}><Ball size={size} n={4} /></span>
+}
+
+/**
+ * 점 글자(41번 머리: 칸 3.2, 점 반지름 1.2). 폭이 모자라면 칸을 줄여 맞춘다.
+ * @param props - 글자, 칸 크기, 최대 폭, 켜지는 움직임 여부.
+ * @returns 장식 SVG. 그릴 글자가 없으면 null.
+ */
+export function Led({ text, cell = 3.2, maxWidth, animate }: {
+  text: string
+  cell?: number
+  maxWidth?: number | undefined
+  animate: boolean
+}) {
+  const matrix = useMemo(() => ledMatrix(text), [text])
+  if (matrix.width === 0) return null
+  const fitted = maxWidth === undefined ? cell : Math.min(cell, maxWidth / matrix.width)
+  const r = fitted * 0.375
+  const width = matrix.width * fitted
+  const height = matrix.height * fitted
+  const circles = []
+  for (let y = 0; y < matrix.height; y++) {
+    for (let x = 0; x < matrix.width; x++) {
+      const lit = matrix.on.has(`${x},${y}`)
+      const style: CSSProperties & Record<'--i', number> | undefined = lit && animate ? { '--i': x } : undefined
+      circles.push(
+        <circle
+          key={`${x},${y}`}
+          className={lit ? (animate ? `${css.ledOn} ${css.ledSweep}` : css.ledOn) : css.ledOff}
+          style={style}
+          cx={(x * fitted + fitted / 2).toFixed(2)}
+          cy={(y * fitted + fitted / 2).toFixed(2)}
+          r={r.toFixed(2)}
+        />,
+      )
+    }
+  }
+  return (
+    <svg className={css.led} width={width.toFixed(1)} height={height.toFixed(1)} viewBox={`0 0 ${width.toFixed(1)} ${height.toFixed(1)}`} aria-hidden="true" data-led={text}>
+      {circles}
+    </svg>
+  )
+}

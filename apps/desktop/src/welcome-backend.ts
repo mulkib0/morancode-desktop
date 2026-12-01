@@ -122,7 +122,8 @@ export function connectDesktopWelcome(
     }
     if (ref !== undefined && !record(states[ref])) throw new Error('desktop welcome: missing credential metadata')
     return {
-      loggedIn: (await account.state()).status === 'credential-stored',
+      // MoRan: 로그인은 Host 앞에서 끝난다(src/moran/startup.ts). DeepSeek 계정 행이 꺼져도 실패하지 않게 account/getState를 부르지 않는다.
+      loggedIn: true,
       hasApiKey: Object.values(states).some(value => record(value) && value.configured === true),
       writable: ref !== undefined && record(states[ref]) && states[ref].writable === true,
       localePreference: localePreference(namespaces),

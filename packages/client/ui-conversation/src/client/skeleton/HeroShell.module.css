@@ -24,8 +24,8 @@
 }
 
 /* figma 34:10411: fish + title, gap 10, centered; 26/32 wt500. The preview
-   badge is a product addition outside that source: a mono superscript pill
-   riding the title's top-right. */
+   badge is a product addition outside that source; MoRan renders it inline
+   after a '|' separator (see .previewBadge). */
 .headline {
   display: flex;
   /* Overflow-driven: the fish and the title group are two wrap units sharing
@@ -53,26 +53,50 @@
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  /* Superscript sits 7 from the title. */
-  column-gap: 7px;
+  /* MoRan: 시안 39 — 제목, '|', 이름이 같은 줄 높이에서 14px씩 떨어진다(위첨자 7px 대신). */
+  column-gap: 14px;
   row-gap: 4px;
   min-width: 0;
 }
 
 .previewBadge {
-  align-self: flex-start;
-  margin-top: 2px;
-  padding: 1px 7px 0;
-  border: 0.5px solid var(--dsw-alias-interactive-bg-hover);
-  border-radius: 999px;
-  corner-shape: round;
-  background: var(--dsw-alias-state-business-tertiary);
-  color: var(--dsw-alias-label-primary-bluish);
-  font-family: var(--ds-font-family-code);
-  font-size: 12px;
-  line-height: 18px;
-  font-weight: 500;
+  /* MoRan: 시안 39 — 위첨자 알약 대신 제목과 같은 26/32 크기의 Fredoka Light 글자를
+     '|'로 나누고 뒤에 로즈 입력 커서를 둔다. '|'와 커서는 꾸밈이라 글자로 읽히지 않는다.
+     Fredoka face는 @morancode/desktop-theme이 싣는다. */
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  font-family: 'Fredoka', var(--dsw-font-family);
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: 300;
+  color: var(--dsw-alias-label-primary);
   white-space: nowrap;
+}
+
+.previewBadge::before {
+  content: '|' / '';
+  font-family: var(--dsw-font-family);
+  font-weight: 300;
+  color: color-mix(in srgb, var(--dsw-alias-label-tertiary) 50%, transparent);
+}
+
+/* MoRan: 시안 39의 입력 커서. 글자에서 9px 떨어진 3×26 로즈 막대가 깜빡인다. */
+.previewCursor {
+  width: 3px;
+  height: 26px;
+  margin-left: -5px;
+  background: var(--dsw-alias-state-business-primary);
+  animation: hero-preview-cursor 1.1s steps(1) infinite;
+}
+
+@keyframes hero-preview-cursor {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .previewCursor { animation: none; }
 }
 
 /* Keep hover detection on a stationary box while the mark moves within it;

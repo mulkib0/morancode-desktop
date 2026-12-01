@@ -370,3 +370,112 @@
 .overlayLayer > * {
   pointer-events: auto;
 }
+
+/* MoRan: 배치 10번 '한 면과 본문 판' (packages/moran/desktop-shell). Every fork
+   change of this sheet is in this block. The frame paints one grey face
+   (rail + sidebar, no seams); the centre and right columns sit on it as one
+   white plate inset 8px top/right/bottom with 12px corners (--dsw-radius-md) and a 1px ring. */
+.frame,
+:global([data-platform='darwin']) .frame {
+  padding: 8px 8px 8px 0;
+  background: var(--dsw-specific-sidebar-fill);
+}
+
+:global([data-windows-titlebar]) .frame {
+  padding-top: calc(var(--dsh-windows-titlebar-height) + 8px);
+}
+
+/* MoRan: the face reaches the frame's top and bottom edges through the padding. */
+.sidebarCol,
+:global([data-platform='darwin']) .frame:not([data-sidebar-drawer]) .sidebarCol {
+  margin: -8px 0;
+  background: transparent;
+  border-right: none;
+}
+
+/* MoRan: the plate: rounded centre, right column clipped to the plate's right corners. */
+.frame .centerCol {
+  border-radius: var(--dsw-radius-md);
+  border-left: none;
+  background: var(--dsw-alias-bg-base);
+}
+
+.frame:not([data-rightbar-collapsed]) .centerCol {
+  border-radius: var(--dsw-radius-md) 0 0 var(--dsw-radius-md);
+}
+
+/* The negative left inset keeps a panel hanging over the centre visible. */
+.frame:not([data-rightbar-fullscreen]) .rightbarCol {
+  clip-path: inset(0 0 0 -100vw round 0 var(--dsw-radius-md) var(--dsw-radius-md) 0);
+}
+
+.frame::after {
+  content: '';
+  grid-column: 2 / 4;
+  grid-row: 1;
+  z-index: 12;
+  border-radius: var(--dsw-radius-md);
+  box-shadow: 0 0 0 1px var(--dsw-alias-border-l2);
+  pointer-events: none;
+}
+
+.frame[data-rightbar-fullscreen]::after {
+  display: none;
+}
+/* MoRan: a closed drawer's rail (z 71) would cover the ring's left line at x 51; lift the ring over it (p3-review). */
+.frame[data-sidebar-drawer][data-sidebar-collapsed]::after {
+  z-index: 72;
+}
+
+/* MoRan: the right handle straddles the plate's inner seam, 8px left of the frame-edge solve. */
+.handle[data-side='rightbar'] {
+  margin-left: -12px;
+}
+
+/* MoRan: drawers keep the rail: the closed column is the 52px rail in its
+   track; opening widens it over the plate instead of sliding a hidden panel in. */
+.frame[data-sidebar-drawer] .sidebarCol,
+.frame[data-sidebar-drawer][data-sidebar-collapsed] .sidebarCol {
+  margin: 0;
+  background: var(--dsw-specific-sidebar-fill);
+  transform: none;
+  visibility: visible;
+  transition: width var(--ds-transition-duration-slow) var(--ds-ease-in-out);
+}
+
+.frame[data-sidebar-drawer]:not([data-sidebar-collapsed]) .sidebarCol {
+  box-shadow: var(--dsw-elevation-prominent);
+}
+
+.frame[data-sidebar-drawer] .mainPanel[data-global-panel] {
+  padding-top: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frame[data-sidebar-drawer] .sidebarCol,
+  .frame[data-sidebar-drawer][data-sidebar-collapsed] .sidebarCol {
+    transition: none;
+  }
+}
+
+/* MoRan: window-chrome clearances. The plate starts 8px down; its 44px
+   conversation header holds the traffic-light row (y 8-52). */
+:global(html[data-platform='darwin']) {
+  --dsh-frame-top-clearance: 44px;
+}
+
+/* With the sidebar closed the plate starts after the 52px rail, under the
+   traffic lights' right end (x 73): the header text starts at x 88, 52 + 36.
+   The sidebar toggle stays in the rail, so the shell.leading seat is empty.
+   Web and macOS fullscreen have no traffic lights and need no clearance. */
+:global([data-platform='darwin']) .frame[data-sidebar-collapsed],
+:global([data-platform='darwin']) .frame[data-sidebar-drawer] {
+  --dsh-frame-leading-clearance: 36px;
+}
+
+.frame[data-sidebar-drawer],
+:global(html:not([data-platform])) .frame[data-sidebar-drawer],
+:global([data-platform='darwin'][data-fullscreen]) .frame[data-sidebar-collapsed],
+:global([data-platform='darwin'][data-fullscreen]) .frame[data-sidebar-drawer] {
+  --dsh-frame-leading-clearance: 0px;
+}

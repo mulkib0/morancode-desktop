@@ -1,0 +1,14 @@
+{
+  "phase.active": "진행 중인 목표",
+  "phase.active.disarmed": "비활성 목표",
+  "phase.paused": "일시 중지된 목표",
+  "phase.blocked": "막힌 목표",
+  "objective.aria": "목표 내용",
+  "commandInput.aria": "명령 입력",
+  "action.save": "목표 저장",
+  "action.cancel": "수정 취소",
+  "action.pause": "목표 일시 중지",
+  "action.resume": "목표 이어서 하기",
+  "action.edit": "목표 수정",
+  "action.clear": "목표 지우기"
+}

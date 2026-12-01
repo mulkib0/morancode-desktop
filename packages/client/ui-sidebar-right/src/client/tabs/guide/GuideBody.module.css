@@ -75,6 +75,8 @@
   width: 26px;
   height: 26px;
   color: var(--dsw-alias-label-secondary);
+  /* MoRan: 고정 색 장식 그림(파랑·노랑)을 무채색으로(색 규칙: 중립 회색 + 로즈 하나). */
+  filter: grayscale(1);
 }
 
 /* The capsule's placeholder cube on ink one step quieter than a registered

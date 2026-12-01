@@ -1545,11 +1545,237 @@ export const pt = {
   mandatoryNotification: 'Retorne ao aplicativo para confirmar a instalação e reinicie.',
 } satisfies DesktopMessages
 
-const dictionaries = { en, zh, ja, es, fr, de, ru, pt }
+// MoRan: 한국어를 더하고 제품 이름을 한곳에서 바꿔 끼운다(사전 본문은 upstream 그대로).
+// MoRan: ko 사전 시작. `packages/moran/desktop-ko/scripts/shell.ts`가 쓴다. 손으로 고치지 않는다.
+/** MoRan: Korean shell copy (the MoRanCode Desktop default language). */
+export const ko = {
+  cliCommandMenu: 'dsh 명령 관리…',
+  cliCommandTitle: 'dsh 명령 관리',
+  cliCommandLocation: '데스크톱 명령: {path}',
+  cliCommandSelected: '현재 dsh 명령: {path}',
+  cliCommandTarget: '현재 실행기 대상: {path}',
+  cliCommandShadowed: '다른 dsh가 우선 적용되고 있어요. 데스크톱 명령을 기본으로 쓰려면 해당 설치를 제거하거나 순서를 바꾸세요. 데스크톱 명령을 전체 경로로 실행할 수도 있어요.',
+  cliCommandSelectionUnknown: '셸 명령을 확인하지 못했어요. 별칭이나 다른 dsh 설치가 우선 적용될 수 있어요.',
+  cliCommandInstalled: '데스크톱 명령이 설치되어 있어요.',
+  cliCommandNotInstalled: '터미널에 데스크톱 명령을 추가하세요.',
+  cliCommandBroken: '데스크톱 명령을 복구해야 해요.',
+  cliCommandInstall: '설치',
+  cliCommandRepair: '복구',
+  cliCommandRemove: '제거',
+  cliCommandClose: '닫기',
+  cliCommandSwitch: '데스크톱 명령으로 계속할까요?',
+  cliCommandPreserve: '기존 명령은 그대로 유지돼요. 다른 설치와 셸 시작 파일은 바뀌지 않아요.',
+  cliCommandContinue: '계속',
+  cliCommandInstallApp: 'dsh 명령을 관리하기 전에 데스크톱 앱을 응용 프로그램 폴더에 설치하세요.',
+  cliCommandUpdating: '업데이트를 설치하고 있어요. 설치가 끝난 뒤에 명령을 관리하세요.',
+  cliCommandNewTerminal: '새 터미널을 열고 dsh --version을 실행하세요.',
+  cliCommandRemoved: '데스크톱 명령 등록을 제거했어요.',
+  cliCommandPreviousRestored: '이전 실행기를 복원했어요.',
+  cliCommandOtherKept: '다른 명령 설치는 그대로 두었어요.',
+  cliCommandBackupKept: '이전 실행기가 다음 경로에 보관되어 있어요: {path}',
+  cliCommandChanged: '이 대화상자가 열려 있는 동안 명령이나 PATH가 바뀌었어요. 현재 상태를 확인하려면 dsh 명령 관리를 다시 여세요.',
+  cliCommandOwnershipError: '명령 등록이나 백업이 바뀌었어요. 관련 없는 명령은 제거하지 않았어요.',
+  cliCommandFailed: '명령을 업데이트하지 못했어요. 앱이 설치되어 있고 대상 위치에 쓸 수 있는지 확인한 뒤 다시 시도하세요.',
+  application: '응용 프로그램',
+  fileMenu: '파일',
+  closePage: '페이지 또는 창 닫기',
+  aboutMenu: 'MoRanCode Desktop 정보',
+  aboutProduct: 'MoRanCode Desktop',
+  aboutVersion: '버전 {version}',
+  hideApplication: 'MoRanCode 가리기',
+  hideOtherApplications: '기타 가리기',
+  showAllApplications: '모두 보기',
+  substitutionsMenu: '대체',
+  speechMenu: '말하기',
+  quitApplication: 'MoRanCode 종료',
+  openApplication: 'MoRanCode 열기',
+  quit: '종료',
+  cancel: '취소',
+  quitTitle: 'MoRanCode를 종료할까요?',
+  quitActiveTasks: '실행 중인 작업이 중단돼요.',
+  quitScheduledTasks: '앱이 닫혀 있는 동안에는 예약된 작업이 실행되지 않아요.',
+  quitActiveAndScheduledTasks: '실행 중인 작업이 중단돼요. 앱이 닫혀 있는 동안에는 예약된 작업이 실행되지 않아요.',
+  backgroundNoticeBody: '창을 닫아도 실행 중인 작업은 계속돼요. 시스템 트레이에서 창을 다시 열 수 있어요.',
+  backgroundNoticeConfirm: '확인',
+  edit: '편집',
+  menuBar: '응용 프로그램 메뉴',
+  delete: '삭제',
+  undo: '실행 취소',
+  redo: '다시 실행',
+  cut: '오려두기',
+  copy: '복사',
+  paste: '붙여넣기',
+  selectAll: '모두 선택',
+  startupFailed: 'MoRanCode를 시작할 수 없어요',
+  fatalSummary: '앱이 시작되지 않았거나 예기치 않게 멈췄어요.',
+  startupAddressInUse: 'MoRanCode가 이미 실행 중이에요. 실행 중인 앱을 종료한 뒤 다시 시작하세요.',
+  diagnosticTruncated: '… 오류 세부 정보를 줄였어요.',
+  reportWrittenTo: '진단 보고서: {path}',
+  getDiagnosticReport: '진단 보고서 받기',
+  reportPending: '진단 보고서를 아직 저장하고 있어요. 다시 확인하려면 진단 보고서 가져오기를 선택하세요.',
+  reportUnavailable: '진단 보고서를 저장하지 못했어요. 지원을 요청할 때 이 대화상자의 스크린샷을 함께 보낼 수 있어요.',
+  reportShareHint: '보고서 폴더를 열었어요. 선택된 파일을 문의할 때 함께 보내세요.',
+  reportRevealFailed: '보고서 위치를 열지 못했어요. 아래 경로에서 파일을 찾으세요.',
+  startupReinstallAdvice: '앱 파일이 없거나 손상됐다면 앱을 닫고 다시 설치하세요. 작업 기록은 따로 보관돼요.',
+  exitApplication: '종료',
+  restartApplication: '다시 시작',
+  recoveryOperationFailed: '복구 작업을 완료하지 못했어요',
+  disableThirdPartyPlugins: '서드파티 플러그인 끄고 프로필 패치 백업 후 다시 시작',
+  welcomeTitle: 'MoRanCode',
+  welcomeBrand: 'MoRanCode Desktop',
+  welcomeTaglineBefore: '',
+  welcomeTaglineBrand: 'MoRanCode Desktop',
+  welcomeTaglineAfter: '에 오신 것을 환영해요',
+  welcomeDescription: '수업과 업무를 돕는 AI 작업 도구예요',
+  welcomeAuthStarting: '로그인 페이지를 여는 중이에요…',
+  welcomeAuthWaiting: '브라우저가 자동으로 열리지 않나요?',
+  welcomeAuthWaitingDescription: '로그인 링크를 복사해 브라우저에 붙여 넣으세요.',
+  welcomeAuthExchanging: '로그인을 마무리하는 중이에요…',
+  welcomeAuthExpired: '로그인 시간이 지났어요',
+  welcomeAuthExpiredDescription: '계속하려면 다시 로그인하세요.',
+  welcomeAuthFailed: '로그인하지 못했어요. 잠시 후 다시 시도하세요.',
+  welcomeAuthCopyLink: '링크 복사',
+  welcomeAuthCopied: '복사했어요',
+  welcomeAuthCopyFailed: '복사하지 못했어요. 다시 시도하세요.',
+  welcomeAuthCancel: '취소',
+  welcomeAuthRetry: '다시 로그인',
+  welcomeSignIn: 'MoRan 계정으로 로그인',
+  welcomeApiKey: 'API 키 추가',
+  welcomeKeyTitle: '시작하려면 API 키를 추가하세요',
+  welcomeKeyDescription: 'MoRanCode를 시작하려면 모델을 설정하세요',
+  welcomeKeyPlaceholder: 'API 키 입력',
+  welcomeKeySave: '저장하고 계속',
+  welcomeKeyLater: '나중에 설정',
+  welcomeKeyBack: '로그인으로 돌아가기',
+  welcomeSessionExpired: '계정에서 로그아웃되었어요. 다시 로그인하세요.',
+  welcomeKeyBlank: 'API 키를 입력하세요.',
+  welcomeKeyInvalid: '따옴표, 공백, 환경 변수 할당 없이 API 키 값만 입력하세요.',
+  welcomeKeyFailed: 'API 키를 저장하지 못했어요. 다시 시도하세요.',
+  welcomeContinueFailed: '작업 폴더를 열지 못했어요. 다시 시도하세요.',
+  checkUpdatesMenu: '업데이트 확인…',
+  reloadPageMenu: '화면 새로 고침',
+  toggleDevToolsMenu: '개발자 도구',
+  restartAppHostMenu: '앱 다시 시작',
+  updateConfigurationFailed: '업데이트 설정을 적용하지 못했어요. 설정 파일을 수정하고 다시 시작하거나 설정에서 업데이트 채널을 선택하세요.',
+  updateConfigurationRead: '설정 파일 오류로 업데이트가 일시 중지되었어요',
+  updateConfigurationFormat: '설정 파일 오류로 업데이트가 일시 중지되었어요',
+  updateConfigurationChannel: '설정 파일 오류로 업데이트가 일시 중지되었어요',
+  updateConfigurationCleanup: '업데이트가 일시 중지되었어요. 이전 업데이트를 정리하지 못했으니 앱을 다시 시작하세요',
+  updateReloadSettings: '설정 다시 불러오기',
+  updateConfigurationDetails: '설정 확인',
+  updateShowSettingsFile: '설정 파일 보기',
+  updateCheckFailedTitle: '업데이트 확인 실패',
+  updateCheckFailed: '업데이트를 확인하지 못했어요. 잠시 후 다시 시도하세요.',
+  updateDownloadFailed: '업데이트를 다운로드하지 못했어요. 다시 시도하세요.',
+  updateDownloadSpaceFailed: '업데이트를 다운로드할 디스크 공간이 부족해요. 공간을 확보한 뒤 다시 시도하세요.',
+  updateDownloadPermissionFailed: '업데이트 파일을 저장하지 못했어요. 폴더 권한을 확인한 뒤 다시 시도하세요.',
+  updateDownloadBusyFailed: '업데이트 파일이 사용 중이에요. 해당 파일을 사용 중인 프로그램을 닫은 뒤 다시 시도하세요.',
+  updateInstallFailed: '업데이트를 설치하지 못했어요. 잠시 후 다시 시도하세요.',
+  updateCheckNetworkFailed: '업데이트를 확인하지 못했어요. 인터넷 연결을 확인한 뒤 다시 시도하세요.',
+  updateDownloadNetworkFailed: '업데이트를 다운로드하지 못했어요. 인터넷 연결을 확인한 뒤 다시 시도하세요.',
+  updateInstallNetworkFailed: '업데이트를 설치하지 못했어요. 인터넷 연결을 확인한 뒤 다시 시도하세요.',
+  unknownError: '알 수 없는 오류',
+  updateCheckTitle: '업데이트 확인',
+  updateCurrentDetail: '현재 버전: {version}',
+  updateCurrent: '최신 버전을 쓰고 있어요.',
+  updateChecking: '업데이트를 확인하는 중이에요…',
+  updateDownload: '업데이트 다운로드',
+  updateDownloadedTitle: '버전 {version} 설치 준비 완료',
+  updateDownloadedDetail: '업데이트하는 동안 앱이 닫히고 완료되면 자동으로 다시 열려요.',
+  updateDownloadedDetailWindows: '업데이트하는 동안 앱이 잠시 닫히고 완료되면 자동으로 다시 열려요.\n\n업데이트에 시간이 다소 걸릴 수 있어요. 설치하는 동안 앱을 다시 실행하지 말고 잠시 기다리세요.',
+  updateClose: '닫기',
+  updateAcknowledge: '확인',
+  updateLater: '나중에 업데이트',
+  updateDownloadInProgress: '업데이트 다운로드 중',
+  updateDownloadDetail: '백그라운드에서 업데이트를 다운로드하고 있어요. 앱을 계속 사용할 수 있어요.',
+  updateDownloading: '다운로드 중 {percent}%…',
+  updateVerifying: '업데이트 파일 확인 중…',
+  updateInstalling: '다시 시작 준비 중…',
+  updateRetry: '업데이트 다시 시도',
+  updateActiveTasks: '진행 중인 작업이 있어요',
+  updateActiveTasksDetail: '업데이트하면 진행 중인 작업이 멈추고 앱이 다시 시작돼요. 계속할까요?',
+  updateStopTasks: '작업 멈추고 업데이트',
+  updateTasksChanged: '새 작업이 시작되었어요. 작업을 멈추고 업데이트하려면 다시 확인하세요.',
+  updateTasksUnavailable: '작업 상태를 확인할 수 없어요. 작업 폴더가 준비되면 다시 업데이트하세요.',
+  updateFullscreenTimeout: '전체 화면을 종료하지 못했어요. 전체 화면을 종료한 뒤 업데이트를 다시 시도하세요.',
+  updateStopFailed: '작업을 안전하게 멈추지 못했어요. 업데이트가 설치되지 않았어요. 잠시 후 다시 시도하세요.',
+  updateTechnicalDetails: '기술 세부 정보 보기',
+  updateTitle: 'MoRanCode',
+  updateAvailable: '새 버전이 나왔어요: {version}',
+  updateDetail: '다운로드가 완료되면 업데이트를 설치하고 앱을 다시 시작할 수 있어요.',
+  installAndRestart: '설치하고 다시 시작',
+  later: '나중에',
+  updateFailedTitle: '업데이트 실패',
+  mandatoryTitle: '계속하려면 업데이트하세요',
+  mandatoryDetail: '이 버전은 더 이상 지원되지 않아요. 계속하려면 업데이트하세요. 설치하고 다시 시작을 확인하기 전까지 진행 중인 작업은 계속 실행돼요.',
+  mandatoryUnavailable: '업데이트 요구 사항을 확인하지 못했어요. 잠시 후 다시 시도하세요.',
+  policyLoginTitle: '테스트 환경 로그인',
+  policyLoginRequired: '이 테스트 빌드의 업데이트 요구 사항을 확인하려면 Feishu로 로그인하세요. 로그인해도 업데이트가 다운로드되거나 설치되지 않아요.',
+  policyLogin: 'Feishu로 로그인',
+  policyLoginFailed: 'Feishu 로그인을 완료하지 못했어요. 다시 시도하세요.',
+  policyLoginLoading: '로그인 페이지 불러오는 중…',
+  mandatoryNoRelease: '호환되는 업데이트를 찾지 못했어요. 다시 확인하거나 지원팀에 문의하세요.',
+  mandatoryRefresh: '다시 확인',
+  mandatoryPage: '공식 웹사이트에서 다운로드',
+  mandatoryCopy: '다운로드 링크 복사',
+  mandatoryPageFailed: '공식 다운로드 페이지를 열지 못했어요. 링크를 복사해 브라우저에서 여세요.',
+  mandatoryViewDownload: '다운로드 페이지 열기',
+  mandatoryViewPageFailed: '다운로드 페이지를 열지 못했어요. 다시 시도하세요.',
+  mandatoryActionFailed: '작업을 완료하지 못했어요. 다시 시도하세요. 업데이트가 끝나면 앱을 다시 사용할 수 있어요.',
+  mandatoryReady: '업데이트 준비 완료',
+  mandatoryVersion: '새 버전: {version}',
+  mandatoryReadyDetail: '업데이트하는 동안 앱이 닫히고 완료되면 자동으로 다시 열려요.',
+  mandatoryDeferred: '진행 중인 작업은 계속 실행돼요. 앱을 다시 사용하기 전에 업데이트를 완료하세요.',
+  mandatoryContinue: '업데이트 계속',
+  mandatoryInspecting: '작업 확인 중…',
+  mandatoryStopping: '작업 멈추는 중…',
+  mandatoryRestarting: '잠시 후 앱이 다시 시작돼요. 잠시 기다리세요.',
+  mandatoryDownloadFailed: '업데이트 파일을 다운로드하거나 준비하지 못했어요. 다시 시도하세요.',
+  mandatoryInstallFailed: '업데이트가 설치되지 않았어요. 작업을 다시 확인한 뒤 다시 시도하세요.',
+  mandatoryOpenHelp: '페이지가 열리지 않았나요?',
+  mandatoryReopen: '공식 다운로드 페이지 다시 열기',
+  mandatoryCopied: '링크 복사 완료',
+  mandatoryCopyFailed: '링크를 복사하지 못했어요. 아래에서 직접 선택해 복사하세요.',
+  mandatoryAddress: '다운로드 링크',
+  mandatoryNotification: '앱으로 돌아가 설치하고 다시 시작을 확인하세요.',
+} satisfies DesktopMessages
+
+/** MoRan: dictionary keys whose product name is the full "MoRanCode Desktop". */
+const MORAN_FULL_NAME_KEYS: ReadonlySet<string> = new Set(['aboutMenu', 'aboutProduct', 'welcomeBrand', 'welcomeTaglineBrand'])
+
+/**
+ * MoRan: swap the product name in every shipped dictionary in one place, so upstream
+ * dictionary bodies stay untouched. Lower-case `dsh` command names are identifiers and stay.
+ * @param dicts - Shell dictionaries by locale id.
+ * @returns The same dictionaries with "DeepSeek Harness" and "DSH" naming MoRanCode.
+ */
+function moranRebrand<T extends Record<string, DesktopMessages>>(dicts: T): T {
+  const swap = (key: string, text: string): string => text
+    .replaceAll('DeepSeek Harness', MORAN_FULL_NAME_KEYS.has(key) ? 'MoRanCode Desktop' : 'MoRanCode')
+    .replaceAll(/\bDSH\b/gu, 'MoRanCode')
+  return Object.fromEntries(Object.entries(dicts).map(([id, messages]) => [
+    id,
+    Object.fromEntries(Object.entries(messages).map(([key, text]) => [key, swap(key, text)])),
+  ])) as T
+}
+
+/**
+ * MoRan: MoRanCode Desktop starts in Korean whatever the operating-system languages are;
+ * only an explicit language choice changes it.
+ * @param _languages - Operating-system languages (ignored).
+ * @returns No languages to try before the Korean default.
+ */
+function moranStartupLanguages(_languages: readonly string[]): readonly string[] {
+  return []
+}
+// MoRan: ko 사전 끝.
+
+const dictionaries = moranRebrand({ en, zh, ja, es, fr, de, ru, pt, ko })
 
 /** Locale payload exposed to the Desktop-owned renderer. */
 export interface DesktopLocale {
-  readonly id: 'en' | 'zh-CN' | 'ja' | 'es' | 'fr' | 'de' | 'ru' | 'pt'
+  // MoRan: 한국어 셸 사전.
+  readonly id: 'en' | 'zh-CN' | 'ja' | 'es' | 'fr' | 'de' | 'ru' | 'pt' | 'ko'
   readonly messages: DesktopMessages
 }
 
@@ -1560,7 +1786,8 @@ export function resolveDesktopLocale(locale: string): DesktopLocale {
     const id = primary as keyof typeof dictionaries
     return { id: id === 'zh' ? 'zh-CN' : id, messages: dictionaries[id] }
   }
-  return { id: 'en', messages: en }
+  // MoRan: 지원하지 않는 언어는 한국어로 떨어진다.
+  return { id: 'ko', messages: dictionaries.ko }
 }
 
 /**
@@ -1572,11 +1799,13 @@ export function resolveDesktopLocale(locale: string): DesktopLocale {
 export function resolveDesktopStartupLocale(preference: string | null, languages: readonly string[]): DesktopLocale {
   const selected = preference?.toLowerCase()
   if (selected !== undefined && Object.hasOwn(dictionaries, selected)) return resolveDesktopLocale(selected)
-  for (const language of languages) {
+  // MoRan: 운영체제 언어를 보지 않고 한국어로 시작한다.
+  for (const language of moranStartupLanguages(languages)) {
     const primary = language.toLowerCase().split('-')[0]
     if (primary !== undefined && Object.hasOwn(dictionaries, primary)) return resolveDesktopLocale(primary)
   }
-  return resolveDesktopLocale('en')
+  // MoRan: 고른 언어가 없으면 한국어.
+  return resolveDesktopLocale('ko')
 }
 
 /** Replace named placeholders in one locale-owned message. */

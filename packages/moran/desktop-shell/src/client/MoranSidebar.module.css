@@ -1,0 +1,298 @@
+/* 배치 10번 (dsh-rebrand-rail-layouts/template.html `.L10`): a 52px rail and
+   a 232px sidebar, one grey face with no seams, under a strip that only the
+   macOS traffic lights need. The
+   AppFrame column paints the face; this tree paints only tiles and rows.
+   1px lines are outer box-shadow rings, as the layout draws them. */
+.root {
+  /* Inherited by the workspace browser (ui-workspace rows), which ui-sidebar
+     used to supply. Rows sit flush with the 8px sidebar gutter at the
+     layout's 9px text inset; the paint inset is zero so the selected tile's
+     ring meets its fill. */
+  --dsh-sidebar-inline-padding: 8px;
+  --dsh-sidebar-row-padding: 9px;
+  --dsh-sidebar-label-gap: 8px;
+  --dsh-sidebar-paint-inset: 0px;
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  grid-template-rows: 0 minmax(0, 1fr);
+  grid-template-areas: 'strip strip' 'rail side';
+  height: 100%;
+  box-sizing: border-box;
+  color: var(--dsw-alias-label-primary);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.strip {
+  grid-area: strip;
+  min-width: 0;
+}
+
+/* macOS windowed: the strip is only as tall as the traffic lights at (21, 21)
+   need, and the brand row starts right below them. */
+:global(html[data-platform='darwin']:not([data-fullscreen])) .root {
+  grid-template-rows: 36px minmax(0, 1fr);
+}
+
+.stripButton {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+}
+
+
+.rail {
+  grid-area: rail;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 0;
+  padding-bottom: 8px;
+  overflow: hidden;
+}
+
+.slot {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 44px;
+}
+
+.tileSeat {
+  display: contents;
+}
+
+.tile {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .stripButton:hover,
+  .tile:hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+
+  .tile[data-on]:hover {
+    background: var(--dsw-alias-bg-base);
+  }
+
+  .status:is(button):hover {
+    color: var(--dsw-alias-label-primary);
+  }
+}
+
+/* Pressed and selected tiles lift as a white tile with a 1px ring; no shadow. */
+.tile[data-on] {
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  box-shadow: 0 0 0 1px var(--dsw-alias-border-l2);
+}
+
+.stripButton:focus-visible,
+.tile:focus-visible,
+.status:focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: 2px;
+}
+
+.panels {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.spacer {
+  flex: 1;
+  min-height: 0;
+}
+
+/* ui-settings-general wraps the launcher in its own trigger row (36px wide,
+   8px above, 10px below); the seat cancels those margins, and 4px more below,
+   so the gear centres on the 32px status row beside it (the layout sheet
+   leaves them 4px apart; aligning them is a proposal). */
+.settingsSeat {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: -8px 0 -14px;
+}
+
+/* The account menu opens above the avatar, flush with the tile's 8px edge
+   instead of the menu primitive's 12px window inset. Doubled to outrank it. */
+.accountMenu.accountMenu {
+  left: max(8px, anchor(left));
+}
+
+/* sidebar.toggle.badge (Desktop update notice) marks the gear's top-right corner. */
+.badgeSeat {
+  position: absolute;
+  top: 8px;
+  right: -1px;
+  display: flex;
+  pointer-events: none;
+}
+
+.badgeSeat > * {
+  pointer-events: auto;
+}
+
+/* The 28px avatar circle sits inside a 36px rail tile, which lifts while its menu is open. */
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--moran-fill);
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  line-height: 1;
+}
+
+.side {
+  grid-area: side;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 8px 8px;
+}
+
+.wordmark {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding-left: 8px;
+}
+
+/* The only scroller of the face: the workspace browser is one region tall (100cqh). */
+.workspaces {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  container-type: size;
+}
+
+.statusRow {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  margin-top: 4px;
+  padding: 0 9px;
+  box-shadow: 0 -1px 0 var(--dsw-alias-border-l2);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 12px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.status:is(button) {
+  cursor: pointer;
+}
+
+.statusDot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--dsw-alias-state-success-primary);
+}
+
+.statusDot[data-tone='warning'] {
+  background: var(--dsw-alias-state-warn-primary);
+}
+
+.statusDot[data-tone='error'] {
+  background: var(--dsw-alias-state-error-primary);
+}
+
+.footerActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--moran-fill);
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  line-height: 20px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.whoami {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 9px;
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Windows: the toggle stays pinned in the caption's top-left corner in both
+   states, before the Desktop menus (48px). */
+:global([data-windows-titlebar]) .stripButton[data-sidebar-toggle] {
+  position: fixed;
+  top: calc((var(--dsh-windows-titlebar-height) - 28px) / 2);
+  left: 12px;
+  z-index: 30;
+  margin: 0;
+  -webkit-app-region: no-drag;
+}

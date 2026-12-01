@@ -1,0 +1,261 @@
+{
+  "source": "morancode/packages/cli/src/moran/server-contract.fixtures.json (copied; fixtureToken dropped)",
+  "responses": {
+    "session_200": {
+      "request": {
+        "method": "GET",
+        "path": "/api/cli/session"
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "user": {
+          "id": "dc7cf79f-796f-481e-92f1-2b72b7e8a104",
+          "username": "e2e_student2",
+          "role": "student"
+        },
+        "classroom": null,
+        "harness": null,
+        "aliases": [
+          {
+            "alias": "basic",
+            "label": "기본"
+          },
+          {
+            "alias": "ultrafast",
+            "label": "빠름"
+          },
+          {
+            "alias": "fast",
+            "label": "보조",
+            "purpose": "aux"
+          }
+        ],
+        "budget": {
+          "period": "2026-09",
+          "budget_usd": 5,
+          "spent_usd": 0,
+          "remaining_usd": 5,
+          "usage_url": "http://localhost:5031/account/morancode"
+        },
+        "policy_digest": "927ccec7ebb3eba7b535cc279bb6227470cccba9f2a2ce7ff52f8fd696bd8ffc"
+      }
+    },
+    "session_200_model_metadata": {
+      "request": {
+        "method": "GET",
+        "path": "/api/cli/session"
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "user": {
+          "id": "dc7cf79f-796f-481e-92f1-2b72b7e8a104",
+          "username": "e2e_student2",
+          "role": "student"
+        },
+        "classroom": null,
+        "harness": null,
+        "aliases": [
+          {
+            "alias": "basic",
+            "label": "기본",
+            "context_window": 200000,
+            "max_output_tokens": 131072,
+            "input_modalities": [
+              "text"
+            ]
+          },
+          {
+            "alias": "ultrafast",
+            "label": "빠름",
+            "context_window": 200000,
+            "max_output_tokens": 131072,
+            "input_modalities": [
+              "text"
+            ]
+          },
+          {
+            "alias": "fast",
+            "label": "보조",
+            "purpose": "aux",
+            "context_window": 200000,
+            "max_output_tokens": 8192,
+            "input_modalities": [
+              "text"
+            ]
+          }
+        ],
+        "vision_alias": {
+          "alias": "vision",
+          "label": "이미지",
+          "purpose": "vision",
+          "context_window": 1048576,
+          "max_output_tokens": 8192,
+          "input_modalities": [
+            "text",
+            "image"
+          ]
+        },
+        "budget": {
+          "period": "2026-09",
+          "budget_usd": 5,
+          "spent_usd": 0,
+          "remaining_usd": 5,
+          "usage_url": "http://localhost:5031/account/morancode"
+        },
+        "policy_digest": "927ccec7ebb3eba7b535cc279bb6227470cccba9f2a2ce7ff52f8fd696bd8ffc"
+      }
+    },
+    "session_401": {
+      "request": {
+        "method": "GET",
+        "path": "/api/cli/session"
+      },
+      "status": 401,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "error": {
+          "message": "유효하지 않은 토큰입니다.",
+          "type": "invalid_request_error",
+          "code": "invalid_token"
+        }
+      }
+    },
+    "chat_402_moran_budget_exhausted": {
+      "request": {
+        "method": "POST",
+        "path": "/api/cli/chat/completions"
+      },
+      "status": 402,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "error": {
+          "message": "이번 달 MoRan 사용 한도(0크레딧)를 모두 사용했습니다. 다음 달에 다시 시작돼요.",
+          "type": "insufficient_quota",
+          "code": "moran_budget_exhausted"
+        },
+        "moran": {
+          "period": "2026-09",
+          "budget_usd": 0,
+          "spent_usd": 0,
+          "remaining_usd": 0,
+          "usage_url": "http://localhost:5031/account/morancode"
+        }
+      }
+    },
+    "chat_502_upstream_error": {
+      "request": {
+        "method": "POST",
+        "path": "/api/cli/chat/completions"
+      },
+      "status": 502,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "error": {
+          "message": "AI 모델 서버에 연결하지 못했어요. 잠시 뒤 다시 보내 주세요.",
+          "type": "api_error",
+          "code": "upstream_error",
+          "detail": "fetch failed"
+        }
+      }
+    },
+    "chat_502_upstream_rejected": {
+      "request": {
+        "method": "POST",
+        "path": "/api/cli/chat/completions"
+      },
+      "status": 502,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "error": {
+          "message": "AI 모델이 이 요청을 처리하지 못했어요. 계속되면 /clear로 새 대화를 시작해 보세요.",
+          "type": "api_error",
+          "code": "upstream_rejected",
+          "detail": "This endpoint's maximum context length is 131072 tokens. However, you requested about 140000 tokens."
+        }
+      }
+    },
+    "chat_402_delegated_student_monthly": {
+      "request": {
+        "method": "POST",
+        "path": "/api/cli/chat/completions"
+      },
+      "status": 402,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "error": {
+          "message": "이번 달에 쓸 수 있는 사용량을 다 썼어요. 더 필요하면 선생님께 말씀드려 주세요.",
+          "type": "insufficient_quota",
+          "code": "delegated_student_monthly"
+        }
+      }
+    },
+    "chat_400_unknown_alias": {
+      "request": {
+        "method": "POST",
+        "path": "/api/cli/chat/completions"
+      },
+      "status": 400,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "error": {
+          "message": "알 수 없는 모델입니다. 사용 가능: basic",
+          "type": "invalid_request_error",
+          "code": "unknown_alias"
+        }
+      }
+    },
+    "chat_401_invalid_token": {
+      "request": {
+        "method": "POST",
+        "path": "/api/cli/chat/completions"
+      },
+      "status": 401,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "error": {
+          "message": "유효하지 않은 토큰입니다. `/auth`로 다시 로그인해주세요.",
+          "type": "invalid_request_error",
+          "code": "invalid_token"
+        }
+      }
+    },
+    "session_401_live": {
+      "note": "www.moran.school 실제 응답 꼴(2026-11-30, 만료된 토큰으로 GET /api/cli/session 1회). 본문만 옮김",
+      "request": {
+        "method": "GET",
+        "path": "/api/cli/session"
+      },
+      "status": 401,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "error": {
+          "message": "유효하지 않은 토큰입니다.",
+          "type": "invalid_request_error",
+          "code": "invalid_token"
+        }
+      }
+    }
+  }
+}

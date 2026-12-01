@@ -209,6 +209,8 @@ export default defineConfig({
     ...localWorkerBudget,
     setupFiles: [
       './scripts/test-proxy-environment.ts', './scripts/test-dom-environment.ts', './scripts/test-official-listing-guard.ts',
+      // MoRan: 포크 테스트 설정(가짜 MORAN_HOME, scripts/moran-excluded-tests.ts의 upstream 테스트 건너뛰기).
+      './scripts/moran-test-setup.ts',
     ],
     // .tsx: client component specs (jsdom via per-file @vitest-environment pragma).
     include: testIncludes,
@@ -229,6 +231,8 @@ export default defineConfig({
           ...laneTestBudget,
           setupFiles: [
             './scripts/test-proxy-environment.ts', './scripts/test-dom-environment.ts', './scripts/test-official-listing-guard.ts',
+            // MoRan: 포크 테스트 설정(가짜 MORAN_HOME, scripts/moran-excluded-tests.ts의 upstream 테스트 건너뛰기).
+            './scripts/moran-test-setup.ts',
           ],
           include: testIncludes,
           exclude: [
@@ -249,6 +253,8 @@ export default defineConfig({
           ...laneTestBudget,
           setupFiles: [
             './scripts/test-proxy-environment.ts', './scripts/test-dom-environment.ts', './scripts/test-official-listing-guard.ts',
+            // MoRan: 포크 테스트 설정(가짜 MORAN_HOME, scripts/moran-excluded-tests.ts의 upstream 테스트 건너뛰기).
+            './scripts/moran-test-setup.ts',
           ],
           include: processBoundTests,
           exclude: [

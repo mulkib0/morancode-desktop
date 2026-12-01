@@ -26,13 +26,15 @@
   flex: none;
   box-sizing: border-box;
   min-height: 76px;
-  padding: 10px 28px 0 20px;
+  /* MoRan: 배치 10번 — a 7px inset centres the 30px title row in the 44px head that ends level with the 52px strip (plate inset 8). */
+  padding: 7px 28px 0 20px;
   border-bottom: 0.5px solid var(--dsw-alias-border-l3);
 }
 
 .header:where(:not(:has(.tabs))) {
   min-height: 0;
-  padding-bottom: 10px;
+  /* MoRan: 7 + 30 + 7 = the 44px head. */
+  padding-bottom: 7px;
 }
 
 /* Blank Sessions retain navigation controls without conversation title or tabs.
@@ -40,7 +42,8 @@
    exists, so the Hero centers below one header height in both states. */
 .headerBlank {
   min-height: 0;
-  padding-bottom: 0;
+  /* MoRan: the blank head is the same 44px row. */
+  padding-bottom: 7px;
   border-bottom: none;
 }
 

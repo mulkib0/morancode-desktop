@@ -1,12 +1,13 @@
 /** Desktop welcome presentation; account and credential operations stay in the preload. */
+// MoRan: DeepSeek 로그인·API 키·건너뛰기 대신 MoRan 기기 로그인(기기 코드, 링크 복사, 교사 전용 거절)을 그린다.
+// 배치(왼쪽 회색 띠 208 + 흰 판 392)는 리브랜딩 시트의 제안이고 모양은 renderer/welcome.css 끝의 MoRan 블록에 모았다.
 import { useEffect, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
 import { Toast } from '@deepseek-ai/dsh-client-ui-primitives/src/Toast.tsx'
 import { StateDot } from '@deepseek-ai/dsh-client-ui-primitives/src/StateDot.tsx'
-import type { AccountView } from '@deepseek-ai/dsh-deepseek-account/types'
-import type { WelcomeApi } from '../welcome-api.ts'
+import type { WelcomeApi, WelcomeLoginView } from '../welcome-api.ts'
+import { moranMessages } from '../moran/messages.ts'
 
-type Page = 'entry' | 'key' | 'account'
+type Page = 'entry' | 'account'
 
 /**
  * Render the standalone welcome flow using shell-owned operations and localized copy.
@@ -16,32 +17,26 @@ type Page = 'entry' | 'key' | 'account'
  */
 export function Welcome({ api }: { api: WelcomeApi }) {
   const { messages: m } = api
+  // MoRan: preload가 준 문구, 없으면 로케일 id로 고른 문구.
+  const t = api.moran ?? moranMessages(api.id).welcome
   const [expiryNotice, setExpiryNotice] = useState(false)
   const [page, setPage] = useState<Page>('entry')
   const pageRef = useRef<Page>('entry')
-  const visiblePage = useRef<Page>('entry')
-  const [attempt, setAttempt] = useState<AccountView['attempt']>(null)
-  const attemptRef = useRef<AccountView['attempt']>(null)
+  const [attempt, setAttempt] = useState<WelcomeLoginView['attempt']>(null)
+  const attemptRef = useRef<WelcomeLoginView['attempt']>(null)
   const [starting, setStarting] = useState(false)
   const [cancelling, setCancelling] = useState(false)
   const [copyFeedback, setCopyFeedback] = useState<{ status: 'idle' | 'busy' | 'copied' | 'failed' }>({ status: 'idle' })
   const copyState = copyFeedback.status
-  const [draft, setDraft] = useState('')
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
-  const busyRef = useRef(false)
   const mounted = useRef(true)
   const revision = useRef(0)
-  const input = useRef<HTMLInputElement>(null)
-  const keyButton = useRef<HTMLButtonElement>(null)
-  const focusEntry = useRef(false)
 
   function navigate(next: Page) {
     pageRef.current = next
     setPage(next)
   }
-  function showAccount(state: AccountView) {
-    if (pageRef.current === 'key' || (state.attempt === null && pageRef.current === 'entry')) return
+  function showAccount(state: WelcomeLoginView) {
+    if (state.attempt === null && pageRef.current === 'entry') return
     attemptRef.current = state.attempt
     setAttempt(state.attempt)
     setStarting(false)
@@ -52,7 +47,7 @@ export function Welcome({ api }: { api: WelcomeApi }) {
   useEffect(() => {
     mounted.current = true
     document.documentElement.lang = api.id
-    document.title = m.welcomeTitle
+    document.title = t.windowTitle
     const takeNotice = (): void => {
       void api.takeNotice().then((notice) => {
         if (mounted.current && notice === 'session-expired') setExpiryNotice(true)
@@ -67,17 +62,7 @@ export function Welcome({ api }: { api: WelcomeApi }) {
       showAccount(state)
     })
     return () => { mounted.current = false; stop() }
-  }, [api, m.welcomeTitle])
-
-  useEffect(() => {
-    if (page === 'entry' && visiblePage.current !== 'entry') void api.analytics?.('auth_page_view', {})
-    visiblePage.current = page
-    if (page === 'key') input.current?.focus()
-    else if (page === 'entry' && focusEntry.current) {
-      focusEntry.current = false
-      keyButton.current?.focus()
-    }
-  }, [page, api])
+  }, [api, t.windowTitle])
 
   useEffect(() => {
     if (copyState !== 'copied' && copyState !== 'failed') return
@@ -85,46 +70,6 @@ export function Welcome({ api }: { api: WelcomeApi }) {
     return () => { clearTimeout(timer) }
   }, [copyFeedback])
 
-  async function saveKey(event: FormEvent) {
-    event.preventDefault()
-    if (busyRef.current) return
-    void api.analytics?.('api_key_save_click', {})
-    const value = draft.trim()
-    if (!/^[\x21-\x7e]+$/.test(value) || /^[A-Z][A-Z0-9_]*=[^=]/.test(value)
-      || ((value.startsWith('"') || value.startsWith("'") || value.charCodeAt(0) === 96) && value.at(-1) === value[0])) {
-      setError(value === '' ? m.welcomeKeyBlank : m.welcomeKeyInvalid)
-      input.current?.focus()
-      return
-    }
-    busyRef.current = true
-    setBusy(true)
-    setError('')
-    try {
-      const result = await api.saveApiKey(value)
-      if (!mounted.current) return
-      if (result.ok) setDraft('')
-      else setError(m.welcomeKeyFailed)
-    } catch {
-      if (mounted.current) setError(m.welcomeKeyFailed)
-    } finally {
-      busyRef.current = false
-      if (mounted.current) setBusy(false)
-    }
-  }
-  async function skip() {
-    if (busyRef.current) return
-    busyRef.current = true
-    setBusy(true)
-    try {
-      await api.skip()
-      if (mounted.current) setDraft('')
-    } catch {
-      if (mounted.current) setError(m.welcomeContinueFailed)
-    } finally {
-      busyRef.current = false
-      if (mounted.current) setBusy(false)
-    }
-  }
   async function start() {
     navigate('account')
     setStarting(true)
@@ -165,61 +110,67 @@ export function Welcome({ api }: { api: WelcomeApi }) {
 
   const phase = starting ? 'initializing' : attempt?.phase ?? 'failed'
   const waiting = phase === 'waiting-browser'
+  const denied = phase === 'failed' && attempt?.errorCode === 'role-denied'
   const failed = phase === 'expired' || phase === 'failed'
-  const title = phase === 'initializing' ? m.welcomeAuthStarting
-    : waiting ? m.welcomeAuthWaiting : phase === 'expired' ? m.welcomeAuthExpired
-      : phase === 'failed' ? m.welcomeAuthFailed : m.welcomeAuthExchanging
-  const heading = page === 'entry' ? 'welcome-heading' : page === 'key' ? 'key-title' : 'auth-status'
+  const progress = !waiting && !failed
+  const title = waiting ? t.waitingTitle : denied ? t.deniedTitle : phase === 'expired' ? t.expiredTitle
+    : phase === 'failed' ? t.failedTitle : phase === 'initializing' ? t.opening : t.completing
+  const description = denied ? t.deniedBody : phase === 'expired' ? t.expiredBody : phase === 'failed' ? t.failedBody : ''
+  // 거절 화면은 왼쪽 띠의 '교사 전용' 배지와 겹치므로 배지를 따로 달지 않는다.
+  const badge = phase === 'expired' ? t.expiredBadge : ''
+  const heading = page === 'entry' ? 'welcome-heading' : 'auth-status'
 
   return <>
     {expiryNotice && <Toast text={m.welcomeSessionExpired} onDone={() => { setExpiryNotice(false) }} />}
-    <div className="titlebar" aria-hidden="true" />
-    <main className="welcome" aria-labelledby={heading}>
-      <img className="brand" src="assets/welcome-brand.svg" alt={m.welcomeBrand} width="472" height="40" />
-      <div id="tagline" className="tagline" hidden={page !== 'entry'}>
-        <h1 id="welcome-heading"><span>{m.welcomeTaglineBefore}</span><em>{m.welcomeTaglineBrand}</em><span>{m.welcomeTaglineAfter}</span></h1>
-        <p id="welcome-description">{m.welcomeDescription}</p>
-      </div>
-      <form id="key-form" className="key-form" hidden={page !== 'key'} noValidate onSubmit={(event) => { void saveKey(event) }} aria-busy={busy}>
-        <header className="key-heading"><h1 id="key-title">{m.welcomeKeyTitle}</h1><p id="key-description">{m.welcomeKeyDescription}</p></header>
-        <div className="key-field">
-          <label className="visually-hidden" htmlFor="key-input">{m.welcomeKeyPlaceholder}</label>
-          <input ref={input} id="key-input" type="password" autoComplete="new-password" autoCapitalize="off" spellCheck={false} required
-            aria-describedby="key-description key-error" aria-invalid={error !== ''} placeholder={m.welcomeKeyPlaceholder}
-            value={draft} disabled={busy} onChange={(event) => { setDraft(event.target.value); setError('') }} />
-          <p id="key-error" className="key-error" role="alert" hidden={error === ''}>{error}</p>
+    <div className="mr-welcome">
+      <aside className="mr-band" aria-label={t.brand}>
+        <div className="titlebar" aria-hidden="true" />
+        <img className="brand" src="assets/welcome-brand.svg" alt={t.brand} width="176" height="40" />
+        <span className="mr-badge mr-badge-accent">{t.badge}</span>
+        <p className="mr-band-note">{t.teacherOnly}</p>
+      </aside>
+      <main className="mr-panel" aria-labelledby={heading}>
+        <div className="titlebar" aria-hidden="true" />
+        <section className="mr-page" hidden={page !== 'entry'}>
+          <h1 id="welcome-heading" className="mr-title">{t.title}</h1>
+          <p className="mr-lead">{t.subtitle}</p>
+        </section>
+        <section id="auth-page" className="mr-page" hidden={page !== 'account'} aria-live="polite">
+          {badge !== '' && <span className="mr-badge mr-badge-warn">{badge}</span>}
+          <h1 id="auth-status" className={progress ? 'mr-status' : 'mr-title'}>{title}</h1>
+          {progress && <StateDot state="ongoing" size={16} className="mr-progress" />}
+          {waiting && attempt?.userCode !== undefined && <div className="mr-code">
+            <span className="mr-code-head"><span className="mr-label">{t.codeLabel}</span><StateDot state="ongoing" size={12} className="mr-progress" /></span>
+            <output className="mr-code-value" aria-label={t.codeLabel}>{attempt.userCode}</output>
+          </div>}
+          {waiting && <p className="mr-lead">{t.waitingBody}</p>}
+          {description !== '' && <p className="mr-lead">{description}</p>}
+          {waiting && <div className="mr-link">
+            <p className="mr-help">{t.copyHelp}</p>
+            {attempt?.verificationUrl !== undefined && <p className="mr-address">
+              <span className="mr-label">{t.addressLabel}</span>
+              <span className="mr-address-value">{attempt.verificationUrl.replace(/^https?:\/\//, '')}</span>
+            </p>}
+            <button id="auth-copy" className="mr-button mr-secondary mr-small" type="button"
+              disabled={copyState === 'busy' || copyState === 'copied'} onClick={() => { void copyLink() }}>
+              {copyState === 'copied' ? t.copied : copyState === 'failed' ? t.copyFailed : t.copyLink}
+            </button>
+          </div>}
+        </section>
+        <div className="mr-actions">
+          <div id="entry-actions" className="mr-action-stack" hidden={page !== 'entry'}>
+            <button id="sign-in" className="mr-button mr-primary" type="button" onClick={() => { void start() }}>{t.signIn}</button>
+            <p className="mr-help">{t.cliHelp}</p>
+          </div>
+          <div id="auth-actions" className="mr-action-stack" hidden={page !== 'account'}>
+            <button id="auth-retry" className="mr-button mr-primary" type="button" hidden={!failed}
+              onClick={() => { void start() }}>{denied ? t.deniedAction : t.retry}</button>
+            <button id="auth-cancel" className="mr-button mr-secondary" type="button" hidden={failed}
+              disabled={cancelling || phase === 'committing' || phase === 'succeeded' || (phase === 'initializing' && !attempt?.id)}
+              onClick={() => { void cancel() }}>{t.cancel}</button>
+          </div>
         </div>
-      </form>
-      <section id="auth-page" className={`key-heading ${waiting ? 'auth-waiting' : phase === 'expired' ? 'auth-expired' : ''}`}
-        hidden={page !== 'account'} aria-live="polite">
-        <h1 id="auth-status">{title}</h1>
-        <p id="auth-description" hidden={!waiting && phase !== 'expired'}>{waiting ? m.welcomeAuthWaitingDescription : m.welcomeAuthExpiredDescription}</p>
-        <button id="auth-copy" className="copy-link" type="button" hidden={!waiting} disabled={!waiting || (copyState === 'busy' || copyState === 'copied')} onClick={() => { void copyLink() }}>
-          {copyState === 'copied' ? m.welcomeAuthCopied : copyState === 'failed' ? m.welcomeAuthCopyFailed : m.welcomeAuthCopyLink}
-        </button>
-      </section>
-      <div id="auth-actions" className="actions" hidden={page !== 'account'}>
-        <button id="auth-loading" className="primary" type="button" hidden={failed} disabled aria-label={m.welcomeAuthExchanging}>
-          <StateDot state="ongoing" size={16} className="welcome-loading" />
-        </button>
-        <button id="auth-retry" className="primary" type="button" hidden={!failed} onClick={() => { void api.analytics?.('auth_page_click', { button_name: 'sign_in' }); void start() }}>{m.welcomeAuthRetry}</button>
-        <button id="auth-api-key" className="secondary" type="button" hidden={!failed} onClick={() => { void api.analytics?.('auth_page_click', { button_name: 'api-key' }); navigate('key') }}>{m.welcomeApiKey}</button>
-        <button id="auth-cancel" className="secondary" type="button" hidden={failed}
-          disabled={cancelling || phase === 'committing' || phase === 'succeeded' || (phase === 'initializing' && !attempt?.id)}
-          onClick={() => { void cancel() }}>{m.welcomeAuthCancel}</button>
-      </div>
-      <div id="entry-actions" className="actions" hidden={page !== 'entry'}>
-        <button id="sign-in" className="primary" type="button" onClick={() => { void api.analytics?.('auth_page_click', { button_name: 'sign_in' }); void start() }}>{m.welcomeSignIn}</button>
-        <button ref={keyButton} id="api-key" className="secondary" type="button" onClick={() => { void api.analytics?.('auth_page_click', { button_name: 'api-key' }); navigate('key') }}>{m.welcomeApiKey}</button>
-      </div>
-      <div id="key-actions" className="actions" hidden={page !== 'key'}>
-        <button id="save-key" className="primary" type="submit" form="key-form" disabled={busy || draft.trim() === ''}>{m.welcomeKeySave}</button>
-        <button id="skip-key" className="secondary" type="button" disabled={busy} onClick={() => { void skip() }}>{m.welcomeKeyLater}</button>
-        <button id="back-to-login" className="back" type="button" disabled={busy} onClick={() => {
-          if (busyRef.current) return
-          setDraft(''); setError(''); focusEntry.current = true; navigate('entry')
-        }}>{m.welcomeKeyBack}</button>
-      </div>
-    </main>
+      </main>
+    </div>
   </>
 }

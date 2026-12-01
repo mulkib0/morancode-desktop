@@ -1,0 +1,13 @@
+{
+  "zoomControls": "확대/축소 도구",
+  "zoomMenu": "배율 선택",
+  "zoomOut": "축소",
+  "zoomIn": "확대",
+  "zoomFitWidth": "너비에 맞춤",
+  "zoomValue": "{percent}%",
+  "title": "이미지",
+  "preview": "이미지 미리보기: {name}",
+  "loading": "문서를 표시하는 중...",
+  "failed": "이 이미지를 표시하지 못했어요.",
+  "unsupported": "이미지를 미리 보려면 전체 파일 내용이 필요해요."
+}

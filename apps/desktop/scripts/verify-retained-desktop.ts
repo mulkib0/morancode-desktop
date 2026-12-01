@@ -6,6 +6,8 @@ import { join } from 'node:path'
 import type { DesktopRetainedManifest } from './desktop-release-store.ts'
 import type { DesktopPublishConfig } from './desktop-publish-config.ts'
 import { verifyMacOSDiskImage, verifyMacOSNotarizedApplication } from './verify-macos-signature.mjs'
+// MoRan: 앱 번들 이름.
+import { MORAN_MACOS_APP } from './moran-app.mjs'
 
 /**
  * Verify Windows Authenticode or macOS DMG and archived app notarization on the original platform.
@@ -39,6 +41,7 @@ export async function verifyRetainedDesktopSignatures(
   const extracted = await mkdtemp(join(tmpdir(), 'desktop-publish-verify-'))
   try {
     run('/usr/bin/ditto', ['-x', '-k', zipPath, extracted])
-    verifyMacOSNotarizedApplication(join(extracted, 'DeepSeek Harness.app'), config.macOS)
+    // MoRan: 앱 번들 이름.
+    verifyMacOSNotarizedApplication(join(extracted, MORAN_MACOS_APP), config.macOS)
   } finally { await rm(extracted, { recursive: true, force: true }) }
 }

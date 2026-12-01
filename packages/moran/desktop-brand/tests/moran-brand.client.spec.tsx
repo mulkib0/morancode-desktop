@@ -1,0 +1,54 @@
+// @vitest-environment jsdom
+/** MoRanCode 브랜드 표시와 설정 정보 줄이 그리는 것. */
+import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
+import { HeroFramePassThrough, MoranBrandMark, MoranBrandName, MoranHeroMark } from '../src/client/Brand.tsx'
+import type { MoranAppVersionRowProps } from '../src/client/contract.ts'
+import { MoranAppVersionRow } from '../src/client/SettingsRows.tsx'
+
+afterEach(cleanup)
+
+/** 사전 하나로 `{name}` 자리를 채우는 t. */
+function translator(dictionary: Record<string, string>) {
+  return (key: string, params: Record<string, string> = {}) =>
+    (dictionary[key] ?? key).replace(/\{(\w+)\}/g, (_match, name: string) => params[name] ?? '')
+}
+
+describe('MoRanCode 로고', () => {
+  it('사이드바 표시는 받은 크기의 정사각형이고 보조 기술에서 숨는다', () => {
+    const { container } = render(<MoranBrandMark size={28} />)
+    const svg = container.querySelector('svg')
+    expect(svg?.getAttribute('width')).toBe('28')
+    expect(svg?.getAttribute('height')).toBe('28')
+    expect(svg?.getAttribute('aria-hidden')).toBe('true')
+    expect(svg?.querySelectorAll('circle')).toHaveLength(5)
+  })
+
+  it('글자 로고는 MoRanCode라는 이름표를 가진 그림이다', () => {
+    render(<MoranBrandName />)
+    expect(screen.getByRole('img', { name: 'MoRanCode' })).toBeTruthy()
+  })
+
+  it('홈 표시는 받는 자리의 클래스와 크기를 그대로 쓴다', () => {
+    const { container } = render(<MoranHeroMark size={34} className="hostFish" />)
+    const svg = container.querySelector('svg')
+    expect(svg?.getAttribute('width')).toBe('34')
+    expect(svg?.getAttribute('class')).toContain('hostFish')
+  })
+
+  it('고래 자리 층은 본문을 장식 없이 그대로 넘긴다', () => {
+    const { container } = render(<HeroFramePassThrough><p>본문</p></HeroFramePassThrough>)
+    expect(container.innerHTML).toBe('<p>본문</p>')
+  })
+})
+
+describe('설정 버전 줄', () => {
+  it('앱 버전 줄은 settings 사전의 현재 버전 문구에 앱 버전을 넣는다', () => {
+    const props = {
+      t: translator({ 'general.currentVersion': '현재 버전: {version}' }),
+      appVersion: '1.0.051',
+    } as Partial<MoranAppVersionRowProps> as MoranAppVersionRowProps
+    render(<MoranAppVersionRow {...props} />)
+    expect(screen.getByText('현재 버전: 1.0.051')).toBeTruthy()
+  })
+})

@@ -153,7 +153,11 @@ export function HeroShell({ t, renderSlot, children }: HeroShellProps) {
           <span className={css.titleGroup}>
             {/* Own element: keeps the headline text addressable apart from the badge. */}
             <span>{t('hero.headline')}</span>
-            <span className={css.previewBadge}>{t('hero.preview')}</span>
+            {/* MoRan: 배지 글자 뒤 깜빡이는 커서(사용자 디자인 세션, 시안 39). */}
+            <span className={css.previewBadge}>
+              {t('hero.preview')}
+              <span className={css.previewCursor} aria-hidden="true" />
+            </span>
           </span>
         </div>
         <div className={css.body}>

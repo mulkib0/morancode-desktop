@@ -5,6 +5,8 @@ import { readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { repositoryClientBuildEnvironment, resolveClientBuildEnvironment } from '../../scripts/client-build-environment.ts'
 import { packagedImportsPlugin } from './scripts/desktop-bundle-imports.mjs'
+// MoRan: 앱 버전(1.0.<달라진 기능·수정 개수>).
+import { MORAN_APP_VERSION } from './scripts/moran-app.mjs'
 
 // This config runs after the workspace tsdown pass, not inside it: the main bundle inlines
 // workspace devDependencies from their lib/ output, which the concurrent workspace pass does
@@ -30,7 +32,11 @@ const clientVersion = clientEnvironment.DSH_CLIENT_VERSION
 if (clientVersion === undefined) throw new Error('desktop build: the client environment carries no DSH_CLIENT_VERSION')
 
 /** Inline the one public build value the Node entry reads; every other variable stays a runtime lookup. */
-const clientVersionDefine = { 'process.env.DSH_CLIENT_VERSION': JSON.stringify(clientVersion) }
+const clientVersionDefine = {
+  'process.env.DSH_CLIENT_VERSION': JSON.stringify(clientVersion),
+  // MoRan: 개발 실행의 app.getVersion()은 dsh 버전이라 앱 버전도 묶음에 넣는다(src/moran/version.ts).
+  'process.env.MORAN_APP_VERSION': JSON.stringify(MORAN_APP_VERSION),
+}
 
 export default defineConfig([
   {

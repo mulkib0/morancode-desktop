@@ -341,3 +341,294 @@ body {
 .actions .welcome-loading { color: inherit; }
 
 .auth-waiting .copy-link:disabled { cursor: default; }
+
+/* MoRan: MoRanCode 환영 창. 이 블록 하나로 모았다(되돌릴 때 이 블록과 src/client/WelcomePage.tsx만 되돌린다).
+   배치(왼쪽 회색 띠 208 + 흰 판 392, 600×700)는 리브랜딩 시트의 '제안'이다. 색·글꼴·모서리는 시트의 기초 값이다. */
+@font-face {
+  font-family: 'KoPubWorldDotum';
+  src: url('./assets/KoPubWorldDotum-Medium.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: block;
+}
+
+body {
+  --mr-bg: #ffffff;
+  --mr-chrome: #f3f4f6;
+  --mr-side: #f9fafb;
+  --mr-fg: #0f1115;
+  --mr-fg2: #61666b;
+  --mr-fg3: #81858c;
+  --mr-line: rgba(0, 0, 0, .10);
+  --mr-line2: rgba(0, 0, 0, .14);
+  --mr-fill: #ebeef2;
+  --mr-accent: #b7465a;
+  --mr-tile: #f6f1f2;
+  --mr-accent-line: rgba(183, 70, 90, .32);
+  --mr-warn: #8a5a00;
+  --mr-warn-bg: #fbf3df;
+  --mr-primary: #0f1115;
+  --mr-on-primary: #ffffff;
+  --mr-font: 'KoPubWorldDotum', -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+}
+
+/* MoRan: 어두운 값은 사용자 확정(2026-12-01): 시안 면 2번 · 로고 0번 · 로즈 6번(desktop-theme palette-dark.ts와 같은 값). */
+body[data-ds-dark-theme] {
+  --mr-bg: #2a2d32;
+  --mr-chrome: #070809;
+  --mr-side: #34373d;
+  --mr-fg: #f1f3f5;
+  --mr-fg2: #b0b5bc;
+  --mr-fg3: #90959c;
+  --mr-line: rgba(255, 255, 255, .10);
+  --mr-line2: rgba(255, 255, 255, .16);
+  --mr-fill: #40434a;
+  --mr-accent: #eb7d94;
+  --mr-tile: #453840;
+  --mr-accent-line: rgba(235, 125, 148, .4);
+  --mr-warn: #e2b04a;
+  --mr-warn-bg: #403d35;
+  --mr-primary: #f1f3f5;
+  --mr-on-primary: #0f1115;
+}
+
+#root {
+  padding: 0;
+  gap: 0;
+  background: var(--mr-chrome);
+  color: var(--mr-fg);
+  font-family: var(--mr-font);
+  font-weight: 400;
+  word-break: keep-all;
+}
+
+.mr-welcome {
+  display: grid;
+  grid-template-columns: 208px minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+}
+
+.mr-welcome .titlebar {
+  flex: 0 0 52px;
+  app-region: drag;
+}
+
+.mr-band {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  padding: 0 16px 24px;
+}
+
+.mr-band .brand {
+  width: 176px;
+  height: 40px;
+  /* 오른쪽 판의 첫 요소와 같은 높이(84)에서 시작한다. */
+  margin-top: 32px;
+}
+
+.mr-band-note {
+  margin: auto 0 0;
+  color: var(--mr-fg2);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.mr-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin: 8px 8px 8px 0;
+  padding: 0 32px 32px;
+  border-radius: 12px;
+  background: var(--mr-bg);
+  box-shadow: inset 0 0 0 1px var(--mr-line);
+}
+
+.mr-panel .titlebar {
+  flex-basis: 44px;
+}
+
+.mr-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 32px;
+  user-select: text;
+}
+
+.mr-title {
+  margin: 0;
+  font-size: 24px;
+  line-height: 36px;
+  font-weight: 400;
+  letter-spacing: -.01em;
+  text-wrap: balance;
+}
+
+.mr-status {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+}
+
+.mr-lead {
+  margin: 0;
+  color: var(--mr-fg2);
+  font-size: 14px;
+  line-height: 22px;
+  text-wrap: pretty;
+}
+
+.mr-help {
+  margin: 0;
+  /* 12px 글자는 fg3(흰 바탕 3.7:1)로는 옅어 보조색(fg2)으로 둔다(p3-review). */
+  color: var(--mr-fg2);
+  font-size: 12px;
+  line-height: 18px;
+  text-wrap: pretty;
+}
+
+.mr-label {
+  color: var(--mr-fg2);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.mr-progress {
+  color: var(--mr-accent);
+}
+
+.mr-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mr-code {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--mr-side);
+  box-shadow: inset 0 0 0 1px var(--mr-line);
+}
+
+.mr-code-value {
+  font-size: 28px;
+  line-height: 36px;
+  letter-spacing: .08em;
+  font-variant-numeric: tabular-nums;
+}
+
+.mr-link {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.mr-address {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+}
+
+.mr-address-value {
+  font-size: 12px;
+  line-height: 18px;
+  word-break: break-all;
+}
+
+.mr-actions {
+  margin-top: auto;
+}
+
+.mr-action-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mr-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* 사용자 결정(2026-12-01): 단추를 글 칼럼 폭(흰 판 안쪽 320)에 맞춘다. */
+  width: 100%;
+  height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mr-primary {
+  background: var(--mr-primary);
+  color: var(--mr-on-primary);
+}
+
+.mr-primary:hover:not(:disabled) {
+  opacity: .88;
+}
+
+.mr-secondary {
+  background: var(--mr-bg);
+  color: var(--mr-fg);
+  box-shadow: inset 0 0 0 1px var(--mr-line2);
+}
+
+.mr-secondary:hover:not(:disabled) {
+  background: var(--mr-side);
+}
+
+.mr-small {
+  align-self: flex-start;
+  width: auto;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.mr-button:disabled {
+  background: var(--mr-fill);
+  color: var(--mr-fg3);
+  box-shadow: none;
+  cursor: default;
+}
+
+.mr-button:focus-visible {
+  outline: 2px solid var(--mr-accent);
+  outline-offset: 2px;
+}
+
+.mr-badge {
+  align-self: flex-start;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 24px;
+  white-space: nowrap;
+}
+
+.mr-badge-accent {
+  background: var(--mr-tile);
+  color: var(--mr-accent);
+  box-shadow: inset 0 0 0 1px var(--mr-accent-line);
+}
+
+.mr-badge-warn {
+  background: var(--mr-warn-bg);
+  color: var(--mr-warn);
+}

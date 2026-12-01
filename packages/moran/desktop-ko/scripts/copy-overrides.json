@@ -1,0 +1,191 @@
+{
+  "_about": "문구 정본(copy.md)이 덮는 웹 클라이언트 키. assemble이 번역 결과 위에 덮어쓴다. src는 정본의 '화면 | 자리'이고, '제안'은 정본 문구를 이 키에 맞게 고른 것이다.",
+  "common": {
+    "ok": {
+      "ko": "확인",
+      "src": "budget | 버튼"
+    },
+    "cancel": {
+      "ko": "취소",
+      "src": "dialogs | 종료 버튼 2"
+    },
+    "copy": {
+      "ko": "복사",
+      "src": "menus | 편집 메뉴 4"
+    },
+    "copied": {
+      "ko": "복사했어요",
+      "src": "welcome-waiting | 상태 3"
+    },
+    "edit": {
+      "ko": "편집",
+      "src": "추가 문구 | 편집 메뉴 이름"
+    },
+    "retry": {
+      "ko": "다시 시도",
+      "src": "추가 문구 | loading 버튼"
+    }
+  },
+  "conversation": {
+    "hero.headline": {
+      "ko": "안녕하세요",
+      "src": "workspace-home | 제목 (제안: 키에 이름 자리가 없어 '모란 선생님'을 뺐다)"
+    },
+    "hero.preview": {
+      "ko": "MoRanCode Preview",
+      "src": "workspace-home | 제목 옆 이름 (제안: 배지 시안 39, 제품 이름이라 번역하지 않는다)"
+    },
+    "hero.chooseWorkspace": {
+      "ko": "폴더 선택",
+      "src": "workspace-home | 버튼 1"
+    },
+    "placeholder.workspace": {
+      "ko": "시작하려면 작업 폴더를 선택하세요.",
+      "src": "workspace-home | 안내"
+    },
+    "placeholder.hero": {
+      "ko": "할 일을 적어 보세요. / 명령, @ 파일·대화",
+      "src": "workspace-home | 입력창 자리 문구"
+    },
+    "input.send": {
+      "ko": "보내기",
+      "src": "workspace-home | 버튼 2"
+    },
+    "input.stop": {
+      "ko": "멈추기",
+      "src": "workspace-chat | 버튼 1"
+    },
+    "detail.field.model": {
+      "ko": "모델",
+      "src": "model-picker | 라벨"
+    }
+  },
+  "chat": {
+    "message.stepProcess.read": {
+      "ko": "파일 읽는 중",
+      "src": "workspace-chat | 상태 1"
+    },
+    "message.stepProcess.edit": {
+      "ko": "파일 수정 중",
+      "src": "workspace-chat | 상태 2"
+    },
+    "message.stepProcess.commands": {
+      "ko": "명령 실행 중",
+      "src": "workspace-chat | 상태 3"
+    },
+    "message.stepProcess.done.edit": {
+      "ko": "파일 수정 완료",
+      "src": "workspace-chat | 상태 4"
+    },
+    "message.stepProcess.done.commands": {
+      "ko": "명령 실행 완료",
+      "src": "workspace-chat | 상태 5"
+    },
+    "message.taskStopped": {
+      "ko": "작업을 멈췄어요",
+      "src": "workspace-chat | 상태 6"
+    }
+  },
+  "approval": {
+    "reject": {
+      "ko": "거절",
+      "src": "workspace-chat | 버튼 3"
+    }
+  },
+  "question": {
+    "plan.approve": {
+      "ko": "승인",
+      "src": "workspace-chat | 버튼 2"
+    }
+  },
+  "workspace": {
+    "session.new": {
+      "ko": "새 대화",
+      "src": "workspace-home | 사이드바 버튼 1"
+    },
+    "actions.newSession": {
+      "ko": "새 대화",
+      "src": "workspace-home | 사이드바 버튼 1"
+    },
+    "section.workspaces": {
+      "ko": "작업 폴더",
+      "src": "추가 문구 | workspace-home 작업 폴더 머리말"
+    }
+  },
+  "settings": {
+    "trigger": {
+      "ko": "설정",
+      "src": "workspace-home | 사이드바 버튼 2"
+    },
+    "title": {
+      "ko": "설정",
+      "src": "settings | 제목"
+    },
+    "general.nav": {
+      "ko": "일반",
+      "src": "settings | 섹션 1"
+    },
+    "connection.connected": {
+      "ko": "연결됨",
+      "src": "settings | 상태 1"
+    },
+    "connection.connecting": {
+      "ko": "다시 연결 중",
+      "src": "settings | 상태 2"
+    },
+    "connection.error": {
+      "ko": "연결 끊김",
+      "src": "settings | 상태 3"
+    },
+    "general.currentVersion": {
+      "ko": "현재 버전: {version}",
+      "src": "settings | 항목 5"
+    },
+    "desktop.update.checking": {
+      "ko": "업데이트를 확인하는 중이에요…",
+      "src": "update | 상태 1"
+    },
+    "desktop.update.checkNetworkFailed": {
+      "ko": "업데이트를 확인하지 못했어요. 인터넷 연결을 확인한 뒤 다시 시도하세요.",
+      "src": "update | 상태 5"
+    }
+  },
+  "settings.locale": {
+    "language.title": {
+      "ko": "언어",
+      "src": "settings | 항목 1"
+    }
+  },
+  "settings.theme": {
+    "appearance.title": {
+      "ko": "화면 테마",
+      "src": "settings | 항목 2"
+    }
+  },
+  "settings.models": {
+    "model": {
+      "ko": "모델",
+      "src": "model-picker | 라벨"
+    },
+    "fetchSearch": {
+      "ko": "모델 검색…",
+      "src": "model-picker | 입력창 자리 문구"
+    },
+    "fetchNoMatches": {
+      "ko": "일치하는 모델이 없어요.",
+      "src": "model-picker | 상태 2"
+    }
+  },
+  "settings.subagent": {
+    "subagentModelSelectionLoading": {
+      "ko": "모델 목록을 불러오는 중이에요…",
+      "src": "model-picker | 상태 1"
+    }
+  },
+  "sidebarTerminal": {
+    "disconnected": {
+      "ko": "연결 끊김",
+      "src": "badges | 연결 3"
+    }
+  }
+}

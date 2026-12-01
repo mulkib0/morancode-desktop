@@ -29,5 +29,17 @@
 
 .separator { font: inherit; }
 
+/* MoRan: 밝은 면 위의 키캡. 키마다 입력 표면 바탕과 아래 턱 선을 두고, + 기호는 상자 없이 둔다. */
+.keycap { color: inherit; font-size: 11px; line-height: 16px; gap: 2px; }
+.keycap .key {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: var(--dsw-radius-xs);
+  background: var(--dsw-specific-input-major);
+  box-shadow: inset 0 0 0 1px var(--dsw-alias-border-l2), inset 0 -1px 0 var(--dsw-alias-border-l2);
+  color: var(--dsw-alias-label-secondary);
+}
+
 .joined { box-sizing: border-box; height: 16px; padding: 0 4px; border-radius: 4px; background: var(--dsw-alias-tooltip-key-bg); }
 .joined .key { min-width: 0; height: auto; padding: 0; border: 0; background: transparent; }

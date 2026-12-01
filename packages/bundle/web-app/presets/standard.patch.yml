@@ -131,7 +131,8 @@
             name: '@deepseek-ai/dsh-tool-office'
           - id: tool-plugin-manager
             name: '@deepseek-ai/dsh-plugin-manager/tools'
-            disabled: !!js "!ctx.get('profileContext')"
+            # MoRan: also off when the plugin-manager row is disabled, so the preset never waits on a missing pluginManager.
+            disabled: !!js "!ctx.get('profileContext') || !ctx.get('pluginManager')"
           - id: tool-plugin-market
             name: '@deepseek-ai/dsh-plugin-market/tools'
             disabled: true

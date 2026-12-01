@@ -1,0 +1,41 @@
+{
+  "nsisLanguage": "KOREAN",
+  "strings": {
+    "INSTALLER_UPDATE_WAIT": "업데이트를 설치하고 있어요. 업데이트가 완료되면 앱이 자동으로 다시 시작돼요.",
+    "INSTALLER_INSTALL": "지금 설치",
+    "INSTALLER_FINISH": "완료",
+    "INSTALLER_NATIVE_PROGRESS": "설치를 준비하고 있어요… %d%%",
+    "INSTALLER_PROGRESS_EXTRACT": "파일 압축을 풀고 있어요… %d%%",
+    "INSTALLER_PROGRESS_COPY": "파일을 설치하고 있어요… %d%%",
+    "INSTALLER_PROGRESS_REGISTER": "설치를 마무리하고 있어요… %d%%",
+    "INSTALLER_PROGRESS_CLEAN": "임시 파일을 정리하고 있어요… %d%%",
+    "INSTALLER_CHOOSE_PATH": "설치 위치 선택",
+    "INSTALLER_BROWSE": "찾아보기",
+    "INSTALLER_LAUNCH": "지금 실행",
+    "INSTALLER_LAUNCH_FAILED": "MoRanCode를 실행하지 못했어요. 다시 시도하거나 '지금 실행' 선택을 해제하고 설치 프로그램을 닫으세요.",
+    "INSTALLER_UI_ERROR": "설치 프로그램 창을 초기화하지 못했어요. 창을 닫고 다시 시도하세요.",
+    "INSTALLER_THEME_ERROR": "/THEME=auto, /THEME=light 또는 /THEME=dark를 사용하세요.",
+    "INSTALLER_FAILED": "설치를 완료하지 못했어요. 이 설치 프로그램을 닫고 다시 시도하세요. 문제가 계속되면 설치 프로그램을 다시 다운로드하세요.",
+    "INSTALLER_RUNNING": "MoRanCode가 실행 중이에요. 시스템 트레이에서 종료한 뒤 다시 시도하세요.",
+    "INSTALLER_DIRECTORY_FAILED": "설치 폴더를 교체하지 못했어요.",
+    "INSTALLER_DIRECTORY_HINT": "설치 폴더의 접근 권한을 확인하고 이 폴더의 파일을 사용 중인 프로그램을 닫은 뒤 설치 프로그램을 다시 실행하세요. 문제가 계속되면 오류 세부 정보를 복사하세요.",
+    "INSTALLER_DIRECTORY_RESTORE_HINT": "이전 설치를 복원하지 못했어요. 오류 세부 정보에 표시된 백업 폴더를 보관한 뒤 다시 설치하기 전에 지원팀에 문의하세요.",
+    "INSTALLER_PATH_INVALID": "전체 로컬 폴더 경로를 선택하세요. 드라이브 루트, 시스템 폴더, 링크 및 특수 문자는 지원하지 않아요.",
+    "INSTALLER_PATH_OWNERSHIP": "빈 폴더나 등록된 MoRanCode 설치 폴더를 선택하세요.",
+    "INSTALLER_PATH_WRITABLE": "이 위치에는 쓸 수 없어요. 현재 사용자가 사용할 수 있는 폴더를 선택하세요.",
+    "INSTALLER_DISK_SPACE": "저장 공간이 부족해요. 다른 위치를 선택하세요.",
+    "INSTALLER_PER_USER": "이 설치 프로그램은 현재 사용자만 지원해요. 먼저 기존 전체 사용자용 설치를 제거하세요.",
+    "INSTALLER_EXTRACT_FAILED": "앱 파일의 압축을 풀지 못했어요.",
+    "INSTALLER_EXTRACT_HINT": "보안 프로그램이 파일을 차단했거나 디스크 공간이 부족할 수 있어요. 이 설치 프로그램을 닫고 다시 시도하세요. 문제가 계속되면 아래 오류 세부 정보를 보내 주세요.",
+    "INSTALLER_EXTRACT_COPY": "오류 세부 정보 복사",
+    "INSTALLER_EXTRACT_EXPAND": "세부 정보 보기",
+    "INSTALLER_EXTRACT_COLLAPSE": "세부 정보 숨기기",
+    "INSTALLER_EXTRACT_SAVED": "전체 보고서를 %s에 저장했어요",
+    "INSTALLER_EXTRACT_UNSAVED": "전체 보고서를 저장하지 못했어요. '오류 세부 정보 복사'를 눌러 보관하세요.",
+    "INSTALLER_EXTRACT_COPIED": "오류 세부 정보를 클립보드에 복사했어요."
+  },
+  "uninstaller": {
+    "welcome": "제거를 시작합니다",
+    "finished": "제거가 완료 되었습니다"
+  }
+}

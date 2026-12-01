@@ -9,6 +9,7 @@ import type { DesktopKeyboardApi, DesktopShortcutInput, ShortcutCommandId } from
 import type { createSettingsShellStore } from '../../ui-settings-general/src/client/shell-store.ts'
 import type { createLayoutStore } from '../../ui-layout/src/client/stores.ts'
 import type { ReferenceInjected } from '../src/client/Reference.tsx'
+import type { ComposerBarInjected } from '../../ui-conversation/src/client/contract/slots.ts'
 import type { createShortcutsStore } from '../src/client/store.ts'
 
 const it = createClientTest({ roster: webApp })
@@ -41,11 +42,23 @@ describe('assembled shortcut command owners', () => {
     expect(fixedIds()).toEqual(expect.arrayContaining(conversationIds))
     expect(shortcuts.fixedCatalog.getSnapshot().find(row => row.id === 'response.stop'))
       .toMatchObject({ group: 'input', keys: ['Esc', 'Esc'] })
+    const bar = client.ctx.slots.entries('conversation.composer.bar')[0]!
+    const injectBar = bar.inject as ((sessionId: undefined) => ComposerBarInjected) | undefined
+    const barInjected = injectBar?.(undefined)
+    const inputHints = barInjected?.hooks?.inputHints
+    if (inputHints === undefined) throw new Error('expected the composer input hints')
+    expect(inputHints.getSnapshot()).toEqual([
+      { keys: ['Enter'], label: 'input.send' },
+      { keys: shortcuts.describeBinding({ code: 'Enter', modifiers: ['shift'] }).keys, label: 'shortcut.newline' },
+      { keys: ['/'], label: 'shortcut.slash' },
+      { keys: ['@'], label: 'shortcut.mention' },
+    ])
     await client.unload('@deepseek-ai/dsh-client-ui-shortcuts')
     expect(fixedIds()).toEqual(expect.arrayContaining(conversationIds))
     expect(fixedIds()).not.toContain('fixed.move')
     await client.unload('@deepseek-ai/dsh-client-ui-conversation')
     for (const id of conversationIds) expect(fixedIds()).not.toContain(id)
+    expect(inputHints.getSnapshot()).toEqual([])
     for (const owner of ['ui-settings-general', 'ui-layout']) await client.unload(`@deepseek-ai/dsh-client-${owner}`)
     expect(ownedRows()).toEqual([])
     expect(shortcuts.fixedCatalog.getSnapshot().some(row => row.id.startsWith('fixed.'))).toBe(false)

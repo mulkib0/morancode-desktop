@@ -74,5 +74,6 @@ export async function defaultWorkspaceDirectory(
   }
   directory = validateDocumentsDirectory(directory, platform)
   signal.throwIfAborted()
-  return paths.join(directory, 'deepseek-harness', DEFAULT_WORKSPACE_DIRECTORY)
+  // MoRan: 기본 작업 폴더를 <문서>/MoRanCode/default-workspace로 둔다(제품 이름).
+  return paths.join(directory, 'MoRanCode', DEFAULT_WORKSPACE_DIRECTORY)
 }

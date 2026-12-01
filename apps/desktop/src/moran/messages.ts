@@ -1,0 +1,190 @@
+/**
+ * MoRan 셸 문구(ko·en). 셸 사전 `locale.ts`는 고치지 않고 MoRan이 새로 쓰는 문구만 여기 둔다.
+ * 값은 문구 정본(morancode `.review/orchestration/dsh-rebrand-preview/work/copy.md`)을 그대로 옮겼다.
+ * 정본에 없는 몇 줄(로그인 주소 라벨, 배지)은 옛 01 정본 화면 `v01-welcome-*.dc.html`의 글자를 따랐고,
+ * 로그인 정보 삭제 실패 문구와 그 영어, 로그인 주소 라벨 영어는 Gemini 4 Neon Medium에게 받았다(work/p1-shell/copy-neon-shell.md).
+ */
+
+import type { MoranWelcomeMessages } from '../welcome-api.ts'
+
+/** 셸 대화상자·메뉴·업데이트 알림 문구. */
+export interface MoranShellMessages {
+  readonly signOutTitle: string
+  readonly signOutBody: string
+  readonly signOutConfirm: string
+  readonly switchTitle: string
+  readonly switchBody: string
+  readonly switchConfirm: string
+  readonly cancel: string
+  readonly accountActionFailed: string
+  readonly reauthTitle: string
+  readonly reauthBody: string
+  readonly reauthConfirm: string
+  readonly aboutMenu: string
+  readonly aboutTitle: string
+  readonly aboutVersion: string
+  readonly aboutPublisher: string
+  readonly aboutCopyright: string
+  readonly aboutNotices: string
+  readonly ok: string
+  readonly updateTitle: string
+  readonly updateCurrent: string
+  readonly updateCurrentVersion: string
+  readonly updateAvailable: string
+  readonly updateBody: string
+  readonly updateFailed: string
+  readonly updateOpenDownload: string
+  readonly updateLater: string
+}
+
+/** MoRan 셸이 쓰는 문구 한 벌. */
+export interface MoranMessages {
+  readonly id: 'ko' | 'en'
+  readonly welcome: MoranWelcomeMessages
+  readonly shell: MoranShellMessages
+}
+
+const ko: MoranMessages = {
+  id: 'ko',
+  welcome: {
+    windowTitle: 'MoRanCode',
+    brand: 'MoRanCode',
+    badge: '알파 · 교사 전용',
+    title: 'MoRanCode Desktop에 오신 것을 환영해요',
+    subtitle: '수업과 업무를 돕는 AI 작업 도구예요',
+    signIn: 'MoRan 계정으로 로그인',
+    teacherOnly: '지금은 교사 계정으로만 로그인할 수 있어요. 학생 계정은 나중에 열릴 예정이에요.',
+    cliHelp: '터미널에서 moran CLI로 이미 로그인했다면 다시 로그인하지 않아도 바로 열려요.',
+    waitingTitle: '브라우저에서 로그인을 완료하세요',
+    codeLabel: '기기 코드',
+    waitingBody: '브라우저에 보이는 코드가 위 코드와 같은지 확인한 뒤 승인하세요.',
+    opening: '로그인 페이지를 여는 중이에요…',
+    completing: '로그인을 마무리하는 중이에요…',
+    copyHelp: '브라우저가 자동으로 열리지 않나요? 로그인 링크를 복사해 브라우저에 붙여 넣으세요.',
+    addressLabel: '로그인 주소',
+    copyLink: '링크 복사',
+    copied: '복사했어요',
+    copyFailed: '복사하지 못했어요. 다시 시도하세요.',
+    cancel: '취소',
+    deniedBadge: '교사 전용',
+    deniedTitle: '교사 계정으로만 로그인할 수 있어요',
+    deniedBody: '지금은 1단계 알파 기간이라 교사 계정만 들어올 수 있어요. 학생 계정은 나중에 열려요.',
+    deniedAction: '다른 계정으로 로그인',
+    expiredBadge: '시간 초과',
+    expiredTitle: '로그인 시간이 지났어요',
+    expiredBody: '계속하려면 다시 로그인하세요.',
+    failedTitle: '로그인하지 못했어요',
+    failedBody: '잠시 후 다시 시도하세요.',
+    retry: '다시 로그인',
+  },
+  shell: {
+    signOutTitle: '로그아웃할까요?',
+    signOutBody: '로그아웃하면 앱이 다시 시작돼요. 작업 기록은 지워지지 않아요.',
+    signOutConfirm: '로그아웃',
+    switchTitle: '계정을 전환할까요?',
+    switchBody: '계정을 바꾸면 앱이 다시 시작돼요. 작업 기록은 지워지지 않아요.',
+    switchConfirm: '전환',
+    cancel: '취소',
+    accountActionFailed: '이 컴퓨터의 로그인 정보를 지우지 못했으니 다시 시도하세요.',
+    reauthTitle: '다시 로그인해야 해요',
+    reauthBody: 'MoRan 로그인 정보가 더 이상 유효하지 않아요. 다시 로그인하면 앱이 다시 시작되지만 작업 기록은 지워지지 않아요.',
+    reauthConfirm: '다시 로그인',
+    aboutMenu: 'MoRanCode Desktop 정보',
+    aboutTitle: 'MoRanCode Desktop',
+    aboutVersion: '버전 {version}',
+    aboutPublisher: '발행: MoRan (moran.school)',
+    aboutCopyright: '© 2026 MoRan',
+    aboutNotices: '오픈소스 고지 보기',
+    ok: '확인',
+    updateTitle: '업데이트 확인',
+    updateCurrent: '최신 버전을 쓰고 있어요.',
+    updateCurrentVersion: '현재 버전: {version}',
+    updateAvailable: '새 버전이 나왔어요: {version}',
+    updateBody: '다운로드 페이지(dl.moran.school)에서 새 설치 파일을 받아 직접 설치하세요.',
+    updateFailed: '업데이트를 확인하지 못했어요. 인터넷 연결을 확인한 뒤 다시 시도하세요.',
+    updateOpenDownload: '다운로드 페이지 열기',
+    updateLater: '나중에',
+  },
+}
+
+const en: MoranMessages = {
+  id: 'en',
+  welcome: {
+    windowTitle: 'MoRanCode',
+    brand: 'MoRanCode',
+    badge: 'Alpha · Teachers only',
+    title: 'Welcome to MoRanCode Desktop',
+    subtitle: 'Your AI workspace for teaching and school work',
+    signIn: 'Sign in with MoRan',
+    teacherOnly: 'Only teacher accounts can sign in right now. Student accounts will open later.',
+    cliHelp: 'If you already signed in with the moran CLI, the app opens right away.',
+    waitingTitle: 'Complete sign in in your browser',
+    codeLabel: 'Device code',
+    waitingBody: 'Check that the code in your browser matches the code above, then approve.',
+    opening: 'Opening sign in…',
+    completing: 'Completing sign in…',
+    copyHelp: "Browser didn't open automatically? Copy the sign-in link and open it in your browser.",
+    addressLabel: 'Sign-in URL',
+    copyLink: 'Copy sign-in link',
+    copied: 'Copied',
+    copyFailed: 'Could not copy. Try again.',
+    cancel: 'Cancel',
+    deniedBadge: 'Teachers only',
+    deniedTitle: 'Teacher accounts only',
+    deniedBody: 'This alpha release is for teacher accounts only. Student accounts will open later.',
+    deniedAction: 'Sign in with another account',
+    expiredBadge: 'Timed out',
+    expiredTitle: 'Sign in timed out',
+    expiredBody: 'Sign in again to continue.',
+    failedTitle: 'Could not complete sign in',
+    failedBody: 'Please try again.',
+    retry: 'Sign in again',
+  },
+  shell: {
+    signOutTitle: 'Sign out?',
+    signOutBody: 'Signing out will restart the app. Your data will not be deleted.',
+    signOutConfirm: 'Sign out',
+    switchTitle: 'Switch account?',
+    switchBody: 'Switching accounts will restart the app. Your data will not be deleted.',
+    switchConfirm: 'Switch',
+    cancel: 'Cancel',
+    accountActionFailed: "Couldn't remove the sign-in info on this computer, so try again.",
+    reauthTitle: 'Sign in to MoRan again',
+    reauthBody: 'Your MoRan sign-in is no longer valid. Signing in again will restart the app, and your work history will not be deleted.',
+    reauthConfirm: 'Sign in again',
+    aboutMenu: 'About MoRanCode Desktop',
+    aboutTitle: 'MoRanCode Desktop',
+    aboutVersion: 'Version {version}',
+    aboutPublisher: 'Published by MoRan (moran.school)',
+    aboutCopyright: '© 2026 MoRan',
+    aboutNotices: 'View open-source notices',
+    ok: 'OK',
+    updateTitle: 'Check for Updates',
+    updateCurrent: "You're up to date.",
+    updateCurrentVersion: 'Current version: {version}',
+    updateAvailable: 'New version available: {version}',
+    updateBody: 'Download the new installer from dl.moran.school and install it manually.',
+    updateFailed: 'Could not check for updates. Check your connection and try again.',
+    updateOpenDownload: 'Open download page',
+    updateLater: 'Later',
+  },
+}
+
+/**
+ * 셸 로케일 id로 MoRan 문구를 고른다. 영어(`en…`)만 영어이고 그 밖에는 한국어가 기본이다.
+ * @param localeId - 셸 로케일 id(`ko`, `en`, `zh-CN` 등).
+ * @returns 문구 한 벌.
+ */
+export function moranMessages(localeId: string): MoranMessages {
+  return localeId === 'en' || localeId.startsWith('en-') ? en : ko
+}
+
+/**
+ * `{name}` 자리를 채운다.
+ * @param template - 문구.
+ * @param values - 채울 값.
+ * @returns 채운 문구.
+ */
+export function formatMoranMessage(template: string, values: Readonly<Record<string, string>>): string {
+  return template.replace(/\{(\w+)\}/g, (match, key: string) => values[key] ?? match)
+}

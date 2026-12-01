@@ -1,0 +1,13 @@
+/** 작업 창 preload와 main이 같이 쓰는 MoRan 채널. 샌드박스 preload가 가져오므로 다른 모듈을 가져오지 않는다. */
+
+/** 채널 이름. */
+export const MORAN_IPC = {
+  account: 'moran-desktop:account',
+  signOut: 'moran-desktop:sign-out',
+  switchAccount: 'moran-desktop:switch-account',
+  reauthenticate: 'moran-desktop:reauthenticate',
+  appVersion: 'moran-desktop:app-version',
+} as const
+
+/** 로그아웃·계정 전환 대화상자의 결과. `restarting`이면 곧 앱이 다시 시작된다. */
+export type MoranAccountActionResult = 'cancelled' | 'restarting'

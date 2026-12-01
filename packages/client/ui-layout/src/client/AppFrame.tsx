@@ -185,7 +185,8 @@ export function AppFrame({
   // Desktop reopen controls occupy the frame's shell.leading seat (macOS) or
   // the Windows caption row; neither platform keeps an icon rail.
   const darwin = document.documentElement.dataset.platform === 'darwin'
-  const collapsedWidth = drawer || darwin || windowsTitlebar ? 0 : SIDEBAR_COLLAPSED
+  // MoRan: 배치 10번 keeps the rail on every platform and in drawers; only the sidebar folds.
+  const collapsedWidth = SIDEBAR_COLLAPSED
   // Opening on a narrow frame collapses the left sidebar. Eligibility must
   // include that space before the occupant's first shown report arrives.
   const normal = computeColumns(
@@ -312,8 +313,8 @@ export function AppFrame({
       {drawer && <div className={css.drawerMask} data-sidebar-mask aria-hidden="true"
         onClick={drawerOpen ? () => { actions.toggleSidebar() } : undefined} />}
       <div className={css.sidebarCol}
-        style={drawer ? { width: sidebarWidth } : undefined}
-        {...{ inert: drawer && sidebarCollapsed ? '' : undefined }}>
+        // MoRan: a closed drawer shrinks to the live rail instead of sliding off (AppFrame.module.css).
+        style={drawer ? { width: sidebarCollapsed ? SIDEBAR_COLLAPSED : sidebarWidth } : undefined}>
         {sidebar}
       </div>
       <>

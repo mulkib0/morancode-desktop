@@ -583,6 +583,17 @@ export interface ComposerFileIntakeTarget {
  */
 export type ComposerFileIntake = (target: ComposerFileIntakeTarget) => () => void
 
+/**
+ * One fixed input row the composer pedestal names under the card. The rows mirror the fixed
+ * send, newline, command-menu, and reference-menu shortcuts this package registers.
+ */
+export interface ComposerInputHint {
+  /** Platform-formatted keycaps from the shortcuts service. */
+  readonly keys: readonly string[]
+  /** This package's dictionary key for the row's localized name. */
+  readonly label: 'input.send' | 'shortcut.newline' | 'shortcut.slash' | 'shortcut.mention'
+}
+
 /** Package-private operations injected into the resident composer bar. */
 export interface ComposerBarInjected {
   /** Document paste routing across mounted composers. */
@@ -610,6 +621,8 @@ export interface ComposerBarInjected {
   hooks: {
     /** Readable sequence while the fixed Stop command is registered. */
     stopShortcut: ObservableSnapshot<readonly string[]>
+    /** Fixed input rows shown under the card; empty while the shortcuts service is absent. */
+    inputHints: ObservableSnapshot<readonly ComposerInputHint[]>
     /**
      * Live busy-state submission preference: the delivery mode plain Enter
      * and the primary Send button use while the addressed agent is busy.

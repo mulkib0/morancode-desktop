@@ -16,6 +16,13 @@ export interface ProductPackagePolicy {
  * Optional integrations may be reached by an optional bundle without becoming default capabilities.
  */
 export const PRODUCT_PACKAGE_POLICY: Readonly<Record<string, ProductPackagePolicy>> = {
+  // MoRan: MoRanCode Desktop plugins; the desktop-models layer mounts them, no shipped bundle does.
+  'packages/moran/desktop-brand': { category: 'optional', reason: 'MoRanCode Desktop plugin mounted only by the app-owned moran.patch.yml layer.' },
+  'packages/moran/desktop-ko': { category: 'optional', reason: 'MoRanCode Desktop plugin mounted only by the app-owned moran.patch.yml layer.' },
+  'packages/moran/desktop-model-picker': { category: 'optional', reason: 'MoRanCode Desktop plugin mounted only by the app-owned moran.patch.yml layer.' },
+  'packages/moran/desktop-models': { category: 'optional', reason: 'MoRanCode Desktop plugin mounted only by the app-owned moran.patch.yml layer.' },
+  'packages/moran/desktop-shell': { category: 'optional', reason: 'MoRanCode Desktop plugin mounted only by the app-owned moran.patch.yml layer.' },
+  'packages/moran/desktop-theme': { category: 'optional', reason: 'MoRanCode Desktop plugin mounted only by the app-owned moran.patch.yml layer.' },
   'packages/core/agent-tool-presentation': { category: 'optional', reason: 'Deprecated selector retained for existing executor configurations.' },
   'packages/browser-use/browser-use': { category: 'optional', reason: 'Service definition used by explicitly selected browser providers.' },
   'packages/computer-use/computer-use': { category: 'optional', reason: 'Service definition used by explicitly selected computer providers.' },

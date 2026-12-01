@@ -5,7 +5,8 @@ import { configurationFailure, channelSaveFailure, configurationMessage } from '
 import type { DesktopChannelState, DesktopChannelChangeResult } from '@deepseek-ai/dsh-client-ui-settings-general/types'
 import { DesktopUpdateSettings } from './update-settings.ts'
 import { isDesktopUpdateChannel } from './settings-file.ts'
-import type { ProductEventMap, ProductEvent } from '@deepseek-ai/dsh-client-product-analytics/types'
+// MoRan: track을 빈 함수로 두어 ProductEvent를 쓰지 않는다.
+import type { ProductEventMap } from '@deepseek-ai/dsh-client-product-analytics/types'
 import { WINDOWS_TITLEBAR_HEIGHT } from './windows-layout.ts'
 import { access, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -71,6 +72,16 @@ import { DesktopUpdateOverlays } from './update-overlay.ts'
 import { DesktopQuitConfirmation } from './quit-confirmation.ts'
 import { DesktopTray } from './tray.ts'
 import { DesktopBackgroundNotice } from './background-notice.ts'
+// MoRan: Host 앞 MoRan 로그인, 계정 동작, 새 버전 알림, About 표기(src/moran/).
+import { ensureMoranAccount, moranAccountInfo } from './moran/startup.ts'
+import { moranSkipAccountWatch } from './moran/host-account.ts'
+import { installMoranAccountActions } from './moran/account-actions.ts'
+import { moranMessages } from './moran/messages.ts'
+import { createMoranUpdateNotice } from './moran/update-notice.ts'
+import { MORAN_APPLICATION_NAME, moranAboutCredits, moranAboutDetail, moranNoticePaths } from './moran/about.ts'
+import { MORANCODE_SCHEME } from './moran/config.ts'
+import { moranLabelRoles } from './moran/menu-labels.ts'
+import { moranDisplayVersion, resolveMoranAppVersion } from './moran/version.ts'
 
 let focusPrimaryWindow = (): void => {}
 let stopForRecovery = async (): Promise<void> => { await stopOperationReports() }
@@ -95,7 +106,8 @@ const rendererConsole = new RendererConsoleTail()
 app.setAppLogsPath()
 
 function currentDesktopLocale(): ReturnType<typeof resolveDesktopLocale> {
-  return resolveDesktopLocale(windowsLanguage ?? app.getLocale())
+  // MoRan: 캐시가 없는 첫 실행은 OS 언어 대신 한국어로 연다.
+  return resolveDesktopLocale(windowsLanguage ?? 'ko')
 }
 /** Quit without the task confirmation; the caller has already decided the application must stop. */
 function quitWithoutConfirmation(): void {
@@ -244,7 +256,8 @@ function developmentHostInspectPort(enabled: boolean): number | undefined {
  * @returns the sidebar fill hex for the effective application color scheme.
  */
 function chromeFallbackFill(): string {
-  return nativeTheme.shouldUseDarkColors ? '#1b1b1c' : '#f9fafb'
+  // MoRan: 레일·사이드바 면 색과 맞춘다(밝음 #f3f4f6, 어두움 #070809 사용자 확정 2026-12-01).
+  return nativeTheme.shouldUseDarkColors ? '#070809' : '#f3f4f6'
 }
 
 /**
@@ -278,7 +291,8 @@ function createWindow(preload: string, show = false, primary = false): BrowserWi
     // needs a transparent window background to show through the page.
     ...(process.platform === 'darwin' ? {
       titleBarStyle: 'hiddenInset' as const,
-      trafficLightPosition: { x: 16, y: 18 },
+      // MoRan: 위쪽 띠 52 안의 신호등 자리(x21·y21).
+      trafficLightPosition: { x: 21, y: 21 },
       vibrancy: 'sidebar' as const,
       // 'active' keeps the vibrancy material stable when the window blurs;
       // 'followWindow' washes the sidebar out behind an unfocused window.
@@ -358,12 +372,13 @@ function createWindow(preload: string, show = false, primary = false): BrowserWi
     // Empty accelerators suppress Electron's default shortcut labels for native roles.
     if (items.length > 0) {
       const messages = currentDesktopLocale().messages
-      Menu.buildFromTemplate(items.map(item => ({
+      // MoRan: macOS 한국어일 때 role 항목에 한국어 이름(moran/menu-labels.ts).
+      Menu.buildFromTemplate(moranLabelRoles(items.map(item => ({
         ...item,
         ...(process.platform === 'win32' && item.role !== undefined && item.role in messages
           ? { label: messages[item.role as keyof typeof messages] } : {}),
         accelerator: '',
-      }))).popup({ window })
+      })), currentDesktopLocale().id)).popup({ window })
     }
   })
   window.webContents.on('will-navigate', (event, url) => {
@@ -384,6 +399,8 @@ async function main(): Promise<void> {
   const journalDirectory = process.env.DSH_DESKTOP_UPDATE_JOURNAL_DIR
   const updateJournal = journalDirectory === undefined ? undefined : new DesktopUpdateJournal(journalDirectory, app.getVersion())
   const resources = runtimeResources()
+  // MoRan: 개발 실행의 app.getVersion()은 dsh 버전이라 빌드가 넣은 앱 버전을 쓴다(src/moran/version.ts).
+  const moranAppVersion = resolveMoranAppVersion(app.isPackaged, app.getVersion(), process.env.MORAN_APP_VERSION)
   const paths = resolveDesktopPaths()
   const development = !app.isPackaged
   const primaryRuntime = development
@@ -471,11 +488,20 @@ async function main(): Promise<void> {
   }
   // Copy comes from the same locale as the update prompts so the dialog
   // chrome and its content never mix languages.
-  const showAbout = async (): Promise<void> => {
-    await ordinaryMessageBox({ type: 'info', title: locale.messages.aboutMenu, message: locale.messages.aboutProduct,
-      detail: formatDesktopMessage(locale.messages.aboutVersion, { version: app.getVersion() }),
-      buttons: [locale.messages.updateAcknowledge], cancelId: 0 })
+  // MoRan: About에 오픈소스 고지 보기를 둔다. 고지 파일은 p1-build가 resourcesPath에 싣는다.
+  const openMoranNotices = (): void => {
+    for (const notice of moranNoticePaths(app.isPackaged, process.resourcesPath, app.getAppPath())) void shell.openPath(notice)
   }
+  const showAbout = async (): Promise<void> => {
+    // MoRan: Windows About 상자의 본문과 단추.
+    const about = moranMessages(locale.id).shell
+    await ordinaryMessageBox({ type: 'info', title: about.aboutMenu, message: about.aboutTitle,
+      detail: moranAboutDetail(about, moranAppVersion),
+      buttons: [about.ok, about.aboutNotices], cancelId: 0, keepOpenAction: { index: 1, run: openMoranNotices } })
+  }
+  // MoRan: 자동 업데이트 대신 새 버전 알림(src/moran/update-notice.ts).
+  const moranUpdateNotice = createMoranUpdateNotice({ currentVersion: moranAppVersion, show: ordinaryMessageBox,
+    messages: () => moranMessages(locale.id).shell, openExternal: url => shell.openExternal(url), automatic: app.isPackaged })
   const commandManager = new DesktopCommandManager({
     resources: process.resourcesPath,
     isPackaged: app.isPackaged,
@@ -494,12 +520,8 @@ async function main(): Promise<void> {
   let welcomeBackend: DesktopWelcomeBackend | undefined
   let reportedLaunch = false
   let analyticsEnabled = false
-  const track = async <K extends keyof ProductEventMap>(eventName: K, attributes: ProductEventMap[K]): Promise<void> => {
-    const event = { eventName, attributes, timestamp: Date.now() } as ProductEvent
-    try {
-      if (analyticsEnabled) await welcomeBackend?.report(event)
-    } catch (_error) { /* Analytics cannot interrupt native actions. */ }
-  }
+  // MoRan: 제품 분석을 보내지 않는다.
+  const track = <K extends keyof ProductEventMap>(_eventName: K, _attributes: ProductEventMap[K]): Promise<void> => Promise.resolve()
   let stopAccount: (() => void) | undefined
   let openedAttempt: string | undefined
   let returnedAttempt: string | undefined
@@ -557,7 +579,8 @@ async function main(): Promise<void> {
         if (!reportedLaunch) { reportedLaunch = true; void track('desktop_app_launch', {}) }
         stopAccount?.()
         const accountBackend = welcomeBackend.account
-        stopAccount = accountBackend.watch((state) => {
+        // MoRan: DeepSeek 계정 행이 꺼지므로 account/watch를 구독하지 않는다(로그인은 src/moran/startup.ts).
+        stopAccount = moranSkipAccountWatch((state) => {
           if (quitting) return
           if (welcomeWindow !== undefined && !welcomeWindow.isDestroyed()) welcomeWindow.webContents.send(WELCOME_IPC.state, state)
           const attempt = state.attempt
@@ -863,6 +886,9 @@ async function main(): Promise<void> {
     return owner
   }
   installFileActions(assertMainApplication, () => hostUrl)
+  // MoRan: 작업 창의 window.moran(계정 정보·로그아웃·계정 전환).
+  installMoranAccountActions({ assertSender: assertProductSender, show: ordinaryMessageBox, messages: () => moranMessages(locale.id).shell,
+    account: moranAccountInfo, restart: () => { app.relaunch(); quitWithoutConfirmation() }, appVersion: moranAppVersion })
   ipcMain.on(PLATFORM_IPC.bootstrap, (event) => {
     try { event.returnValue = platformView.bootstrap(event) }
     catch { event.returnValue = null }
@@ -891,7 +917,8 @@ async function main(): Promise<void> {
       throw new Error('desktop welcome: rejected locale request from an unowned frame')
     }
     if (welcomeBackend === undefined) throw new Error('desktop welcome: backend unavailable')
-    return { languages: systemLanguages, preference: await welcomeBackend.readLocalePreference() }
+    // MoRan: 웹 클라이언트의 첫 언어를 한국어로 둔다.
+    return { languages: ['ko'], preference: await welcomeBackend.readLocalePreference() }
   })
   ipcMain.on(DESKTOP_IPC.localeChanged, (event, next: unknown) => {
     const window = mainWindow
@@ -943,9 +970,11 @@ async function main(): Promise<void> {
     assertProductSender(event)
     return readDeviceInfo()
   })
-  ipcMain.handle(DESKTOP_IPC.onboardingApiKey, async (event) => {
+  // MoRan: 키를 읽지 않으므로 기다릴 것이 없다.
+  ipcMain.handle(DESKTOP_IPC.onboardingApiKey, (event) => {
     assertProductSender(event)
-    return (await readWelcomeState()).hasApiKey
+    // MoRan: 모델은 MoRan 게이트웨이가 주므로 API 키 온보딩을 띄우지 않는다(account/getState도 부르지 않는다).
+    return Promise.resolve(true)
   })
   ipcMain.on(DESKTOP_IPC.onboardingActive, (event, active: unknown) => {
     const window = mainWindow
@@ -960,7 +989,8 @@ async function main(): Promise<void> {
   })
   ipcMain.handle(DESKTOP_IPC.updatesOpen, async (event) => {
     assertProductSender(event)
-    await openUpdatePrompt()
+    // MoRan: 설치 대신 새 버전 알림. 강제 업데이트 정책이 있는 빌드(MoRan은 넣지 않는다)만 upstream 흐름을 쓴다.
+    await (isMandatory() ? openUpdatePrompt() : moranUpdateNotice.prompt())
   })
 
   let configurationPrompt: Promise<void> | undefined
@@ -1146,7 +1176,8 @@ async function main(): Promise<void> {
 
   const automaticCheck = (): void => {
     if (!quitting) void mandatoryPolicy?.check('foreground-or-resume').catch((error: unknown) => { console.error(error) })
-    if (!quitting) void updateSchedule.check().catch((error: unknown) => { console.error(error) })
+    // MoRan: 시작과 창 포커스·절전 복귀 때 새 버전 알림(6시간 간격).
+    if (!quitting) void moranUpdateNotice.check().catch((error: unknown) => { console.error(error) })
   }
   powerMonitor.on('resume', automaticCheck)
   app.on('will-quit', () => {
@@ -1158,11 +1189,15 @@ async function main(): Promise<void> {
   const applicationIconPath = development ? join(app.getAppPath(), 'resources', 'icon-windows.png')
     : join(process.resourcesPath, 'icon.png')
   app.setAboutPanelOptions({
-    applicationName: 'DeepSeek Harness',
-    applicationVersion: app.getVersion(),
+    // MoRan: 제품 이름.
+    applicationName: MORAN_APPLICATION_NAME,
+    // MoRan: 버전은 화면용 세 자리(1.0.051)로 보인다.
+    applicationVersion: moranDisplayVersion(moranAppVersion),
     // The release has no separate build number; omit Electron's bundle version.
     version: '',
-    copyright: '',
+    // MoRan: 저작권과 발행자(macOS 패널의 credits).
+    copyright: moranMessages(locale.id).shell.aboutCopyright,
+    credits: moranAboutCredits(moranMessages(locale.id).shell),
     iconPath: applicationIconPath,
   })
   // A custom application menu replaces Electron's default menu, so macOS needs
@@ -1207,10 +1242,11 @@ async function main(): Promise<void> {
       ? { label: currentDesktopLocale().messages.aboutMenu,
         click: () => { void showAbout().catch((error: unknown) => { console.error(error) }) } }
       : { label: currentDesktopLocale().messages.aboutMenu, role: 'about' },
+    // MoRan: 오픈소스 고지(LICENSE, THIRD_PARTY_NOTICES.md) 보기.
+    { label: moranMessages(currentDesktopLocale().id).shell.aboutNotices, click: openMoranNotices },
     { type: 'separator' },
-    { label: currentDesktopLocale().messages.checkUpdatesMenu, click: () => { void openUpdatePrompt(true) } },
-    ...process.platform === 'darwin' || process.platform === 'win32'
-      ? [{ label: currentDesktopLocale().messages.cliCommandMenu, click: () => { void commandManager.show() } }] : [],
+    // MoRan: 업데이트 확인은 새 버전 알림으로 간다. "Manage dsh Command…" 항목은 뺐다.
+    { label: currentDesktopLocale().messages.checkUpdatesMenu, click: () => { void moranUpdateNotice.prompt() } },
     { type: 'separator' },
     ...development ? [
       { label: currentDesktopLocale().messages.reloadPageMenu, role: 'reload' as const },
@@ -1232,11 +1268,12 @@ async function main(): Promise<void> {
     devToolsF12Shortcut,
   ]
   const refreshApplicationMenu = (): void => {
-    Menu.setApplicationMenu(Menu.buildFromTemplate(process.platform === 'win32'
+    // MoRan: macOS 한국어일 때 Edit·Window 메뉴의 role 항목에 한국어 이름(moran/menu-labels.ts).
+    Menu.setApplicationMenu(Menu.buildFromTemplate(moranLabelRoles(process.platform === 'win32'
       ? windowsDevToolsShortcuts : [{
         label: darwin ? app.name : currentDesktopLocale().messages.application,
         submenu: [...applicationItems(), devToolsF12Shortcut],
-      }, ...platformMenus()]))
+      }, ...platformMenus()], currentDesktopLocale().id)))
     tray?.relabel()
   }
   refreshApplicationMenu()
@@ -1485,10 +1522,12 @@ async function main(): Promise<void> {
     window.focus()
   }
 
-  if (app.isPackaged || process.env.DSH_DESKTOP_DEV_APP === '1') app.setAsDefaultProtocolClient('dsh')
+  // MoRan: 외부 스킴은 morancode://다(내부 dsh-app://는 그대로).
+  if (app.isPackaged || process.env.DSH_DESKTOP_DEV_APP === '1') app.setAsDefaultProtocolClient(MORANCODE_SCHEME)
   app.on('open-url', (event, url) => {
     event.preventDefault()
-    if (url === 'dsh://open' || url === 'dsh://open/') focusPrimaryWindow()
+    // MoRan: morancode://open
+    if (url === `${MORANCODE_SCHEME}://open` || url === `${MORANCODE_SCHEME}://open/`) focusPrimaryWindow()
   })
 
   app.on('activate', (_event, hasVisibleWindows) => {
@@ -1540,8 +1579,7 @@ async function main(): Promise<void> {
     void quitConfirmation.confirm().then((approved) => {
       if (quitting || shellInstallerOwnsQuit) return
       if (approved) { finishQuit(); return }
-      // A quit that started from closing the welcome window destroyed it; a cancelled quit needs it back.
-      if (!enteredWorkspace && !recovery.active) void showWelcome().catch((error: unknown) => { reportFatal(error, 'main') })
+      // MoRan: 환영 창은 Host 앞(src/moran/startup.ts)에만 있어 종료를 취소해도 다시 열지 않는다.
     }).catch((error: unknown) => { console.error(error); if (!quitting && !shellInstallerOwnsQuit) finishQuit() })
   })
 
@@ -1603,7 +1641,10 @@ async function main(): Promise<void> {
 
 const ownsDesktopInstance = claimDesktopSingleInstance(app, () => { focusPrimaryWindow() })
 
-if (ownsDesktopInstance) void app.whenReady().then(main).catch(async (error: unknown) => {
+// MoRan: Host보다 먼저 MoRan 계정을 정하고 DSH_HOME을 그 계정 폴더로 둔다(src/moran/startup.ts).
+const startDesktop = (): Promise<void> => ensureMoranAccount(currentDesktopLocale()).then(main)
+// MoRan: main 대신 startDesktop.
+if (ownsDesktopInstance) void app.whenReady().then(startDesktop).catch(async (error: unknown) => {
   const message = error instanceof Error ? error.message : String(error)
   console.error(error)
   const diagnosticFile = process.env.DSH_DESKTOP_DIAGNOSTIC_FILE

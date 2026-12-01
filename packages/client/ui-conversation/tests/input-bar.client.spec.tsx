@@ -31,7 +31,8 @@ import type { SubmitOutcome } from '../src/client/contract/input.ts'
 import { SessionInputShell } from '../src/client/input/facade.ts'
 import { $replaceDetectSpanWithText, $selectDetectSpan } from '../src/client/input/editor/span-map.ts'
 import type {
-  ComposerAttachment, ComposerAttachmentsOwnerProps, ComposerFileIntake, DraftFileUploads, InputActivityOwnerProps,
+  ComposerAttachment, ComposerAttachmentsOwnerProps, ComposerFileIntake, ComposerInputHint, DraftFileUploads,
+  InputActivityOwnerProps,
 } from '../src/client/contract/slots.ts'
 import type { DraftAttachmentId } from '../src/client/contract/input.ts'
 import { InputBar } from '../src/client/skeleton/InputBar.tsx'
@@ -62,6 +63,8 @@ function snapshotOf(overrides: Partial<SessionSnapshot> = {}): SessionSnapshot {
 }
 
 interface BenchOptions {
+  /** Fixed input rows the pedestal names under the card. */
+  inputHints?: readonly ComposerInputHint[]
   planEntry?: React.ReactNode
   /** The `plan` projection value the standard-kit useProjection serves. */
   plan?: { active: boolean; pending: boolean }
@@ -170,6 +173,7 @@ function bench(over?: BenchOptions) {
   const menuLauncher = createSnapshotStore<string | null>(over?.commandMenuOpen === true ? 'command' : null)
   const busyEnter = createSnapshotStore<'queue' | 'steer'>(over?.busyEnter ?? 'queue')
   const stopShortcut = createSnapshotStore<readonly string[]>(['Esc', 'Esc'])
+  const inputHints = createSnapshotStore<readonly ComposerInputHint[]>(over?.inputHints ?? [])
   const slotCalls: { key: string; owner: unknown }[] = []
   const renderSlot = ((key: string, owner: object) => {
     slotCalls.push({ key, owner })
@@ -226,6 +230,7 @@ function bench(over?: BenchOptions) {
     useBusyEnter: bindSnapshotSelector(busyEnter),
     retry,
     useStopShortcut: bindSnapshotSelector(stopShortcut),
+    useInputHints: bindSnapshotSelector(inputHints),
     useNotices: bindSnapshotSelector(shell.notices),
     useLexicon: bindSnapshotSelector(shell.lexicon),
     useMenuLauncher: bindSnapshotSelector(menuLauncher),
@@ -272,7 +277,7 @@ function bench(over?: BenchOptions) {
   const interruptButton = view.container.querySelector<HTMLButtonElement>('button[aria-label="停止生成"]')
   return {
     view, textarea, button, interruptButton, props, sink, shell, wiring: shell, session, stop, removeAttachment, slotCalls,
-    menuLauncher, busyEnter, stopShortcut, retry,
+    menuLauncher, busyEnter, stopShortcut, inputHints, retry,
     steerQueue: over?.steerQueue,
     get placeholder() { return placeholderOf(view.container) },
     get inputDisabled() { return textarea.getAttribute('aria-disabled') === 'true' },
@@ -1102,6 +1107,33 @@ describe('Enter semantics', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+describe('composer pedestal', () => {
+  const hints: readonly ComposerInputHint[] = [
+    { keys: ['Enter'], label: 'input.send' },
+    { keys: ['Shift', '+', 'Enter'], label: 'shortcut.newline' },
+    { keys: ['/'], label: 'shortcut.slash' },
+    { keys: ['@'], label: 'shortcut.mention' },
+  ]
+
+  it('names each registered fixed input row under the card and drops the pedestal when none remain', () => {
+    const { view, inputHints } = bench({ inputHints: hints, t: makeTranslate(en, {}) })
+    const pedestal = view.container.querySelector<HTMLElement>('[data-composer-pedestal]')!
+    const card = view.container.querySelector<HTMLElement>('[data-composer-card]')!
+    expect(pedestal.parentElement).toBe(card.parentElement)
+    expect(card.compareDocumentPosition(pedestal) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect([...pedestal.children].map(row => row.textContent)).toEqual([
+      'EnterSend message', 'Shift+EnterNew line', '/Open command menu', '@Open reference menu',
+    ])
+    act(() => { inputHints.set([]) })
+    expect(view.container.querySelector('[data-composer-pedestal]')).toBeNull()
+  })
+
+  it('renders no pedestal while the shortcuts service supplies no rows', () => {
+    const { view } = bench()
+    expect(view.container.querySelector('[data-composer-pedestal]')).toBeNull()
   })
 })
 

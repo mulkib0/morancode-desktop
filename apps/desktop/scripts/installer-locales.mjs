@@ -36,7 +36,8 @@ export function readInstallerLocales(directory = defaultDirectory) {
     return { id: name.slice(0, -5), nsisLanguage: resource.nsisLanguage, strings,
       uninstaller: dictionary('uninstaller' in resource ? resource.uninstaller : undefined) }
   })
-  for (const id of ['en_US', 'zh_CN', 'ja_JP', 'es_ES', 'fr_FR', 'de_DE', 'ru_RU', 'pt_BR']) {
+  // MoRan: 한국어 설치기 문구(ko_KR)를 필수 목록에 더한다.
+  for (const id of ['en_US', 'zh_CN', 'ja_JP', 'es_ES', 'fr_FR', 'de_DE', 'ru_RU', 'pt_BR', 'ko_KR']) {
     if (!locales.some(locale => locale.id === id)) throw new Error(`installer locales: missing ${id}.json`)
   }
   const english = locales.find(locale => locale.id === 'en_US')
