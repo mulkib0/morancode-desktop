@@ -1,0 +1,86 @@
+/* Account settings section: an identity card and one card of action rows, in the
+   card treatment ui-settings-account used for the same place upstream. */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 8px 0;
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  line-height: 22px;
+}
+
+.identity,
+.signedOut,
+.rows {
+  padding: 12px 16px;
+  border: 0.5px solid var(--dsw-alias-settings-card-stroke);
+  border-radius: var(--dsw-radius-xl);
+  background: var(--dsw-alias-settings-card-fill);
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+/* A narrow settings dialog wraps each action under its copy. */
+.signedOut,
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.row {
+  min-height: 40px;
+  padding: 6px 0;
+  box-sizing: border-box;
+}
+
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--moran-fill);
+  font-size: 14px;
+  line-height: 1;
+}
+
+.copy {
+  flex: 1 1 200px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.name {
+  font-size: 14px;
+}
+
+.secondary {
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.divider {
+  border-top: 0.5px solid var(--dsw-alias-border-l2);
+}
+
+.action {
+  flex: none;
+}

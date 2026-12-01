@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "컴퓨터 제어",
+    "description": "현재 macOS를 지원하며 Windows 지원은 개발 중이에요. 기존 및 새 PTC 대화에서 컴퓨터 제어 기능을 불러와요. PTC 모드로 전환하고 손쉬운 사용 및 화면 기록 권한을 허용하면 사용할 수 있어요.",
+    "detail": "docs/DETAIL.md"
+  }
+}

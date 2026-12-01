@@ -129,8 +129,8 @@
 
 /* ui-settings-general wraps the launcher in its own trigger row (36px wide,
    8px above, 10px below); the seat cancels those margins, and 4px more below,
-   so the gear centres on the 32px status row beside it (the layout sheet
-   leaves them 4px apart; aligning them is a proposal). */
+   so the gear sits 4px above the avatar slot and, without an avatar, centres
+   on the 32px status row beside it. */
 .settingsSeat {
   position: relative;
   display: flex;
@@ -143,6 +143,75 @@
    instead of the menu primitive's 12px window inset. Doubled to outrank it. */
 .accountMenu.accountMenu {
   left: max(8px, anchor(left));
+}
+
+/* The More menu opens beside its tile at the width ui-sidebar gave it, 8px clear of the tile
+   (the primitive's 4px reads as touching once the menu's border and shadow land). Doubled to outrank it. */
+.moreMenu.moreMenu {
+  left: calc(anchor(right) + 8px);
+  width: 288px;
+  max-width: calc(100vw - 24px);
+}
+
+/* One pinned panel in the More menu: the row ui-entry-customization draws for an
+   unpinned panel, with the unpin button where that row has its pin button. */
+.pinnedEntry {
+  position: relative;
+}
+
+.entryIcon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+}
+
+.entryTitle {
+  display: block;
+  min-width: 0;
+  padding-right: 28px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.pinAnchor {
+  position: absolute;
+  top: 0;
+  right: 6px;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+}
+
+.pinButton {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.pinnedEntry .pinButton:active:not(:disabled) {
+  background: transparent;
+}
+
+@media (hover: hover) {
+  .pinnedEntry:hover > div:first-child > button {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+
+  .pinnedEntry .pinButton:hover:not(:disabled) {
+    background: transparent;
+    color: var(--dsw-alias-label-primary);
+  }
+}
+
+/* The hairline between the pinned panels and the registered rows, at the menu separator's metrics. */
+.menuDivider {
+  height: 0.5px;
+  margin: 3px 8px;
+  background: var(--dsw-alias-border-l2);
 }
 
 /* sidebar.toggle.badge (Desktop update notice) marks the gear's top-right corner. */
@@ -211,6 +280,12 @@
   box-shadow: 0 -1px 0 var(--dsw-alias-border-l2);
 }
 
+/* Beside the rail avatar the row takes the avatar slot's 44px (4 + 36 + 4), so both share a centre line. */
+.statusRow[data-beside-avatar] {
+  height: 36px;
+  margin-bottom: 4px;
+}
+
 .status {
   display: inline-flex;
   align-items: center;
@@ -255,35 +330,13 @@
   margin-left: auto;
 }
 
-.badge {
+.version {
   flex: none;
-  display: inline-flex;
-  align-items: center;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: 6px;
-  background: var(--moran-fill);
-  color: var(--dsw-alias-label-primary);
+  color: var(--dsw-alias-label-tertiary);
   font-size: 12px;
   line-height: 20px;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-}
-
-.whoami {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 44px;
-  padding: 0 9px;
-}
-
-.name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* Windows: the toggle stays pinned in the caption's top-left corner in both

@@ -27,6 +27,30 @@ export function ModelCommandIcon({ size = 16, className }: { size?: number | und
 }
 
 /**
+ * 더하기 표시(목록 아래 '모델 제공자 추가' 줄).
+ * @returns 장식 SVG.
+ */
+export function PlusGlyph() {
+  return (
+    <svg className={css.glyph} width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true">
+      <path d="M6 2v8M2 6h8" />
+    </svg>
+  )
+}
+
+/**
+ * 지우기 표시(검색칸의 ✕ 단추).
+ * @returns 장식 SVG.
+ */
+export function ClearGlyph() {
+  return (
+    <svg className={css.glyph} width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true">
+      <path d="M3 3l6 6M9 3l-6 6" />
+    </svg>
+  )
+}
+
+/**
  * 점 글자(41번 머리: 칸 3.2, 점 반지름 1.2). 폭이 모자라면 칸을 줄여 맞춘다.
  * @param props - 글자, 칸 크기, 최대 폭, 켜지는 움직임 여부.
  * @returns 장식 SVG. 그릴 글자가 없으면 null.

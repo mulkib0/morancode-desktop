@@ -49,6 +49,7 @@ export interface WelcomeOperations {
   saveApiKey(value: string): Promise<WelcomeSaveResult>
   /**
    * Enter the workspace without writing an onboarding-completion setting.
+   * MoRan: 로그인 없이 시작하기. 다음 실행도 로그인 없이 열리도록 표시를 저장한 뒤 끝난다(`moran/local-start.ts`).
    * @returns completion after the workspace opens.
    */
   skip(): Promise<void>
@@ -121,6 +122,14 @@ export interface MoranWelcomeMessages {
   readonly failedTitle: string
   readonly failedBody: string
   readonly retry: string
+  /** 로그인 없이 시작하기 단추. */
+  readonly localStart: string
+  /** 그 단추 아래 도움말: 키는 앱이 열린 뒤 설정의 모델 탭에서 넣는다. */
+  readonly localHelp: string
+  /** 로그인 없이 시작하기를 고른 뒤 작업 창이 뜰 때까지의 상태 제목. */
+  readonly localOpening: string
+  /** 시작 표시를 저장하지 못했을 때 토스트. */
+  readonly localFailed: string
 }
 
 /** Authentication facts supplied at cold start or after a completed sign-out. */

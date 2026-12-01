@@ -42,6 +42,9 @@ export const MORAN_APP_ID = 'school.moran.morancode'
 /** 운영체제에 등록하는 URL 스킴(`morancode://`). 내부 문서 스킴 `dsh-app://`은 그대로 둔다. */
 export const MORAN_URL_SCHEME = 'morancode'
 
+/** 터미널 명령 관리가 설치하는 명령 이름. `src/moran/command-name.ts`의 `MORAN_COMMAND_NAME`과 같아야 한다. */
+export const MORAN_COMMAND_NAME = 'morancode'
+
 /** 발행자와 저작권 표기. 문구 정본 about 절("발행: MoRan", "© 2026 MoRan")을 따른다. */
 export const MORAN_PUBLISHER = 'MoRan'
 

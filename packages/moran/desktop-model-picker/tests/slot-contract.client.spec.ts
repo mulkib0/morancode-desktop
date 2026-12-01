@@ -3,6 +3,8 @@
  * The picker replaces ui-model-selection's `conversation.input.model` row: it must declare the
  * same child seats, follow the same Host catalog signals, and register the `/model` command.
  * The upstream lists are read from ui-model-selection's source so an upstream addition fails here.
+ * It also covers the plugin wiring of Settings → Models: the add-provider controls, the
+ * `settings.onboarding` step, and the first-run guide of a Desktop run without a MoRan sign-in.
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -15,6 +17,8 @@ import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import type { ModelPickerInjected } from '../src/client/contract.ts'
 import { apply, inject } from '../src/client/index.ts'
 import { ModelPicker } from '../src/client/ModelPicker.tsx'
+import { en } from '../src/client/locales.ts'
+import { MODELS_SECTION, OPEN_SETTINGS_EVENT, PROVIDER_STEP_ID, ProviderSettingsStep } from '../src/client/provider-settings.ts'
 import { CATALOG_SIGNALS, MODEL_SEAT_CHILDREN } from '../src/client/seat.ts'
 
 const UPSTREAM = join(import.meta.dirname, '../../../client/ui-model-selection/src/client')
@@ -41,13 +45,17 @@ const CATALOG: ModelCatalog = {
   failures: [{ id: 'other', name: 'Other', message: 'offline' }],
 }
 
+/** A Host with no model and no failed provider: what a run without a MoRan sign-in starts with. */
+const EMPTY: ModelCatalog = { default: null as never, routableProviders: [], groups: [], failures: [] }
+
 const owners = new Set<Fiber>()
 afterEach(async () => {
   for (const owner of owners) await owner.dispose()
   owners.clear()
+  Reflect.deleteProperty(window, 'moran')
 })
 
-async function bench() {
+async function bench(catalog: ModelCatalog = CATALOG) {
   const root = new Context()
   let ctx: Context | undefined
   const owner = root.plugin((owned: Context) => { ctx = owned })
@@ -57,7 +65,7 @@ async function bench() {
   await ctx.plugin(SlotRegistry).await()
   const listeners = new Map<string, (() => void)[]>()
   const sessionRemote = {
-    modelCatalog: vi.fn(async () => ({ ok: true as const, value: CATALOG })),
+    modelCatalog: vi.fn(async () => ({ ok: true as const, value: catalog })),
     selectModel: vi.fn(async () => ({ ok: true as const, value: {} })),
   }
   const remote = {
@@ -78,10 +86,24 @@ async function bench() {
   let contribution: CommandContribution | undefined
   ctx.provide('commandUi', { register: (c: CommandContribution) => { contribution = c; return () => { contribution = undefined } } } as never)
   const slots = ctx.get('slots') as SlotRegistry
-  slots.register({ name: 'root', children: { 'conversation.input.model': { kind: 'single', scope: 'session' } } } as never, () => null)
+  slots.register({
+    name: 'root',
+    children: {
+      'conversation.input.model': { kind: 'single', scope: 'session' },
+      'settings.section': { kind: 'list', scope: 'root' },
+      'settings.onboarding': { kind: 'list', scope: 'root' },
+    },
+  } as never, () => null)
   const emit = (name: string) => { for (const listener of listeners.get(name) ?? []) listener() }
-  return { ctx, slots, sessionRemote, emit, contribution: () => contribution }
+  /** Register the Models section the way ui-settings-models does. */
+  const addModelsSection = () => slots.register({ name: 'settings.section', id: MODELS_SECTION } as never, () => null)
+  /** Stand in for the settings launcher owner: open on the picker's event. */
+  const opened = vi.fn((_section: string) => true)
+  const listenForOpen = () => ctx!.on(OPEN_SETTINGS_EVENT, opened)
+  return { ctx, slots, sessionRemote, emit, contribution: () => contribution, addModelsSection, opened, listenForOpen }
 }
+
+type Face = { inject: (sessionId: string) => ModelPickerInjected }
 
 describe('desktop-model-picker slot contract', () => {
   it('declares exactly the child seats ui-model-selection declares', () => {
@@ -146,5 +168,119 @@ describe('desktop-model-picker slot contract', () => {
     expect(options[1]!.detail).toBe('기본')
     await ui.onSelect(options[0]!, { sessionId: 'parent' } as never)
     expect(b.sessionRemote.selectModel).toHaveBeenCalledWith({ sessionId: 'parent', provider: 'moran', model: 'ultrafast' })
+  })
+  it('reports whether Settings has a Models section and opens it through the event', async () => {
+    const b = await bench()
+    await b.ctx.plugin({ inject: [...inject], apply }).await()
+    const face = (b.slots.entries('conversation.input.model')[0] as never as Face).inject('parent')
+    const changed = vi.fn()
+    const off = face.providerSettings.subscribe(changed)
+    expect(face.providerSettings.getSnapshot()).toBe(false)
+    const remove = b.addModelsSection()
+    await vi.waitFor(() => { expect(changed).toHaveBeenCalled() })
+    expect(face.providerSettings.getSnapshot()).toBe(true)
+    // Nothing listens and no onboarding step is mounted: the picker shows its hint.
+    expect(face.addProvider()).toBe(false)
+    b.listenForOpen()
+    expect(face.addProvider()).toBe(true)
+    expect(b.opened).toHaveBeenCalledWith(MODELS_SECTION)
+    remove()
+    expect(face.providerSettings.getSnapshot()).toBe(false)
+    off()
+  })
+
+  it('registers a settings.onboarding step that hands the shell opener to the same door', async () => {
+    const b = await bench()
+    const fiber = b.ctx.plugin({ inject: [...inject], apply })
+    await fiber.await()
+    const steps = b.slots.entries('settings.onboarding')
+    expect(steps).toHaveLength(1)
+    expect(steps[0]!.component).toBe(ProviderSettingsStep)
+    expect(steps[0]!.options).toMatchObject({ id: PROVIDER_STEP_ID, order: 100 })
+    const { door } = (steps[0] as never as { inject: () => { door: { attach: (opener: () => void) => () => void } } }).inject()
+    const opener = vi.fn()
+    door.attach(opener)
+    const face = (b.slots.entries('conversation.input.model')[0] as never as Face).inject('parent')
+    expect(face.addProvider()).toBe(true)
+    expect(opener).toHaveBeenCalledTimes(1)
+    await fiber.dispose()
+    expect(b.slots.entries('settings.onboarding')).toHaveLength(0)
+  })
+
+  it('offers add-provider in /model while the catalog has no model', async () => {
+    const b = await bench(EMPTY)
+    await b.ctx.plugin({ inject: [...inject], apply }).await()
+    await vi.waitFor(() => { expect(b.contribution()).toBeDefined() })
+    const ui = b.contribution()!.ui as PopupSelectSpec
+    // Without a Models section there is nowhere to add one.
+    expect(await ui.options({ sessionId: 'parent' } as never, new AbortController().signal)).toEqual([])
+    b.addModelsSection()
+    const options = await ui.options({ sessionId: 'parent' } as never, new AbortController().signal)
+    expect(options.map(o => o.label)).toEqual([en['provider.add']])
+    await expect(Promise.resolve().then(() => ui.onSelect(options[0]!, { sessionId: 'parent' } as never))).rejects.toThrow(en['provider.hint'])
+    b.listenForOpen()
+    await ui.onSelect(options[0]!, { sessionId: 'parent' } as never)
+    expect(b.opened).toHaveBeenCalledWith(MODELS_SECTION)
+    expect(b.sessionRemote.selectModel).not.toHaveBeenCalled()
+  })
+
+  it('opens Settings → Models once when a Desktop run without a MoRan sign-in has no model', async () => {
+    Object.defineProperty(window, 'moran', { configurable: true, value: { account: async () => null } })
+    const b = await bench(EMPTY)
+    b.addModelsSection()
+    b.listenForOpen()
+    await b.ctx.plugin({ inject: [...inject], apply }).await()
+    await vi.waitFor(() => { expect(b.opened).toHaveBeenCalledTimes(1) })
+    b.emit('llm/models-updated')
+    await vi.waitFor(() => { expect(b.sessionRemote.modelCatalog).toHaveBeenCalledTimes(2) })
+    expect(b.opened).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not open Settings in a browser, with a signed-in account, or when the catalog has models', async () => {
+    const browser = await bench(EMPTY)
+    browser.addModelsSection()
+    browser.listenForOpen()
+    await browser.ctx.plugin({ inject: [...inject], apply }).await()
+    Object.defineProperty(window, 'moran', { configurable: true, value: { account: async () => ({ username: 'kim' }) } })
+    const signedIn = await bench(EMPTY)
+    signedIn.addModelsSection()
+    signedIn.listenForOpen()
+    await signedIn.ctx.plugin({ inject: [...inject], apply }).await()
+    Object.defineProperty(window, 'moran', { configurable: true, value: { account: async () => null } })
+    const withModels = await bench()
+    withModels.addModelsSection()
+    withModels.listenForOpen()
+    await withModels.ctx.plugin({ inject: [...inject], apply }).await()
+    await vi.waitFor(() => { expect(withModels.sessionRemote.modelCatalog).toHaveBeenCalled() })
+    await new Promise((resolve) => { setTimeout(resolve, 0) })
+    expect(browser.opened).not.toHaveBeenCalled()
+    expect(signedIn.opened).not.toHaveBeenCalled()
+    expect(withModels.opened).not.toHaveBeenCalled()
+  })
+
+  it('stops the first-run guide with the plugin, before or after the bridge answers', async () => {
+    let answer: (account: null) => void = () => {}
+    Object.defineProperty(window, 'moran', { configurable: true, value: { account: () => new Promise<null>((resolve) => { answer = resolve }) } })
+    const early = await bench(EMPTY)
+    early.listenForOpen()
+    const earlyFiber = early.ctx.plugin({ inject: [...inject], apply })
+    await earlyFiber.await()
+    await earlyFiber.dispose()
+    answer(null)
+    await new Promise((resolve) => { setTimeout(resolve, 0) })
+    early.addModelsSection()
+    expect(early.opened).not.toHaveBeenCalled()
+
+    // Disposed while the guide still waits for the Models section: a later registration opens nothing.
+    Object.defineProperty(window, 'moran', { configurable: true, value: { account: async () => null } })
+    const late = await bench(EMPTY)
+    late.listenForOpen()
+    const lateFiber = late.ctx.plugin({ inject: [...inject], apply })
+    await lateFiber.await()
+    await vi.waitFor(() => { expect(late.sessionRemote.modelCatalog).toHaveBeenCalled() })
+    await new Promise((resolve) => { setTimeout(resolve, 0) })
+    await lateFiber.dispose()
+    late.addModelsSection()
+    expect(late.opened).not.toHaveBeenCalled()
   })
 })

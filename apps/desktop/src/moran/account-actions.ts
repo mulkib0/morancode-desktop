@@ -1,9 +1,14 @@
 /**
- * 작업 창이 부르는 MoRan 계정 동작(`window.moran`): 계정 정보 읽기, 로그아웃, 계정 전환, 다시 로그인, 앱 버전.
+ * 작업 창이 부르는 MoRan 계정 동작(`window.moran`): 계정 정보 읽기, 로그아웃, 계정 전환, 다시 로그인, 로그인, 앱 버전.
  * 로그아웃과 계정 전환은 같은 순서다: 확인 대화상자 → 서버 토큰 끊기(실패해도 진행) → `credentials.json` 삭제 → 앱 재시작.
  * `credentials.json`은 moran CLI와 같이 쓰므로 CLI도 함께 로그아웃된다.
  * 다시 로그인(모델 호출 401 뒤)은 서버가 이미 토큰을 거절했으므로 토큰 끊기를 건너뛴다. 그 사이 CLI가 다른 계정으로
  * 로그인해 `credentials.json`이 이 실행의 계정과 다르면 지우지 않고 재시작만 한다(새 계정으로 열린다).
+ * 세 동작 모두 재시작 전에 로그인 없이 시작하기 표시(`local-start.ts`)도 지운다: 계정이 사라진 다음 실행이 로컬 모드가 아니라 환영 창으로 가야 한다.
+ *
+ * 로그인 없이 연 실행(로컬 모드)에서는 계정이 없으므로 위 세 동작은 아무것도 지우지 않고 `cancelled`로 끝난다.
+ * 로컬 모드의 로그인은 반대로 간다: 확인 대화상자 → 표시 삭제 → 재시작(환영 창). 로컬 작업 기록(`<MORAN_HOME>/local/dsh`)은
+ * 지우지 않고, 로그인한 계정의 폴더로 옮기지도 않는다.
  */
 
 import { ipcMain, type IpcMainInvokeEvent } from 'electron'
@@ -11,6 +16,7 @@ import type { UpdateDialogOptions } from '../update-dialog.ts'
 import type { MoranAccountInfo } from './account.ts'
 import { clearMoranCredentials, moranCredentialsPath, readMoranCredentials } from './credentials.ts'
 import { revokeMoranToken } from './device-flow.ts'
+import { clearMoranLocalStart, moranLocalStartPath } from './local-start.ts'
 import type { MoranShellMessages } from './messages.ts'
 import { MORAN_IPC, type MoranAccountActionResult } from './ipc.ts'
 import { moranDisplayVersion } from './version.ts'
@@ -23,12 +29,16 @@ export interface MoranAccountActionsOptions {
   show(options: UpdateDialogOptions): Promise<Electron.MessageBoxReturnValue>
   messages(): MoranShellMessages
   account(): MoranAccountInfo | null
+  /** 이 실행이 로그인 없이 연 로컬 모드인지(`moranLocalMode`). */
+  localMode(): boolean
   /** 확인 없이 앱을 다시 시작한다. */
   restart(): void
   /** 실행 중인 앱의 semver 버전(`resolveMoranAppVersion`). 작업 창에는 화면용 세 자리로 넘긴다. */
   readonly appVersion: string
   /** 테스트가 바꿔 끼우는 `credentials.json` 경로. */
   readonly credentialsPath?: () => string
+  /** 테스트가 바꿔 끼우는 로그인 없이 시작하기 표시 경로. */
+  readonly localStartPath?: () => string
 }
 
 /** 확인 대화상자를 거쳐 재시작으로 끝나는 계정 동작. */
@@ -37,11 +47,13 @@ export type MoranAccountActionKind = 'sign-out' | 'switch' | 'reauthenticate'
 /**
  * @param options - 보낸 쪽 검사, 대화상자, 재시작.
  * @param kind - 대화상자 문구와 서버 토큰 끊기 여부.
- * @returns 사용자가 고른 결과.
+ * @returns 사용자가 고른 결과. 로컬 모드에서는 대화상자 없이 `cancelled`.
  */
 export async function runMoranSignOut(
   options: MoranAccountActionsOptions, kind: MoranAccountActionKind,
 ): Promise<MoranAccountActionResult> {
+  // 로컬 모드에는 지울 계정이 없다. CLI가 그 사이 로그인했더라도 이 실행의 것이 아니므로 건드리지 않는다.
+  if (options.localMode()) return 'cancelled'
   const m = options.messages()
   const copy = {
     'sign-out': { title: m.signOutTitle, detail: m.signOutBody, confirm: m.signOutConfirm },
@@ -57,10 +69,17 @@ export async function runMoranSignOut(
   })
   if (result.response !== 0) return 'cancelled'
   const path = options.credentialsPath?.() ?? moranCredentialsPath()
+  const localPath = options.localStartPath?.() ?? moranLocalStartPath()
   const stored = readMoranCredentials(path)
   if (kind === 'reauthenticate') {
     const running = options.account()?.username
     if (stored === undefined || (running !== undefined && stored.username?.trim() !== running)) {
+      try {
+        clearMoranLocalStart(localPath)
+      } catch (error) {
+        // 표시가 남으면 다음 실행이 로컬 모드로 열린다. 거기서 로그인을 다시 고를 수 있어 재시작은 막지 않는다.
+        console.error('moran reauthenticate: could not delete the local-start marker', error instanceof Error ? error.message : String(error))
+      }
       options.restart()
       return 'restarting'
     }
@@ -69,9 +88,35 @@ export async function runMoranSignOut(
   }
   try {
     clearMoranCredentials(path)
+    clearMoranLocalStart(localPath)
   } catch (error) {
     console.error('moran sign-out: could not delete credentials', error instanceof Error ? error.message : String(error))
     await options.show({ type: 'error', title, message: m.accountActionFailed, buttons: [m.cancel], cancelId: 0 })
+    return 'cancelled'
+  }
+  options.restart()
+  return 'restarting'
+}
+
+/**
+ * 로컬 모드에서 계정으로 로그인하러 간다: 확인 대화상자 → 로그인 없이 시작하기 표시 삭제 → 재시작(환영 창).
+ * @param options - 보낸 쪽 검사, 대화상자, 재시작.
+ * @returns 사용자가 고른 결과. 계정 모드에서는 대화상자 없이 `cancelled`.
+ */
+export async function runMoranSignIn(options: MoranAccountActionsOptions): Promise<MoranAccountActionResult> {
+  if (!options.localMode()) return 'cancelled'
+  const m = options.messages()
+  const title = m.signInTitle
+  const result = await options.show({
+    type: 'question', title, message: title, detail: m.signInBody,
+    buttons: [m.signInConfirm, m.cancel], defaultId: 0, cancelId: 1,
+  })
+  if (result.response !== 0) return 'cancelled'
+  try {
+    clearMoranLocalStart(options.localStartPath?.() ?? moranLocalStartPath())
+  } catch (error) {
+    console.error('moran sign-in: could not delete the local-start marker', error instanceof Error ? error.message : String(error))
+    await options.show({ type: 'error', title, message: m.signInFailed, buttons: [m.cancel], cancelId: 0 })
     return 'cancelled'
   }
   options.restart()
@@ -85,15 +130,16 @@ export async function runMoranSignOut(
  */
 export function installMoranAccountActions(options: MoranAccountActionsOptions): () => void {
   let running: Promise<MoranAccountActionResult> | undefined
-  const once = (kind: MoranAccountActionKind): Promise<MoranAccountActionResult> => {
+  const once = (kind: MoranAccountActionKind | 'sign-in'): Promise<MoranAccountActionResult> => {
     // 두 번 눌러도 대화상자는 하나만 뜬다.
-    running ??= runMoranSignOut(options, kind).finally(() => { running = undefined })
+    running ??= (kind === 'sign-in' ? runMoranSignIn(options) : runMoranSignOut(options, kind)).finally(() => { running = undefined })
     return running
   }
   ipcMain.handle(MORAN_IPC.account, (event) => { options.assertSender(event); return options.account() })
   ipcMain.handle(MORAN_IPC.signOut, (event) => { options.assertSender(event); return once('sign-out') })
   ipcMain.handle(MORAN_IPC.switchAccount, (event) => { options.assertSender(event); return once('switch') })
   ipcMain.handle(MORAN_IPC.reauthenticate, (event) => { options.assertSender(event); return once('reauthenticate') })
+  ipcMain.handle(MORAN_IPC.signIn, (event) => { options.assertSender(event); return once('sign-in') })
   ipcMain.handle(MORAN_IPC.appVersion, (event) => { options.assertSender(event); return moranDisplayVersion(options.appVersion) })
   return () => {
     for (const channel of Object.values(MORAN_IPC)) ipcMain.removeHandler(channel)

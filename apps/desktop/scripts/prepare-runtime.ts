@@ -12,6 +12,8 @@ import { desktopTargetPlatform, resolveDesktopBuildTarget, resolveDesktopTargetB
 import { packagingStep } from './packaging-step.mjs'
 import { preparePrimaryRuntime } from './prepare-primary-runtime.ts'
 import { prepareDesktopCli } from './prepare-cli.ts'
+// MoRan: 터미널 명령 이름.
+import { MORAN_COMMAND_NAME } from './moran-app.mjs'
 import { prepareCommandLink } from './prepare-command-link.ts'
 
 const BUILD_PATHS = resolveDesktopTargetBuildPaths()
@@ -37,7 +39,8 @@ function prepareCli({ platform, arch }: DesktopTarget): void {
   cpSync(join(import.meta.dirname, 'node-bin'), join(RUNTIME_ROOT, 'bin'), { recursive: true })
   chmodSync(join(RUNTIME_ROOT, 'bin', 'node'), 0o755)
   const cli = join(RUNTIME_ROOT, 'cli')
-  prepareDesktopCli(cli, platform)
+  // MoRan: 앱에는 morancode 실행기만 싣는다. Windows는 이 폴더를 PATH에 넣으므로 dsh.cmd가 같이 있으면 원본 dsh를 가린다.
+  prepareDesktopCli(cli, platform, MORAN_COMMAND_NAME)
   if (platform === 'darwin') {
     const minimumVersion = execFileSync('/usr/libexec/PlistBuddy', [
       '-c', 'Print LSMinimumSystemVersion', join(BUILD_PATHS.electron, 'Electron.app', 'Contents', 'Info.plist'),

@@ -1,9 +1,12 @@
 /**
  * Host보다 앞서는 MoRan 로그인 단계. `main.ts`의 부트스트랩이 `main()` 전에 부른다.
- * 1. `credentials.json`만 보고(네트워크 없음) 앱을 열 수 있는 계정인지 판정한다.
- * 2. 아니면 환영 창에서 기기 로그인을 받는다. 창을 닫으면 앱을 끝낸다.
- * 3. `process.env.DSH_HOME`을 `<MORAN_HOME>/accounts/<key>/dsh`로 정한다. `main()`의 `resolveDesktopPaths()`와 Host가 이 값을 그대로 쓴다.
- * 로그인 뒤 환영 창은 "로그인을 마무리하는 중" 상태로 남아 있다가 작업 창이 처음 보일 때 닫힌다.
+ * 1. `credentials.json`만 보고(네트워크 없음) 앱을 열 수 있는 계정인지 판정한다. 계정이 없고 로그인 없이 시작하기 표시
+ *    (`local-start.ts`)가 있으면 로컬 모드로 연다.
+ * 2. 둘 다 아니면 환영 창에서 기기 로그인을 받거나 'API 키로 시작'(로그인 없이 시작하기)을 받는다. 창을 닫으면 앱을 끝낸다.
+ * 3. `process.env.DSH_HOME`을 계정 모드는 `<MORAN_HOME>/accounts/<key>/dsh`, 로컬 모드는 `<MORAN_HOME>/local/dsh`로 정한다.
+ *    `main()`의 `resolveDesktopPaths()`와 Host가 이 값을 그대로 쓴다. 로컬 모드에서는 `MORAN_DESKTOP_LOCAL=1`도 둔다.
+ * 로그인 뒤(또는 로그인 없이 시작하기를 고른 뒤) 환영 창은 진행 상태로 남아 있다가 작업 창이 처음 보일 때 닫힌다.
+ * 환영 창은 Host보다 앞이라 API 키를 받지 않는다. 키는 작업 창의 설정 › 모델 탭에서 넣는다.
  */
 
 import { app, BrowserWindow, clipboard, shell } from 'electron'
@@ -13,31 +16,52 @@ import { openWelcomeWindow } from '../welcome-window.ts'
 import { decideMoranStartup, moranDshHome, type MoranAccountInfo, type MoranActiveAccount } from './account.ts'
 import { getMoranPublicUrl, resolveMoranHome } from './config.ts'
 import { moranCredentialsPath, readMoranCredentials } from './credentials.ts'
+import { MORAN_LOCAL_ENV, moranLocalDshHome, moranLocalStartPath, readMoranLocalStart, writeMoranLocalStart } from './local-start.ts'
 import { MoranLoginController } from './login-controller.ts'
 
 let activeAccount: MoranActiveAccount | undefined
+let localMode = false
 
-/** @returns 이 실행이 쓰는 계정. `ensureMoranAccount`가 끝나기 전에는 null. */
+/** @returns 이 실행이 쓰는 계정. `ensureMoranAccount`가 끝나기 전과 로컬 모드에서는 null. */
 export function moranAccountInfo(): MoranAccountInfo | null {
   return activeAccount?.info ?? null
 }
 
+/** @returns 이 실행이 로그인 없이 연 로컬 모드인지. `ensureMoranAccount`가 끝나기 전에는 false. */
+export function moranLocalMode(): boolean {
+  return localMode
+}
+
 /**
- * 앱을 열 수 있는 계정을 정하고 `DSH_HOME`을 그 계정 폴더로 둔다.
- * 실행 중에 바깥에서 준 `DSH_HOME`도 덮는다(계정마다 대화가 섞이지 않게 하려는 것).
+ * 앱을 열 계정(또는 로컬 모드)을 정하고 `DSH_HOME`을 그 폴더로 둔다.
+ * 실행 중에 바깥에서 준 `DSH_HOME`과 `MORAN_DESKTOP_LOCAL`도 덮는다(계정·로컬 대화가 섞이지 않게 하려는 것).
  * @param locale - 환영 창 문구를 고를 셸 로케일.
- * @returns 계정이 정해진 뒤. 사용자가 환영 창을 닫으면 끝나지 않고 앱이 종료된다.
+ * @returns 계정이나 로컬 모드가 정해진 뒤. 사용자가 환영 창을 닫으면 끝나지 않고 앱이 종료된다.
  */
 export async function ensureMoranAccount(locale: DesktopLocale): Promise<void> {
   const moranHome = resolveMoranHome()
   const credentialsPath = moranCredentialsPath(moranHome)
-  const decision = decideMoranStartup(readMoranCredentials(credentialsPath))
-  const account = decision.kind === 'ready' ? decision.account : await signInThroughWelcome(locale, credentialsPath)
-  activeAccount = account
-  process.env.DSH_HOME = moranDshHome(moranHome, account)
+  const localStartPath = moranLocalStartPath(moranHome)
+  const decision = decideMoranStartup(readMoranCredentials(credentialsPath), readMoranLocalStart(localStartPath))
+  const start = decision.kind === 'ready' ? decision.account
+    : decision.kind === 'local' ? 'local' : await startThroughWelcome(locale, credentialsPath, localStartPath)
+  if (start === 'local') {
+    activeAccount = undefined
+    localMode = true
+    process.env.DSH_HOME = moranLocalDshHome(moranHome)
+    process.env[MORAN_LOCAL_ENV] = '1'
+    return
+  }
+  activeAccount = start
+  localMode = false
+  process.env.DSH_HOME = moranDshHome(moranHome, start)
+  // 계정 모드에서는 로컬 모드 변수를 남기지 않는다(Host 환경은 moranHostEnvironment가 다시 맞춘다).
+  Reflect.deleteProperty(process.env, MORAN_LOCAL_ENV)
 }
 
-async function signInThroughWelcome(locale: DesktopLocale, credentialsPath: string): Promise<MoranActiveAccount> {
+async function startThroughWelcome(
+  locale: DesktopLocale, credentialsPath: string, localStartPath: string,
+): Promise<MoranActiveAccount | 'local'> {
   // 창이 열리기 전에 만든 상태도 열린 뒤의 창으로 보낸다.
   const target: { window?: BrowserWindow } = {}
   const controller = new MoranLoginController({
@@ -51,16 +75,23 @@ async function signInThroughWelcome(locale: DesktopLocale, credentialsPath: stri
       if (window !== undefined && !window.isDestroyed()) window.webContents.send(WELCOME_IPC.state, view)
     },
   })
-  let signedIn = false
+  let entered = false
+  let chooseLocal: () => void = () => {}
+  const localChosen = new Promise<'local'>((resolve) => { chooseLocal = () => { resolve('local') } })
   const welcome = await openWelcomeWindow(locale, {
     analyticsEnabled: () => Promise.resolve(false),
     takeNotice: () => Promise.resolve(undefined),
     startSignIn: () => controller.start(),
     cancelSignIn: id => controller.cancel(id),
     copySignInLink: id => controller.copyLink(id),
-    // MoRan 환영 창에는 API 키 입력과 건너뛰기가 없다.
+    // MoRan 환영 창은 API 키를 받지 않는다(Host보다 앞이라 저장할 곳이 없다).
     saveApiKey: () => Promise.resolve({ ok: false }),
-    skip: () => Promise.reject(new Error('moran welcome: sign-in is required')),
+    // 'API 키로 시작': 표시를 저장한 뒤에만 로컬 모드로 넘어간다. 저장하지 못하면 던지고 환영 창이 알린다.
+    skip: () => {
+      writeMoranLocalStart(localStartPath)
+      chooseLocal()
+      return Promise.resolve()
+    },
   })
   target.window = welcome
   const focus = (): void => {
@@ -74,12 +105,12 @@ async function signInThroughWelcome(locale: DesktopLocale, credentialsPath: stri
   welcome.once('closed', () => {
     app.off('second-instance', focus)
     controller.dispose()
-    if (!signedIn) app.quit()
+    if (!entered) app.quit()
   })
-  const account = await controller.signedIn
-  signedIn = true
+  const start = await Promise.race([controller.signedIn, localChosen])
+  entered = true
   closeWhenWorkspaceShows(welcome)
-  return account
+  return start
 }
 
 /** 작업 창(다음에 보이는 BrowserWindow)이 뜨면 환영 창을 닫는다. 그 사이 Host가 뜨는 동안 대기 화면이 보인다. */

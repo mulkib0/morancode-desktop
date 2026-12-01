@@ -1,9 +1,9 @@
-/** 점 그림 계산, 카탈로그 저장소(다시 읽기), 줄 목록(단계·다른 프로바이더·선택). */
+/** 점 그림 계산, 카탈로그 저장소(다시 읽기), 줄 목록(단계·다른 프로바이더·선택·검색). */
 import type { ModelCatalog } from '@deepseek-ai/dsh-api-session-controller/types'
 import { describe, expect, it, vi } from 'vitest'
 import { PickerCatalog, type CatalogReadResult } from '../src/client/catalog.ts'
 import { ballDots, bokehField, canLed, ledMatrix, sphereDots, sphereSpec } from '../src/client/dots.ts'
-import { buildView, MORAN_PROVIDER, projectedSelection } from '../src/client/rows.ts'
+import { buildView, filterView, matchRank, MORAN_PROVIDER, projectedSelection } from '../src/client/rows.ts'
 
 const ALIASES = ['ultrafast', 'fast', 'basic', 'deep', 'superdeep'] as const
 const NAMES: Record<string, string> = { ultrafast: 'Ultrafast', fast: 'Fast', basic: 'Basic', deep: 'Deep', superdeep: 'SuperDeep' }
@@ -112,9 +112,24 @@ describe('buildView', () => {
     expect(view.selected?.model.id).toBe('x1')
   })
 
-  it('MoRan 그룹이 없으면 첫 그룹에 단계를 붙인다', () => {
+  it('MoRan 그룹이 없으면 단계 줄이 없고 다른 프로바이더는 단순한 줄이다', () => {
     const view = buildView({ ...catalogOf([]), groups: [{ id: 'p', name: 'P', models: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }] }] }, null)
-    expect(view.tiered.map(r => r.mark?.tier)).toEqual([1, 4])
+    expect(view.tiered).toEqual([])
+    expect(view.lead).toBeUndefined()
+    expect(view.rows.map(r => r.mark)).toEqual([undefined, undefined])
+    expect(view.captioned).toBe(false)
+  })
+
+  it('묶음 제목은 모델이 있는 프로바이더가 둘 이상일 때만 단다', () => {
+    const other = { id: 'other', name: 'Other', models: [{ id: 'x1', name: 'X1' }] }
+    expect(buildView(catalogOf(['basic']), null)).toMatchObject({ captioned: false, lead: { id: 'moran', name: 'MoRan' } })
+    expect(buildView(catalogOf(['basic'], [other]), null).captioned).toBe(true)
+    expect(buildView(catalogOf(['basic'], [{ ...other, models: [] }]), null).captioned).toBe(false)
+    // 모델이 없는 MoRan 그룹은 묶음으로 세지 않는다.
+    const withoutMoranModels = buildView(catalogOf([], [other]), null)
+    expect(withoutMoranModels.captioned).toBe(false)
+    expect(withoutMoranModels.lead).toBeUndefined()
+    expect(buildView(catalogOf([], [other, { ...other, id: 'second' }]), null).captioned).toBe(true)
   })
 
   it('빈 카탈로그와 실패를 그대로 넘긴다', () => {
@@ -129,6 +144,45 @@ describe('buildView', () => {
   it('추론 강도 기본값을 고를 값에 싣는다', () => {
     const view = buildView({ ...catalogOf([]), groups: [{ id: 'moran', name: 'MoRan', models: [{ id: 'deep', name: 'Deep', reasoning: { efforts: [{ id: 'high', name: 'High' }], defaultEffort: 'high' } }] }] }, null)
     expect(view.rows[0]!.selection).toEqual({ provider: 'moran', model: 'deep', reasoningEffort: 'high' })
+  })
+})
+
+describe('filterView', () => {
+  const view = buildView(catalogOf(['ultrafast', 'basic', 'deep', 'superdeep'], [
+    { id: 'other', name: 'Other', models: [{ id: 'd1', name: 'Deeper' }, { id: 'd2', name: 'Xmodel' }, { id: 'd3', name: 'Seed-Pro' }] },
+    { id: 'third', name: 'Third', models: [{ id: 't1', name: 'Tiny' }] },
+  ]), { provider: 'moran', model: 'basic' })
+
+  it('검색어가 비거나 공백뿐이면 받은 목록 그대로다', () => {
+    expect(filterView(view, '')).toBe(view)
+    expect(filterView(view, '   ')).toBe(view)
+  })
+
+  it('대소문자와 앞뒤 공백을 무시하고, 줄이 남지 않은 묶음을 뺀다', () => {
+    const found = filterView(view, ' DEEP ')
+    expect(found.tiered.map(r => r.model.name)).toEqual(['Deep', 'SuperDeep'])
+    expect(found.others.map(g => [g.provider.name, g.rows.map(r => r.model.name)])).toEqual([['Other', ['Deeper']]])
+    expect(found.rows.map(r => r.model.name)).toEqual(['Deep', 'SuperDeep', 'Deeper'])
+    // 단계와 묶음 제목 여부, 지금 선택은 거르기 전 것이다.
+    expect(found.tiered.map(r => r.mark?.tier)).toEqual([3, 4])
+    expect(found.captioned).toBe(true)
+    expect(found.selected?.model.id).toBe('basic')
+  })
+
+  it('묶음 안에서 앞에서부터 맞는 줄, 이어진 글자, 떨어진 글자 순서이고 같으면 카탈로그 순서다', () => {
+    // 'se': Seed-Pro(앞), Xmodel(없음), Deeper(없음) / MoRan: SuperDeep(떨어진 글자 s…e)
+    expect(filterView(view, 'se').rows.map(r => r.model.name)).toEqual(['SuperDeep', 'Seed-Pro'])
+    // 'e': 앞에서 맞는 줄이 없고, 이어진 글자로 맞는 줄은 카탈로그 순서.
+    expect(filterView(view, 'e').others[0]!.rows.map(r => r.model.name)).toEqual(['Deeper', 'Xmodel', 'Seed-Pro'])
+    expect(filterView(view, 'dp').tiered.map(r => r.model.name)).toEqual(['Deep', 'SuperDeep'])
+    expect(filterView(view, 'zzz').rows).toEqual([])
+  })
+
+  it('matchRank는 맞는 정도를 0·1·2로, 맞지 않으면 undefined로 준다', () => {
+    expect(matchRank('SuperDeep', 'super')).toBe(0)
+    expect(matchRank('SuperDeep', 'deep')).toBe(1)
+    expect(matchRank('SuperDeep', 'sdp')).toBe(2)
+    expect(matchRank('SuperDeep', 'pds')).toBeUndefined()
   })
 })
 

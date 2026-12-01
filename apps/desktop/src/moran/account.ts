@@ -24,22 +24,28 @@ export interface MoranActiveAccount {
   readonly info: MoranAccountInfo
 }
 
-/** 시작 판정. `ready`면 바로 Host로, 그 밖에는 환영 창으로 간다. */
+/** 시작 판정. `ready`와 `local`이면 바로 Host로, `sign-in`이면 환영 창으로 간다. */
 export type MoranStartupDecision =
   | { readonly kind: 'ready'; readonly account: MoranActiveAccount }
+  /** 로그인 없이 시작하기를 골라 둔 실행(`local-start.ts`). 계정이 없다. */
+  | { readonly kind: 'local' }
   | { readonly kind: 'sign-in'; readonly reason: 'missing' | 'no-username' | 'no-role' | 'role-denied' }
 
 /**
+ * 쓸 수 있는 계정이 있으면 계정이 먼저다. 없을 때만 로그인 없이 시작하기 표시를 본다.
  * @param credentials - 읽은 `credentials.json`(없으면 undefined).
- * @returns 없거나 아이디가 없거나 `role`이 없거나 허용되지 않으면 로그인이 필요하다.
+ * @param localStart - 로그인 없이 시작하기 표시가 있는지(`readMoranLocalStart`).
+ * @returns 계정이 없거나 아이디가 없거나 `role`이 없거나 허용되지 않으면, 표시가 있을 때 로컬 모드이고 없을 때 로그인이 필요하다.
  */
-export function decideMoranStartup(credentials: MoranCredentials | undefined): MoranStartupDecision {
-  if (credentials === undefined) return { kind: 'sign-in', reason: 'missing' }
+export function decideMoranStartup(credentials: MoranCredentials | undefined, localStart = false): MoranStartupDecision {
+  const signIn = (reason: 'missing' | 'no-username' | 'no-role' | 'role-denied'): MoranStartupDecision =>
+    localStart ? { kind: 'local' } : { kind: 'sign-in', reason }
+  if (credentials === undefined) return signIn('missing')
   const username = credentials.username?.trim()
-  if (!username) return { kind: 'sign-in', reason: 'no-username' }
+  if (!username) return signIn('no-username')
   // role이 없는 옛 파일은 판정할 수 없어 다시 로그인하게 한다.
-  if (credentials.role === undefined) return { kind: 'sign-in', reason: 'no-role' }
-  if (!MORAN_ALLOWED_ROLES.includes(credentials.role)) return { kind: 'sign-in', reason: 'role-denied' }
+  if (credentials.role === undefined) return signIn('no-role')
+  if (!MORAN_ALLOWED_ROLES.includes(credentials.role)) return signIn('role-denied')
   return {
     kind: 'ready',
     account: {

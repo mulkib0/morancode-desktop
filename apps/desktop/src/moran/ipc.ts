@@ -6,8 +6,9 @@ export const MORAN_IPC = {
   signOut: 'moran-desktop:sign-out',
   switchAccount: 'moran-desktop:switch-account',
   reauthenticate: 'moran-desktop:reauthenticate',
+  signIn: 'moran-desktop:sign-in',
   appVersion: 'moran-desktop:app-version',
 } as const
 
-/** 로그아웃·계정 전환 대화상자의 결과. `restarting`이면 곧 앱이 다시 시작된다. */
+/** 로그아웃·계정 전환·로그인 대화상자의 결과. `restarting`이면 곧 앱이 다시 시작된다. */
 export type MoranAccountActionResult = 'cancelled' | 'restarting'

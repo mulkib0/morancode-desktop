@@ -3,6 +3,7 @@
  * 값은 문구 정본(morancode `.review/orchestration/dsh-rebrand-preview/work/copy.md`)을 그대로 옮겼다.
  * 정본에 없는 몇 줄(로그인 주소 라벨, 배지)은 옛 01 정본 화면 `v01-welcome-*.dc.html`의 글자를 따랐고,
  * 로그인 정보 삭제 실패 문구와 그 영어, 로그인 주소 라벨 영어는 Gemini 4 Neon Medium에게 받았다(work/p1-shell/copy-neon-shell.md).
+ * 로그인 없이 시작하기(`local*`)와 로컬 모드의 로그인 확인(`signIn*`)도 Neon Medium에게 받았다(work/p6-restore-shell/copy-neon-1.md).
  */
 
 import type { MoranWelcomeMessages } from '../welcome-api.ts'
@@ -20,6 +21,10 @@ export interface MoranShellMessages {
   readonly reauthTitle: string
   readonly reauthBody: string
   readonly reauthConfirm: string
+  readonly signInTitle: string
+  readonly signInBody: string
+  readonly signInConfirm: string
+  readonly signInFailed: string
   readonly aboutMenu: string
   readonly aboutTitle: string
   readonly aboutVersion: string
@@ -49,12 +54,13 @@ const ko: MoranMessages = {
   welcome: {
     windowTitle: 'MoRanCode',
     brand: 'MoRanCode',
-    badge: '알파 · 교사 전용',
+    // 로그인 없이 API 키로도 열리므로 '교사 전용'은 로그인 안내(deniedBadge, 아래 줄)에만 남긴다.
+    badge: '알파',
     title: 'MoRanCode Desktop에 오신 것을 환영해요',
     subtitle: '수업과 업무를 돕는 AI 작업 도구예요',
     signIn: 'MoRan 계정으로 로그인',
     teacherOnly: '지금은 교사 계정으로만 로그인할 수 있어요. 학생 계정은 나중에 열릴 예정이에요.',
-    cliHelp: '터미널에서 moran CLI로 이미 로그인했다면 다시 로그인하지 않아도 바로 열려요.',
+    cliHelp: 'moran CLI로 이미 로그인했다면 바로 열려요.',
     waitingTitle: '브라우저에서 로그인을 완료하세요',
     codeLabel: '기기 코드',
     waitingBody: '브라우저에 보이는 코드가 위 코드와 같은지 확인한 뒤 승인하세요.',
@@ -76,6 +82,10 @@ const ko: MoranMessages = {
     failedTitle: '로그인하지 못했어요',
     failedBody: '잠시 후 다시 시도하세요.',
     retry: '다시 로그인',
+    localStart: 'API 키로 시작',
+    localHelp: '설정의 모델 탭에서 API 키를 넣으세요.',
+    localOpening: 'MoRanCode를 여는 중이에요…',
+    localFailed: '시작 설정을 저장하지 못했어요. 다시 시도하세요.',
   },
   shell: {
     signOutTitle: '로그아웃할까요?',
@@ -89,6 +99,10 @@ const ko: MoranMessages = {
     reauthTitle: '다시 로그인해야 해요',
     reauthBody: 'MoRan 로그인 정보가 더 이상 유효하지 않아요. 다시 로그인하면 앱이 다시 시작되지만 작업 기록은 지워지지 않아요.',
     reauthConfirm: '다시 로그인',
+    signInTitle: 'MoRan 계정으로 로그인할까요?',
+    signInBody: '앱이 다시 시작되고 로그인 화면이 열려요. 로그인 없이 쓴 작업 기록은 지워지지 않지만 MoRan 계정의 작업 기록과 따로 보관돼요.',
+    signInConfirm: '다시 시작하고 로그인',
+    signInFailed: '로그인 화면으로 넘어갈 준비를 하지 못했어요. 다시 시도하세요.',
     aboutMenu: 'MoRanCode Desktop 정보',
     aboutTitle: 'MoRanCode Desktop',
     aboutVersion: '버전 {version}',
@@ -112,7 +126,7 @@ const en: MoranMessages = {
   welcome: {
     windowTitle: 'MoRanCode',
     brand: 'MoRanCode',
-    badge: 'Alpha · Teachers only',
+    badge: 'Alpha',
     title: 'Welcome to MoRanCode Desktop',
     subtitle: 'Your AI workspace for teaching and school work',
     signIn: 'Sign in with MoRan',
@@ -139,6 +153,10 @@ const en: MoranMessages = {
     failedTitle: 'Could not complete sign in',
     failedBody: 'Please try again.',
     retry: 'Sign in again',
+    localStart: 'Start with an API key',
+    localHelp: 'Add your API key in the Models tab of Settings.',
+    localOpening: 'Opening MoRanCode…',
+    localFailed: "Couldn't save the startup setting. Try again.",
   },
   shell: {
     signOutTitle: 'Sign out?',
@@ -152,6 +170,10 @@ const en: MoranMessages = {
     reauthTitle: 'Sign in to MoRan again',
     reauthBody: 'Your MoRan sign-in is no longer valid. Signing in again will restart the app, and your work history will not be deleted.',
     reauthConfirm: 'Sign in again',
+    signInTitle: 'Sign in with MoRan?',
+    signInBody: "The app will restart and open the sign-in screen. Work history created without signing in won't be deleted, but it stays separate from your MoRan work history.",
+    signInConfirm: 'Restart and sign in',
+    signInFailed: "Couldn't prepare the sign-in screen. Try again.",
     aboutMenu: 'About MoRanCode Desktop',
     aboutTitle: 'MoRanCode Desktop',
     aboutVersion: 'Version {version}',

@@ -1,7 +1,8 @@
 /**
  * 카탈로그와 지금 선택을 선택기가 그릴 줄 목록으로 바꾼다. 단계가 붙는 줄은
- * MoRan 프로바이더(없으면 첫 프로바이더)의 모델뿐이고, 섞여 온 다른 프로바이더는
- * 그 뒤에 단계 없는 단순한 줄로 놓는다.
+ * MoRan 프로바이더의 모델뿐이고, 다른 프로바이더(설정의 모델 탭에서 API 키로 더한 것)는
+ * 그 뒤에 단계 없는 단순한 줄로 놓는다. MoRan 모델이 없는 실행(로그인 없이 연 실행)에는
+ * 단계 줄이 없다. 검색어로 줄을 거르는 것도 여기서 한다.
  */
 import type {
   ModelCatalog, ModelCatalogFailure, ModelCatalogModel, ModelProviderGroup, ModelSelection,
@@ -45,6 +46,10 @@ export interface PickerView {
   readonly selected: PickerRow | undefined
   /** 불러오지 못한 프로바이더. */
   readonly failures: readonly ModelCatalogFailure[]
+  /** 단계 줄의 프로바이더(MoRan) 이름표. MoRan 모델이 없으면 없다. */
+  readonly lead: Pick<ModelProviderGroup, 'id' | 'name'> | undefined
+  /** 묶음 제목을 그릴지. 모델이 있는 프로바이더가 둘 이상일 때만 참이다. */
+  readonly captioned: boolean
 }
 
 /**
@@ -65,7 +70,7 @@ export function rowKey(provider: string, model: string): string {
  */
 export function buildView(catalog: ModelCatalog | null, current: ModelSelection | null): PickerView {
   const groups = catalog?.groups ?? []
-  const lead = groups.find(group => group.id === MORAN_PROVIDER) ?? groups[0]
+  const lead = groups.find(group => group.id === MORAN_PROVIDER && group.models.length > 0)
   const toRow = (group: ModelProviderGroup, model: ModelCatalogModel, mark: TierMark | undefined): PickerRow => ({
     key: rowKey(group.id, model.id),
     provider: { id: group.id, name: group.name },
@@ -88,7 +93,56 @@ export function buildView(catalog: ModelCatalog | null, current: ModelSelection 
   const selected = current === null
     ? undefined
     : rows.find(row => row.provider.id === current.provider && row.model.id === current.model)
-  return { tiered, others, rows, selected, failures: catalog?.failures ?? [] }
+  return {
+    tiered, others, rows, selected,
+    failures: catalog?.failures ?? [],
+    lead: lead === undefined ? undefined : { id: lead.id, name: lead.name },
+    captioned: others.length + (lead === undefined ? 0 : 1) > 1,
+  }
+}
+
+/**
+ * 모델 이름이 검색어에 맞는 정도.
+ * @param name - 모델 이름.
+ * @param needle - 앞뒤 공백을 떼고 소문자로 바꾼 검색어(빈 글자가 아니다).
+ * @returns 0은 앞에서부터 맞음, 1은 이어진 글자로 들어 있음, 2는 떨어진 글자가 순서대로 들어 있음. 맞지 않으면 undefined.
+ */
+export function matchRank(name: string, needle: string): 0 | 1 | 2 | undefined {
+  const text = name.toLowerCase()
+  if (text.startsWith(needle)) return 0
+  if (text.includes(needle)) return 1
+  let from = 0
+  for (const letter of needle) {
+    const at = text.indexOf(letter, from)
+    if (at < 0) return undefined
+    from = at + letter.length
+  }
+  return 2
+}
+
+/**
+ * 검색어에 맞는 줄만 남긴다. 대소문자를 가리지 않고 앞뒤 공백을 무시한다. 묶음 안에서는
+ * 앞에서부터 맞는 줄, 이어진 글자로 맞는 줄, 떨어진 글자로 맞는 줄 순서이고 같은 정도면 카탈로그 순서다.
+ * 줄이 남지 않은 묶음은 뺀다. 단계 표시값은 거르기 전 자리의 것을 그대로 둔다.
+ * @param view - 거르기 전 줄 목록.
+ * @param query - 검색칸의 글자.
+ * @returns 거른 줄 목록. 검색어가 비면 받은 값 그대로.
+ */
+export function filterView(view: PickerView, query: string): PickerView {
+  const needle = query.trim().toLowerCase()
+  if (needle === '') return view
+  const keep = (rows: readonly PickerRow[]): PickerRow[] => rows
+    .flatMap((row, index) => {
+      const rank = matchRank(row.model.name, needle)
+      return rank === undefined ? [] : [{ row, index, rank }]
+    })
+    .sort((a, b) => a.rank - b.rank || a.index - b.index)
+    .map(item => item.row)
+  const tiered = keep(view.tiered)
+  const others = view.others
+    .map(group => ({ provider: group.provider, rows: keep(group.rows) }))
+    .filter(group => group.rows.length > 0)
+  return { ...view, tiered, others, rows: [...tiered, ...others.flatMap(group => group.rows)] }
 }
 
 /**

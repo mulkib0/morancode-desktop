@@ -27,6 +27,13 @@ export interface ModelPickerInjected {
   selection: Observable<unknown> | undefined
   /** Load the catalog again after a failure. */
   reload: () => void
+  /** Whether the settings dialog has a Models section (`ui-settings-models`) where providers are added. */
+  providerSettings: Observable<boolean>
+  /**
+   * Open the settings dialog on its Models section.
+   * @returns false when nothing on this page could open it; the picker then shows a hint instead.
+   */
+  addProvider: () => boolean
   /**
    * Select one model for this Session.
    * @param selection - provider, model, and optional reasoning effort from the catalog.

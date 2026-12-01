@@ -96,7 +96,7 @@ export const MORAN_TOKENS: Readonly<Record<string, Pick>> = {
   // 로고 표시(desktop-brand).
   '--moran-logo-tile': p => p.logoTile,
   '--moran-logo-line': p => p.logoLine,
-  // 레일 계정 아바타·사이드바 버전·역할 배지 바탕(desktop-shell).
+  // 레일 계정 아바타 바탕(desktop-shell).
   '--moran-fill': p => p.fill,
   // 모델 선택기 판 위에서 고른 줄의 바탕(desktop-model-picker). 밝음은 fill2 그대로, 어두움은 fill(사용자 결정 2026-12-01).
   '--moran-picked-row': p => p.pickedRow,

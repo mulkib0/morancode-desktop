@@ -53,7 +53,8 @@ function digest(value: unknown): string {
 }
 
 function receiptPath(options: FileCommandInstallation): string {
-  return join(dirname(options.destination), '.dsh-desktop-command.json')
+  // MoRan: the record is named after the command, so `morancode` never reads or replaces the official `dsh` record in the same directory.
+  return join(dirname(options.destination), `.${basename(options.destination)}-desktop-command.json`)
 }
 
 async function readEntry(path: string): Promise<Entry> {

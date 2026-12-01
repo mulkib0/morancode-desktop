@@ -1,5 +1,6 @@
 /** Desktop welcome presentation; account and credential operations stay in the preload. */
 // MoRan: DeepSeek 로그인·API 키·건너뛰기 대신 MoRan 기기 로그인(기기 코드, 링크 복사, 교사 전용 거절)을 그린다.
+// MoRan: 두 번째 단추 'API 키로 시작'은 로그인 없이 연다(api.skip). 키는 여기서 받지 않고 작업 창의 설정 › 모델 탭에서 넣는다.
 // 배치(왼쪽 회색 띠 208 + 흰 판 392)는 리브랜딩 시트의 제안이고 모양은 renderer/welcome.css 끝의 MoRan 블록에 모았다.
 import { useEffect, useRef, useState } from 'react'
 import { Toast } from '@deepseek-ai/dsh-client-ui-primitives/src/Toast.tsx'
@@ -26,6 +27,10 @@ export function Welcome({ api }: { api: WelcomeApi }) {
   const attemptRef = useRef<WelcomeLoginView['attempt']>(null)
   const [starting, setStarting] = useState(false)
   const [cancelling, setCancelling] = useState(false)
+  // MoRan: 로그인 없이 시작하기를 고른 뒤 작업 창이 뜰 때까지의 상태와 저장 실패 알림.
+  const [localStarting, setLocalStarting] = useState(false)
+  const localRef = useRef(false)
+  const [localFailed, setLocalFailed] = useState(false)
   const [copyFeedback, setCopyFeedback] = useState<{ status: 'idle' | 'busy' | 'copied' | 'failed' }>({ status: 'idle' })
   const copyState = copyFeedback.status
   const mounted = useRef(true)
@@ -36,6 +41,8 @@ export function Welcome({ api }: { api: WelcomeApi }) {
     setPage(next)
   }
   function showAccount(state: WelcomeLoginView) {
+    // MoRan: 로그인 없이 시작하기가 진행 중이면 로그인 상태가 화면을 되돌리지 않는다.
+    if (localRef.current) return
     if (state.attempt === null && pageRef.current === 'entry') return
     attemptRef.current = state.attempt
     setAttempt(state.attempt)
@@ -83,6 +90,23 @@ export function Welcome({ api }: { api: WelcomeApi }) {
       if (mounted.current && revision.current === current) setStarting(false)
     }
   }
+  // MoRan: 로그인 없이 시작하기. 표시 저장이 끝나면 main이 작업 창을 띄우고 이 창을 닫는다.
+  async function startLocal() {
+    if (localRef.current) return
+    localRef.current = true
+    setLocalFailed(false)
+    setLocalStarting(true)
+    navigate('account')
+    try {
+      await api.skip()
+    } catch {
+      if (!mounted.current) return
+      localRef.current = false
+      setLocalStarting(false)
+      setLocalFailed(true)
+      navigate('entry')
+    }
+  }
   async function cancel() {
     if (cancelling || attemptRef.current === null) return
     setCancelling(true)
@@ -108,12 +132,12 @@ export function Welcome({ api }: { api: WelcomeApi }) {
     }
   }
 
-  const phase = starting ? 'initializing' : attempt?.phase ?? 'failed'
+  const phase = localStarting || starting ? 'initializing' : attempt?.phase ?? 'failed'
   const waiting = phase === 'waiting-browser'
   const denied = phase === 'failed' && attempt?.errorCode === 'role-denied'
   const failed = phase === 'expired' || phase === 'failed'
   const progress = !waiting && !failed
-  const title = waiting ? t.waitingTitle : denied ? t.deniedTitle : phase === 'expired' ? t.expiredTitle
+  const title = localStarting ? t.localOpening : waiting ? t.waitingTitle : denied ? t.deniedTitle : phase === 'expired' ? t.expiredTitle
     : phase === 'failed' ? t.failedTitle : phase === 'initializing' ? t.opening : t.completing
   const description = denied ? t.deniedBody : phase === 'expired' ? t.expiredBody : phase === 'failed' ? t.failedBody : ''
   // 거절 화면은 왼쪽 띠의 '교사 전용' 배지와 겹치므로 배지를 따로 달지 않는다.
@@ -122,6 +146,7 @@ export function Welcome({ api }: { api: WelcomeApi }) {
 
   return <>
     {expiryNotice && <Toast text={m.welcomeSessionExpired} onDone={() => { setExpiryNotice(false) }} />}
+    {localFailed && <Toast text={t.localFailed} onDone={() => { setLocalFailed(false) }} />}
     <div className="mr-welcome">
       <aside className="mr-band" aria-label={t.brand}>
         <div className="titlebar" aria-hidden="true" />
@@ -161,11 +186,13 @@ export function Welcome({ api }: { api: WelcomeApi }) {
           <div id="entry-actions" className="mr-action-stack" hidden={page !== 'entry'}>
             <button id="sign-in" className="mr-button mr-primary" type="button" onClick={() => { void start() }}>{t.signIn}</button>
             <p className="mr-help">{t.cliHelp}</p>
+            <button id="start-local" className="mr-button mr-secondary" type="button" onClick={() => { void startLocal() }}>{t.localStart}</button>
+            <p className="mr-help">{t.localHelp}</p>
           </div>
           <div id="auth-actions" className="mr-action-stack" hidden={page !== 'account'}>
             <button id="auth-retry" className="mr-button mr-primary" type="button" hidden={!failed}
               onClick={() => { void start() }}>{denied ? t.deniedAction : t.retry}</button>
-            <button id="auth-cancel" className="mr-button mr-secondary" type="button" hidden={failed}
+            <button id="auth-cancel" className="mr-button mr-secondary" type="button" hidden={failed || localStarting}
               disabled={cancelling || phase === 'committing' || phase === 'succeeded' || (phase === 'initializing' && !attempt?.id)}
               onClick={() => { void cancel() }}>{t.cancel}</button>
           </div>

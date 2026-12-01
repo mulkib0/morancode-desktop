@@ -23,6 +23,9 @@ export const MORAN_APP_ID: 'school.moran.morancode'
 /** 운영체제에 등록하는 URL 스킴. */
 export const MORAN_URL_SCHEME: 'morancode'
 
+/** 터미널 명령 관리가 설치하는 명령 이름. */
+export const MORAN_COMMAND_NAME: 'morancode'
+
 /** 발행자와 저작권 표기. */
 export const MORAN_PUBLISHER: 'MoRan'
 

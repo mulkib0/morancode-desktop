@@ -43,7 +43,7 @@ upstream 밝은 판에서 `--dsw-static-deepseek-*`·`--dsw-static-blue-*`를 �
 | `--moran-tier-1`~`4` | `#f0a01f` `#ee6a3a` `#db3a69` `#84205a` | `#ffc04a` `#ff8a5c` `#ff5f8c` `#c65aa6` | 모델 선택기 안의 단계 색(`desktop-model-picker`)만 |
 | `--moran-logo-tile` | `#f6f1f2` | `#101010` | 로고 타일(`desktop-brand`) |
 | `--moran-logo-line` | `#b7465a` | `#eb7d94` | 로고 선(`desktop-brand`) |
-| `--moran-fill` | `#ebeef2` | `#40434a` | 레일 계정 아바타·사이드바 버전·역할 배지 바탕(`desktop-shell`) |
+| `--moran-fill` | `#ebeef2` | `#40434a` | 레일 계정 아바타 바탕(`desktop-shell`) |
 | `--moran-picked-row` | `#f3f4f6` | `#40434a` | 모델 선택기 판 위 고른 줄의 바탕(`desktop-model-picker`). 어두운 화면은 판(`#33363c`)과 1.15:1 넘게 벌린다(사용자 결정 2026-12-01) |
 | `--moran-composer-mesh-blue` | `rgb(86,134,254)` | 같음 | 입력창 시안 08 파랑 번짐·보내기 단추 그라디언트(`ui-conversation` `InputBar.module.css`, 사용자 디자인 세션 확정) |
 | `--moran-composer-mesh-pink` | `#f472b6` | 같음 | 같은 자리의 분홍 |

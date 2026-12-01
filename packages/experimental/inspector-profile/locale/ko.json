@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "개발자 도구",
+    "description": "문제 해결을 위한 도구예요. 대화 로그에서 MoRanCode가 기록한 대화 내역을 확인하고, 통계 탭에서 턴별·단계별 통계를 살펴보며, Chrome DevTools로 MoRanCode 백엔드를 디버깅할 수 있어요.",
+    "detail": "docs/DETAIL.md"
+  }
+}

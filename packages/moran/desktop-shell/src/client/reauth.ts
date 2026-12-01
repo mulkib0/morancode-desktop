@@ -17,14 +17,15 @@ type SessionBinding = Parameters<Parameters<ClientContext['uiSession']['provide'
  * 열린 세션마다 새 턴 실패를 보고, 토큰 거절이면 셸의 다시 로그인 동작을 한 번 부른다.
  * @param ctx - 셸 플러그인 Context. 세션 구독은 이 fiber와 함께 풀린다.
  * @param bridge - `window.moran`.
+ * @param signedOut - 로그인 없이 연 실행이면 true. 그때는 지울 로그인이 없어 셸을 부르지 않는다.
  */
-export function watchTokenRejection(ctx: ClientContext, bridge: Pick<MoranDesktopApi, 'reauthenticate'>): void {
+export function watchTokenRejection(ctx: ClientContext, bridge: Pick<MoranDesktopApi, 'reauthenticate'>, signedOut: () => boolean): void {
   const watched = new WeakSet<SessionBinding>()
   const disposers = new Set<() => unknown>()
   let asking = false
   const ask = (): void => {
     // 셸도 대화상자를 하나만 띄우지만, 같은 실패가 여러 세션에서 와도 부르기를 한 번으로 줄인다.
-    if (asking) return
+    if (asking || signedOut()) return
     asking = true
     bridge.reauthenticate().catch((error: unknown) => {
       console.error('moran-shell: reauthenticate bridge failed', error)

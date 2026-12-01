@@ -1,6 +1,7 @@
 /**
  * `moran-model-picker` 이름공간 사전. 한국어·영어는 문구 정본(`copy.md` model-picker 절)에
- * 있으면 그대로, 없으면 Gemini Neon이 준 문구다(`work/p2-picker/copy-neon-1.md`).
+ * 있으면 그대로, 없으면 Gemini Neon이 준 문구다(`work/p2-picker/copy-neon-1.md`). 모델 제공자 추가와
+ * 검색어 지우기 세 키는 아홉 언어 모두 Neon Medium이 주었다(`work/p6-restore-picker/copy-neon-1.md`).
  */
 
 /** English baseline; every other locale mirrors its keys. */
@@ -20,6 +21,9 @@ export const en = {
   'search.placeholder': 'Search models…',
   'search.empty': 'No matching models.',
   'option.loadError': 'Couldn\'t load: {message}',
+  'provider.add': 'Add model provider',
+  'provider.hint': 'Open Settings and go to Models to add a model provider.',
+  'search.clear': 'Clear search',
 }
 
 /** Dictionary keys of the `moran-model-picker` namespace. */
@@ -42,6 +46,9 @@ export const zh: Record<ModelPickerKey, string> = {
   'search.placeholder': '搜索模型…',
   'search.empty': '没有匹配的模型。',
   'option.loadError': '加载失败：{message}',
+  'provider.add': '添加模型提供商',
+  'provider.hint': '请前往“设置”中的“模型”添加模型提供商。',
+  'search.clear': '清除搜索',
 }
 
 /** Korean. */
@@ -61,6 +68,9 @@ export const ko: Record<ModelPickerKey, string> = {
   'search.placeholder': '모델 검색…',
   'search.empty': '일치하는 모델이 없어요.',
   'option.loadError': '불러오지 못했어요: {message}',
+  'provider.add': '모델 제공자 추가',
+  'provider.hint': '설정의 모델 탭에서 모델 제공자를 추가하세요.',
+  'search.clear': '검색어 지우기',
 }
 
 /** Japanese (Gemini 4 Neon Medium, .review/orchestration/desktop-app/work/p3-integrate-2/copy-neon-1.md). */
@@ -80,6 +90,9 @@ export const ja: Record<ModelPickerKey, string> = {
   'search.placeholder': 'モデルを検索…',
   'search.empty': '一致するモデルがありません。',
   'option.loadError': '読み込めませんでした: {message}',
+  'provider.add': 'モデルプロバイダーを追加',
+  'provider.hint': '設定の「モデル」タブからモデルプロバイダーを追加してください。',
+  'search.clear': '検索をクリア',
 }
 
 /** Spanish (Gemini 4 Neon Medium, .review/orchestration/desktop-app/work/p3-integrate-2/copy-neon-1.md). */
@@ -99,6 +112,9 @@ export const es: Record<ModelPickerKey, string> = {
   'search.placeholder': 'Buscar modelos…',
   'search.empty': 'No hay modelos coincidentes.',
   'option.loadError': 'No se pudo cargar: {message}',
+  'provider.add': 'Agregar proveedor de modelo',
+  'provider.hint': 'Abre Configuración y ve a Modelos para agregar un proveedor de modelo.',
+  'search.clear': 'Borrar búsqueda',
 }
 
 /** French (Gemini 4 Neon Medium, .review/orchestration/desktop-app/work/p3-integrate-2/copy-neon-1.md). */
@@ -118,6 +134,9 @@ export const fr: Record<ModelPickerKey, string> = {
   'search.placeholder': 'Rechercher des modèles…',
   'search.empty': 'Aucun modèle correspondant.',
   'option.loadError': 'Impossible de charger : {message}',
+  'provider.add': 'Ajouter un fournisseur de modèles',
+  'provider.hint': 'Ouvrez Paramètres, puis accédez à Modèles pour ajouter un fournisseur de modèles.',
+  'search.clear': 'Effacer la recherche',
 }
 
 /** German (Gemini 4 Neon Medium, .review/orchestration/desktop-app/work/p3-integrate-2/copy-neon-1.md). */
@@ -137,6 +156,9 @@ export const de: Record<ModelPickerKey, string> = {
   'search.placeholder': 'Modelle suchen…',
   'search.empty': 'Keine passenden Modelle.',
   'option.loadError': 'Konnte nicht geladen werden: {message}',
+  'provider.add': 'Modellanbieter hinzufügen',
+  'provider.hint': 'Öffnen Sie die Einstellungen und wechseln Sie zu „Modelle“, um einen Modellanbieter hinzuzufügen.',
+  'search.clear': 'Suche leeren',
 }
 
 /** Russian (Gemini 4 Neon Medium, .review/orchestration/desktop-app/work/p3-integrate-2/copy-neon-1.md). */
@@ -156,6 +178,9 @@ export const ru: Record<ModelPickerKey, string> = {
   'search.placeholder': 'Поиск моделей…',
   'search.empty': 'Подходящих моделей не найдено.',
   'option.loadError': 'Не удалось загрузить: {message}',
+  'provider.add': 'Добавить поставщика моделей',
+  'provider.hint': 'Откройте «Настройки» и перейдите в раздел «Модели», чтобы добавить поставщика моделей.',
+  'search.clear': 'Очистить поиск',
 }
 
 /** Portuguese (Brazil) (Gemini 4 Neon Medium, .review/orchestration/desktop-app/work/p3-integrate-2/copy-neon-1.md). */
@@ -175,4 +200,7 @@ export const pt: Record<ModelPickerKey, string> = {
   'search.placeholder': 'Pesquisar modelos…',
   'search.empty': 'Nenhum modelo correspondente.',
   'option.loadError': 'Não foi possível carregar: {message}',
+  'provider.add': 'Adicionar provedor de modelo',
+  'provider.hint': 'Abra Configurações e acesse Modelos para adicionar um provedor de modelo.',
+  'search.clear': 'Limpar pesquisa',
 }

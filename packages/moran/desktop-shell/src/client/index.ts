@@ -2,8 +2,9 @@
  * MoRan sidebar shell (배치 10번). Replaces the disabled ui-sidebar row:
  * declares the `sidebar` occupant with every child seat ui-sidebar declared,
  * and the `sidebar.panel.icon` factory, so the workspace browser, settings, and brand fillers attach to this shell
- * instead. It also occupies `settings.launcher` with the rail's gear tile, and claims the `QUOTA` quota notice
- * (`shell.quota-notice`) with the budget exhausted card.
+ * instead. It also occupies `settings.launcher` with the rail's gear tile, claims the `QUOTA` quota notice
+ * (`shell.quota-notice`) with the budget exhausted card, and on Desktop registers the account settings section
+ * (`settings.section`, id `account`) in place of the disabled ui-settings-account row.
  */
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
@@ -24,12 +25,14 @@ import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 // Type-only: pulls the `shell.quota-notice` SlotMap entry.
 import type {} from '@deepseek-ai/dsh-client-ui-chat/client'
+import { AccountSection } from './AccountSection.tsx'
 import { BudgetCard } from './BudgetCard.tsx'
-import { loadAccount, type MoranAccountInfo } from './account.ts'
+import { ACCOUNT_UNKNOWN, loadAccount, type MoranAccountActions, type MoranAccountState } from './account.ts'
 import { MORAN_APP_VERSION } from './app-version.ts'
 import { watchTokenRejection } from './reauth.ts'
-import type { MoranShellInjected } from './contract.ts'
+import type { MoranAccountSectionInjected, MoranLauncherInjected, MoranShellInjected, OpenSettings } from './contract.ts'
 import { MoranSidebar } from './MoranSidebar.tsx'
+import { PanelPins } from './panel-pins.ts'
 import { PanelIcon } from './PanelIcon.tsx'
 import { SettingsLauncher } from './SettingsLauncher.tsx'
 import { de, en, es, fr, ja, ko, pt, ru, zh } from './locales.ts'
@@ -65,11 +68,18 @@ export const SIDEBAR_CHILDREN = {
  */
 const SETTINGS_LAUNCHER_PRIORITY = -10
 
+/** Settings section id of the account section; ui-settings-account used the same id for the same place. */
+const ACCOUNT_SECTION_ID = 'account'
+
+/** Navigation order of the account section: ahead of General (0), where ui-settings-account placed it. */
+const ACCOUNT_SECTION_ORDER = -10
+
 /** Required services. */
 export const inject = ['slots', 'layout', 'locale', 'shortcuts', 'uiWorkspace', 'connection', 'uiSession']
 
 /**
- * Register the sidebar occupant, its panel-icon factory, the leading seat, and the rail settings tile.
+ * Register the sidebar occupant, its panel-icon factory, the rail settings tile, the budget card, and on Desktop the
+ * account settings section.
  * @param ctx - Client root context.
  */
 export function apply(ctx: ClientContext): void {
@@ -85,26 +95,42 @@ export function apply(ctx: ClientContext): void {
   }
   ctx.effect(() => ctx.slots.subscribe('sidebar.panellist', syncPanels), 'moran-shell: panel entries')
   ctx.effect(() => ctx.locale.subscribe(syncPanels), 'moran-shell: panel labels')
+  const panelPins = new PanelPins()
+  const entryActions = {
+    getSnapshot: () => ctx.slots.entriesOfSlot('sidebar.panellist.actions').length > 0,
+    subscribe: (listener: () => void) => ctx.slots.subscribe('sidebar.panellist.actions', listener),
+  }
 
   const bridge = window.moran
-  const account = createSnapshotStore<MoranAccountInfo | null>(null)
+  const account = createSnapshotStore<MoranAccountState>(ACCOUNT_UNKNOWN)
   if (bridge !== undefined) loadAccount(bridge, (value) => { account.set(value) })
+  const accountActions: MoranAccountActions | undefined = bridge === undefined ? undefined : {
+    signIn: () => bridge.signIn(),
+    signOut: () => bridge.signOut(),
+    switchAccount: () => bridge.switchAccount(),
+  }
+  // The settings shell hands its opener only to the launcher seat; the mounted launcher lends it here.
+  let openSettings: OpenSettings | null = null
+  const bindOpenSettings: MoranLauncherInjected['bindOpenSettings'] = (open) => { openSettings = open }
   const appVersion = createSnapshotStore<string>(MORAN_APP_VERSION)
   bridge?.appVersion().then((value) => { appVersion.set(value) }, (error: unknown) => {
     // Keep the build-time copy: both come from apps/desktop/scripts/moran-app.mjs.
     console.error('moran-shell: app version bridge failed', error)
   })
-  if (bridge !== undefined) watchTokenRejection(ctx, bridge)
+  if (bridge !== undefined) watchTokenRejection(ctx, bridge, () => account.getSnapshot().kind === 'local')
 
   const injectProps = (): MoranShellInjected => ({
     startSession: () => { ctx.uiWorkspace.startSession() },
     toggleSidebar: () => { ctx.layout.toggleSidebar() },
     selectPanel: (id) => { ctx.layout.selectPanel(id) },
+    setPinned: panelPins.setPinned,
+    openAccountSettings: () => { openSettings?.(ACCOUNT_SECTION_ID) },
     reconnect: () => { connection.reconnect() },
-    accountActions: bridge === undefined
-      ? undefined
-      : { signOut: () => bridge.signOut(), switchAccount: () => bridge.switchAccount() },
-    hooks: { panels, shortcuts: ctx.shortcuts.catalog, connectionState: connection.state, account, appVersion },
+    accountActions,
+    hooks: {
+      panels, entryPins: panelPins.unpinned, entryActions, shortcuts: ctx.shortcuts.catalog, connectionState: connection.state,
+      account, appVersion,
+    },
   })
   ctx.slots.inject('sidebar', function* () {
     yield ctx.slots.registerFactory({
@@ -122,7 +148,29 @@ export function apply(ctx: ClientContext): void {
     name: 'settings.launcher',
     locale: NS,
     priority: SETTINGS_LAUNCHER_PRIORITY,
+    inject: (): MoranLauncherInjected => ({ bindOpenSettings }),
   }, SettingsLauncher))
+  if (accountActions !== undefined) {
+    const t = ctx.locale.bind(NS)
+    // The section joins the navigation once the bridge answered; a refused bridge leaves it out.
+    ctx.slots.inject('settings.section', () => {
+      let unregister: (() => void) | undefined
+      const update = (): void => {
+        if (account.getSnapshot().kind === 'unknown') return
+        unregister ??= ctx.slots.register({
+          name: 'settings.section',
+          id: ACCOUNT_SECTION_ID,
+          order: ACCOUNT_SECTION_ORDER,
+          label: () => t('account.nav'),
+          locale: NS,
+          inject: (): MoranAccountSectionInjected => ({ accountActions, hooks: { account } }),
+        }, AccountSection)
+      }
+      const unsubscribe = account.subscribe(update)
+      update()
+      return () => { unsubscribe(); unregister?.() }
+    })
+  }
   // 게이트웨이 402는 desktop-models가 `QUOTA`로 알린다. ui-chat이 새로 붙은 실패만 알림으로 내놓으므로 기록을 다시 읽어도 뜨지 않는다.
   ctx.slots.inject('shell.quota-notice', () => ctx.slots.register({
     name: 'shell.quota-notice',

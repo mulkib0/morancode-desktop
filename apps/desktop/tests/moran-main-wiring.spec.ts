@@ -23,13 +23,26 @@ describe('main.ts MoRan wiring', () => {
     expect(main).not.toMatch(/app\.whenReady\(\)\.then\(main\)/u)
   })
 
-  it('앱 메뉴: About 다음에 오픈소스 고지, 업데이트 확인은 새 버전 알림, dsh 명령 관리 항목 없음', () => {
+  it('앱 메뉴: About 다음에 오픈소스 고지, 업데이트 확인, 터미널 명령 관리', () => {
     const about = at('messages.aboutMenu')
     const notices = at('shell.aboutNotices, click: openMoranNotices')
-    const updates = at('checkUpdatesMenu, click: () => { void moranUpdateNotice.prompt() }')
+    const updates = at('click: () => { void (moranAutoUpdate ? openUpdatePrompt(true) : moranUpdateNotice.prompt()) }')
+    const command = at('messages.cliCommandMenu, click: () => { void commandManager.show() }')
     expect(about).toBeLessThan(notices)
     expect(notices).toBeLessThan(updates)
-    expect(main).not.toContain('messages.cliCommandMenu')
+    expect(updates).toBeLessThan(command)
+  })
+
+  it('업데이트: 피드가 실린 빌드만 upstream 흐름을 쓰고 그 밖에는 새 버전 알림을 쓴다', () => {
+    expect(main).toContain('const moranAutoUpdate = moranHasUpdateFeed(app.isPackaged, process.resourcesPath)')
+    expect(main).toContain('automatic: app.isPackaged && !moranAutoUpdate')
+    expect(main).toContain('await (isMandatory() || moranAutoUpdate ? openUpdatePrompt() : moranUpdateNotice.prompt())')
+    expect(main).toContain('void (moranAutoUpdate ? updateSchedule.check() : moranUpdateNotice.check())')
+  })
+
+  it('로컬 모드: 계정 동작에 모드를 넘기고 Host 환경에 MORAN_DESKTOP_LOCAL을 맞춘다', () => {
+    expect(main).toContain('localMode: moranLocalMode')
+    expect(main).toContain('{ ...moranHostEnvironment(hostEnvironment, moranLocalMode()), DSH_CLIENT_VERSION: desktopClientVersion() }')
   })
 
   it('제품 분석을 보내지 않는다', () => {

@@ -20,42 +20,45 @@ import d17 from './messageQuotes.json'
 import d18 from './open-in-app.json'
 import d19 from './permission.access.json'
 import d20 from './plan.json'
-import d21 from './question.json'
-import d22 from './reference.json'
-import d23 from './schedule.catalog.json'
-import d24 from './schedule.manager.json'
-import d25 from './secretMask.json'
-import d26 from './session-log-download.json'
-import d27 from './settings.json'
-import d28 from './settings.agentLoop.json'
-import d29 from './settings.agentPreset.json'
-import d30 from './settings.locale.json'
-import d31 from './settings.models.json'
-import d32 from './settings.permission.json'
-import d33 from './settings.pluginInventory.json'
-import d34 from './settings.sessionLog.json'
-import d35 from './settings.shell.json'
-import d36 from './settings.subagent.json'
-import d37 from './settings.theme.json'
-import d38 from './settings.webSearch.json'
-import d39 from './shortcuts.json'
-import d40 from './shortcuts.layout.json'
-import d41 from './sidebarBrowser.json'
-import d42 from './sidebarCodePreview.json'
-import d43 from './sidebarDocumentPreview.json'
-import d44 from './sidebarExcel.json'
-import d45 from './sidebarFiles.json'
-import d46 from './sidebarImage.json'
-import d47 from './sidebarOffice.json'
-import d48 from './sidebarPdf.json'
-import d49 from './sidebarRight.json'
-import d50 from './sidebarTerminal.json'
-import d51 from './skill.json'
-import d52 from './slash.menu.json'
-import d53 from './subagent.json'
-import d54 from './trajectory.json'
-import d55 from './workflowRun.json'
-import d56 from './workspace.json'
+import d21 from './pluginManager.json'
+import d22 from './pluginMarket.json'
+import d23 from './question.json'
+import d24 from './reference.json'
+import d25 from './schedule.catalog.json'
+import d26 from './schedule.manager.json'
+import d27 from './secretMask.json'
+import d28 from './session-log-download.json'
+import d29 from './settings.json'
+import d30 from './settings.agentLoop.json'
+import d31 from './settings.agentPreset.json'
+import d32 from './settings.locale.json'
+import d33 from './settings.models.json'
+import d34 from './settings.permission.json'
+import d35 from './settings.pluginInventory.json'
+import d36 from './settings.plugins.json'
+import d37 from './settings.sessionLog.json'
+import d38 from './settings.shell.json'
+import d39 from './settings.subagent.json'
+import d40 from './settings.theme.json'
+import d41 from './settings.webSearch.json'
+import d42 from './shortcuts.json'
+import d43 from './shortcuts.layout.json'
+import d44 from './sidebarBrowser.json'
+import d45 from './sidebarCodePreview.json'
+import d46 from './sidebarDocumentPreview.json'
+import d47 from './sidebarExcel.json'
+import d48 from './sidebarFiles.json'
+import d49 from './sidebarImage.json'
+import d50 from './sidebarOffice.json'
+import d51 from './sidebarPdf.json'
+import d52 from './sidebarRight.json'
+import d53 from './sidebarTerminal.json'
+import d54 from './skill.json'
+import d55 from './slash.menu.json'
+import d56 from './subagent.json'
+import d57 from './trajectory.json'
+import d58 from './workflowRun.json'
+import d59 from './workspace.json'
 
 /** 이름공간 → 한국어 사전. */
 export const koDictionaries: Readonly<Record<string, Readonly<Record<string, string>>>> = {
@@ -80,40 +83,43 @@ export const koDictionaries: Readonly<Record<string, Readonly<Record<string, str
   'open-in-app': d18,
   'permission.access': d19,
   'plan': d20,
-  'question': d21,
-  'reference': d22,
-  'schedule.catalog': d23,
-  'schedule.manager': d24,
-  'secretMask': d25,
-  'session-log-download': d26,
-  'settings': d27,
-  'settings.agentLoop': d28,
-  'settings.agentPreset': d29,
-  'settings.locale': d30,
-  'settings.models': d31,
-  'settings.permission': d32,
-  'settings.pluginInventory': d33,
-  'settings.sessionLog': d34,
-  'settings.shell': d35,
-  'settings.subagent': d36,
-  'settings.theme': d37,
-  'settings.webSearch': d38,
-  'shortcuts': d39,
-  'shortcuts.layout': d40,
-  'sidebarBrowser': d41,
-  'sidebarCodePreview': d42,
-  'sidebarDocumentPreview': d43,
-  'sidebarExcel': d44,
-  'sidebarFiles': d45,
-  'sidebarImage': d46,
-  'sidebarOffice': d47,
-  'sidebarPdf': d48,
-  'sidebarRight': d49,
-  'sidebarTerminal': d50,
-  'skill': d51,
-  'slash.menu': d52,
-  'subagent': d53,
-  'trajectory': d54,
-  'workflowRun': d55,
-  'workspace': d56,
+  'pluginManager': d21,
+  'pluginMarket': d22,
+  'question': d23,
+  'reference': d24,
+  'schedule.catalog': d25,
+  'schedule.manager': d26,
+  'secretMask': d27,
+  'session-log-download': d28,
+  'settings': d29,
+  'settings.agentLoop': d30,
+  'settings.agentPreset': d31,
+  'settings.locale': d32,
+  'settings.models': d33,
+  'settings.permission': d34,
+  'settings.pluginInventory': d35,
+  'settings.plugins': d36,
+  'settings.sessionLog': d37,
+  'settings.shell': d38,
+  'settings.subagent': d39,
+  'settings.theme': d40,
+  'settings.webSearch': d41,
+  'shortcuts': d42,
+  'shortcuts.layout': d43,
+  'sidebarBrowser': d44,
+  'sidebarCodePreview': d45,
+  'sidebarDocumentPreview': d46,
+  'sidebarExcel': d47,
+  'sidebarFiles': d48,
+  'sidebarImage': d49,
+  'sidebarOffice': d50,
+  'sidebarPdf': d51,
+  'sidebarRight': d52,
+  'sidebarTerminal': d53,
+  'skill': d54,
+  'slash.menu': d55,
+  'subagent': d56,
+  'trajectory': d57,
+  'workflowRun': d58,
+  'workspace': d59,
 }

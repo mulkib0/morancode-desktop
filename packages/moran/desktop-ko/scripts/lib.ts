@@ -32,9 +32,6 @@ export const SCAN_ROOTS = [
  * 패키지 이름으로 적는다(이름공간 이름이 패키지 이름과 다르다).
  */
 export const SKIP_PACKAGES: Record<string, string> = {
-  'ui-plugin-manager': '레이어가 끈 행(plugin-manager, ui-plugin-manager)',
-  'ui-plugin-market': '플러그인 관리자 화면 안에서만 쓰인다(레이어가 끈 행)',
-  'ui-settings-plugins': '레이어가 끈 행',
   'ui-settings-account': '레이어가 끈 행(DeepSeek 계정)',
   'ui-account-notifications': '레이어가 끈 행',
   'ui-brand-official': '레이어가 끈 행(moran-brand가 대신한다)',

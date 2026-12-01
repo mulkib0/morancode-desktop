@@ -36,6 +36,8 @@ import {
   MORAN_APP_VERSION, MORAN_ARTIFACT_PREFIX, MORAN_MICROPHONE_USAGE, MORAN_PACKAGE_NAME, MORAN_PRODUCT_NAME,
   MORAN_PUBLISHER, MORAN_URL_SCHEME,
 } from './moran-app.mjs'
+// MoRan: 자동 업데이트 피드 주소.
+import { resolveMoranUpdateFeed } from './moran-update-feed.mjs'
 
 /**
  * Create electron-builder configuration from one release environment.
@@ -102,8 +104,9 @@ export function createElectronBuilderConfig(
   if (windowsSigner !== undefined) {
     installWindowsNsisBootstrapSigner({ sign: windowsSigner })
   }
-  // MoRan: 자동 업데이트 피드(download.deepseek.com)를 어떤 빌드에도 싣지 않는다. app-update.yml 쓰기·검증도 건너뛴다.
-  const update = undefined
+  // MoRan: download.deepseek.com 피드는 싣지 않는다. 서명된 빌드에 MORAN_DESKTOP_UPDATE_FEED_URL을 주면 dl.moran.school 피드를 싣고,
+  // 값이 없거나 서명 없는 빌드면 피드 없이 빌드된다(app-update.yml 쓰기·검증도 건너뛴다). scripts/moran-update-feed.mjs
+  const update = resolveMoranUpdateFeed(env, resolvedPlatform, resolvedArch, unsigned)
   if (preparedRuntime !== undefined) buildPaths.dsh = preparedRuntime
   // electron-builder merges extraMetadata into the packaged manifest, so a build version here reaches
   // the artifact names, the update feed, and the installed app.getVersion() the updater compares against.

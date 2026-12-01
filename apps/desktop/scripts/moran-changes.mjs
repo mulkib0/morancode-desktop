@@ -61,4 +61,12 @@ export const MORAN_CHANGES = Object.freeze([
   { kind: 'fix', title: '예산 소진 카드 문구가 까닭을 하나로 단정하던 것' },
   { kind: 'feature', title: '설정·About에서 "DeepSeek Harness … 기반" 줄과 라이선스 문장을 뺌(설치 페이지에 적음)' },
   { kind: 'fix', title: '개발 실행에서 버전이 v0.2.002-rc.5로 보이던 것' },
+  { kind: 'feature', title: '플러그인 화면(설치·켜기·끄기·업데이트·제거)과 설정의 내장 플러그인 탭, 한국어' },
+  { kind: 'feature', title: '설정의 모델 탭: 다른 모델 제공자를 API 키로 추가' },
+  { kind: 'feature', title: '모델 선택기의 제공자 묶음·모델 검색·모델 제공자 추가' },
+  { kind: 'feature', title: '레일 더 보기 메뉴: 패널 고정·해제, 다른 플러그인 찾아보기, 플러그인 만들기' },
+  { kind: 'feature', title: '설정의 계정 탭(계정 전환·로그아웃)' },
+  { kind: 'feature', title: '로그인 없이 API 키로 시작' },
+  { kind: 'feature', title: '터미널 명령 관리(morancode)' },
+  { kind: 'feature', title: '업데이트 피드가 실린 서명된 빌드의 자동 업데이트' },
 ])

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** 41번 선택기 화면 동작: 알약·판, 선택, 다시 읽기, 빈 목록, 키보드, 자식 칸. */
+/** 41번 선택기 화면 동작: 알약·판, 선택, 다시 읽기, 빈 목록, 키보드, 자식 칸, 프로바이더 묶음·검색, 모델 제공자 추가. */
 import type { ReactNode } from 'react'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
@@ -48,7 +48,29 @@ class Projection implements Observable<unknown> {
   set(value: unknown): void { this.value = value; for (const l of this.listeners) l() }
 }
 
+/** 설정에 모델 탭이 있는지 알리는 값(고정). */
+function fixed(value: boolean): Observable<boolean> {
+  return { subscribe: () => () => {}, getSnapshot: () => value }
+}
+
+/** MoRan 모델 뒤에 다른 프로바이더 묶음을 붙인 카탈로그. */
+function mixedCatalog(moran: readonly string[], others: Record<string, readonly string[]>, def = moran[0] ?? ''): ModelCatalog {
+  return {
+    ...catalogOf(moran, def),
+    groups: [
+      ...catalogOf(moran, def).groups,
+      ...Object.entries(others).map(([name, models]) => ({
+        id: name.toLowerCase(), name, models: models.map(model => ({ id: model.toLowerCase(), name: model })),
+      })),
+    ],
+  }
+}
+
 interface Setup {
+  /** 설정에 모델 탭이 있는지. */
+  providerSettings?: boolean
+  /** 모델 탭 열기의 결과. */
+  opens?: boolean
   ids?: readonly string[]
   def?: string
   read?: () => Promise<CatalogReadResult>
@@ -70,6 +92,7 @@ async function setup(options: Setup = {}) {
     return outcome
   })
   const reload = vi.fn(() => { void catalog.refresh() })
+  const addProvider = vi.fn(() => options.opens ?? true)
   const slotCalls: { name: string; owner: Record<string, unknown> }[] = []
   const renderSlot = ((name: string, owner: Record<string, unknown>, opts?: { fallback?: ReactNode }): ReactNode => {
     slotCalls.push({ name, owner })
@@ -82,13 +105,15 @@ async function setup(options: Setup = {}) {
     catalog,
     selection: projection,
     reload,
+    providerSettings: fixed(options.providerSettings ?? false),
+    addProvider,
     select,
     renderSlot,
     t,
   } as never as ModelPickerProps
   const view = render(<div data-composer-card=""><ModelPicker {...props} /></div>)
   return {
-    view, catalog, projection, select, reload, read, slotCalls,
+    view, catalog, projection, select, reload, read, slotCalls, addProvider,
     pill: () => screen.getByRole('button', { name: /현재 모델|모델/ }),
     setCatalog: (nextIds: readonly string[], nextDefault: string) => { ids = nextIds; def = nextDefault },
   }
@@ -176,7 +201,8 @@ describe('ModelPicker', () => {
     const catalog = new PickerCatalog(() => new Promise((r) => { resolve = r }))
     void catalog.load()
     const props = {
-      locked: false, available: true, catalog, selection: undefined, reload: vi.fn(), select: vi.fn(), renderSlot: () => null, t,
+      locked: false, available: true, catalog, selection: undefined, reload: vi.fn(), providerSettings: fixed(true), addProvider: vi.fn(),
+      select: vi.fn(), renderSlot: () => null, t,
     }
     render(<ModelPicker {...(props as never as ModelPickerProps)} />)
     const pill = screen.getByRole('button')
@@ -303,5 +329,192 @@ describe('ModelPicker', () => {
     const row = within(group).getByRole('option')
     expect(row.getAttribute('data-tier')).toBe('none')
     expect(row.querySelector('i')).toBeNull()
+  })
+  it('MoRan 모델만 있으면 묶음 제목도 검색칸도 없다', async () => {
+    const b = await setup({ providerSettings: true })
+    fireEvent.click(b.pill())
+    expect(within(screen.getByRole('listbox')).queryByRole('group')).toBeNull()
+    expect(screen.queryByRole('combobox')).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole('listbox'))
+  })
+
+  it('다른 프로바이더가 있으면 MoRan을 앞세워 프로바이더마다 제목 달린 묶음으로 나눈다', async () => {
+    const b = await setup({ read: async () => ({ ok: true, value: mixedCatalog(['ultrafast', 'basic'], { Other: ['Xmodel'] }, 'basic') }) })
+    fireEvent.click(b.pill())
+    const groups = within(screen.getByRole('listbox')).getAllByRole('group')
+    expect(groups.map(group => group.getAttribute('aria-label'))).toEqual(['MoRan', 'Other'])
+    // 첫 제목만 위 구분선이 없다.
+    expect(groups.map(group => group.firstElementChild?.hasAttribute('data-first'))).toEqual([true, false])
+    expect(groups.map(group => group.firstElementChild?.textContent)).toEqual(['MoRan', 'Other'])
+    expect(within(groups[0]!).getAllByRole('option').map(o => o.getAttribute('data-tier'))).toEqual(['1', '4'])
+    expect(within(groups[1]!).getAllByRole('option').map(o => o.getAttribute('data-tier'))).toEqual(['none'])
+    // 줄이 넷 이하라 검색칸은 없다.
+    expect(screen.queryByRole('combobox')).toBeNull()
+  })
+
+  it('MoRan 모델이 없고 프로바이더가 하나면 제목 없이 단계 없는 줄만 놓는다', async () => {
+    const b = await setup({ read: async () => ({ ok: true, value: mixedCatalog([], { Other: ['Alpha', 'Beta'] }) }) })
+    expect(b.pill().textContent).toBe(ko['pill.fallback'])
+    expect(b.pill().getAttribute('aria-haspopup')).toBe('listbox')
+    fireEvent.click(b.pill())
+    const group = within(screen.getByRole('listbox')).getByRole('group', { name: 'Other' })
+    expect(group.querySelector('[data-first]')).toBeNull()
+    expect(group.textContent).toBe('AlphaBeta')
+    expect(options().map(o => o.getAttribute('data-tier'))).toEqual(['none', 'none'])
+  })
+
+  it('MoRan 모델 없이 프로바이더가 둘이면 첫 묶음 제목이 목록의 첫 제목이다', async () => {
+    const b = await setup({ read: async () => ({ ok: true, value: mixedCatalog([], { One: ['Alpha'], Two: ['Beta'] }) }) })
+    fireEvent.click(b.pill())
+    const groups = within(screen.getByRole('listbox')).getAllByRole('group')
+    expect(groups.map(group => group.getAttribute('aria-label'))).toEqual(['One', 'Two'])
+    expect(groups.map(group => group.firstElementChild?.hasAttribute('data-first'))).toEqual([true, false])
+  })
+
+  it('줄이 넷을 넘으면 검색칸에 포커스를 두고, 검색어로 줄을 거르고 빈 묶음을 숨긴다', async () => {
+    const value = mixedCatalog(['ultrafast', 'basic', 'deep', 'superdeep'], { Other: ['Deeper', 'Xmodel'] }, 'basic')
+    const b = await setup({ read: async () => ({ ok: true, value }) })
+    fireEvent.click(b.pill())
+    const search = screen.getByRole('combobox', { name: ko['search.placeholder'] })
+    expect(document.activeElement).toBe(search)
+    expect(search.getAttribute('aria-controls')).toBe(screen.getByRole('listbox').id)
+    const active = () => document.getElementById(search.getAttribute('aria-activedescendant')!)?.getAttribute('aria-label')
+    expect(active()).toBe('Basic')
+    expect(screen.queryByRole('button', { name: ko['search.clear'] })).toBeNull()
+
+    fireEvent.change(search, { target: { value: '  DEEP ' } })
+    // 묶음 안에서 앞에서부터 맞는 줄이 먼저다. 단계는 거르기 전 자리의 것.
+    expect(options().map(o => o.getAttribute('aria-label'))).toEqual(['Deep', 'SuperDeep', 'Deeper'])
+    expect(options().map(o => o.getAttribute('data-tier'))).toEqual(['3', '4', 'none'])
+    expect(active()).toBe('Deep')
+    // 머리는 거르기와 상관없이 지금 모델을 보인다.
+    expect(panel().querySelector('[data-led]')?.getAttribute('data-led')).toBe('Basic')
+
+    // Home·End와 글자는 검색칸의 것이라 줄을 옮기지 않는다.
+    fireEvent.keyDown(search, { key: 'End' })
+    fireEvent.keyDown(search, { key: 's' })
+    expect(active()).toBe('Deep')
+    fireEvent.keyDown(search, { key: 'ArrowUp' })
+    expect(active()).toBe('Deeper')
+    fireEvent.keyDown(search, { key: 'ArrowDown' })
+    fireEvent.keyDown(search, { key: 'ArrowDown' })
+    expect(active()).toBe('SuperDeep')
+
+    fireEvent.change(search, { target: { value: 'xm' } })
+    expect(within(screen.getByRole('listbox')).getAllByRole('group').map(group => group.getAttribute('aria-label'))).toEqual(['Other'])
+    expect(within(screen.getByRole('listbox')).getByRole('group').firstElementChild?.hasAttribute('data-first')).toBe(true)
+    await act(async () => { fireEvent.keyDown(search, { key: 'Enter' }) })
+    expect(b.select).toHaveBeenCalledWith({ provider: 'other', model: 'xmodel' })
+  })
+
+  it('검색어에 맞는 모델이 없으면 알리고, 지우기 단추가 검색어를 비워 포커스를 검색칸에 돌린다', async () => {
+    const value = mixedCatalog(['ultrafast', 'basic', 'deep', 'superdeep'], { Other: ['Xmodel'] }, 'basic')
+    const b = await setup({ read: async () => ({ ok: true, value }) })
+    fireEvent.click(b.pill())
+    const search = screen.getByRole('combobox')
+    fireEvent.change(search, { target: { value: 'zzz' } })
+    expect(screen.queryByRole('listbox')).toBeNull()
+    expect(within(panel()).getByRole('status').textContent).toBe(ko['search.empty'])
+    expect(search.getAttribute('aria-expanded')).toBe('false')
+    expect(search.hasAttribute('aria-activedescendant')).toBe(false)
+    // 줄이 없으면 ↓와 Enter는 아무것도 고르지 않는다.
+    fireEvent.keyDown(search, { key: 'ArrowDown' })
+    fireEvent.keyDown(search, { key: 'Enter' })
+    expect(b.select).not.toHaveBeenCalled()
+    const clear = screen.getByRole('button', { name: ko['search.clear'] })
+    clear.focus()
+    fireEvent.click(clear)
+    expect(options()).toHaveLength(5)
+    expect(document.activeElement).toBe(search)
+    // 다시 열면 검색어가 비어 있다.
+    fireEvent.change(search, { target: { value: 'deep' } })
+    fireEvent.keyDown(panel(), { key: 'Escape' })
+    fireEvent.click(b.pill())
+    expect(screen.getByRole<HTMLInputElement>('combobox').value).toBe('')
+  })
+
+  it('모델이 하나도 없고 설정에 모델 탭이 있으면 알약이 모델 제공자 추가가 되어 그 탭을 연다', async () => {
+    const b = await setup({ ids: [], providerSettings: true })
+    expect(b.pill().textContent).toBe(ko['provider.add'])
+    expect(b.pill().getAttribute('aria-label')).toBe(ko['provider.add'])
+    expect(b.pill().getAttribute('aria-haspopup')).toBe('dialog')
+    fireEvent.click(b.pill())
+    expect(b.addProvider).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('모델 탭을 열 곳이 없으면 판을 열어 길을 알리고, 판 안의 단추로 다시 열 수 있다', async () => {
+    const b = await setup({ ids: [], providerSettings: true, opens: false })
+    fireEvent.click(b.pill())
+    expect(screen.getByRole('alert').textContent).toBe(ko['provider.hint'])
+    const status = within(panel()).getByRole('status')
+    expect(status.textContent).toContain(ko.empty)
+    b.addProvider.mockReturnValue(true)
+    fireEvent.click(within(status).getByRole('button', { name: ko['provider.add'] }))
+    expect(b.addProvider).toHaveBeenCalledTimes(2)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('불러오지 못한 프로바이더가 있으면 알약은 모델 제공자 추가가 되지 않는다', async () => {
+    const failed: ModelCatalog = { ...catalogOf([], 'basic'), failures: [{ id: 'other', name: 'Other', message: 'offline' }] }
+    const b = await setup({ read: async () => ({ ok: true, value: failed }), providerSettings: true })
+    expect(b.pill().textContent).toBe(ko['pill.fallback'])
+    fireEvent.click(b.pill())
+    expect(b.addProvider).not.toHaveBeenCalled()
+    expect(within(within(panel()).getByRole('status')).getByRole('button', { name: ko['provider.add'] })).toBeTruthy()
+  })
+
+  it('카탈로그 읽기가 실패하면 알약은 모델 제공자 추가가 되지 않는다', async () => {
+    const b = await setup({ read: async () => ({ ok: false, error: { code: 'x', message: 'down' } }), providerSettings: true })
+    expect(b.pill().textContent).toBe(ko['pill.fallback'])
+  })
+
+  it('모델이 있을 때는 목록 아래 모델 제공자 추가 줄이 모델 탭을 열고 판을 닫는다', async () => {
+    const b = await setup({ providerSettings: true })
+    fireEvent.click(b.pill())
+    fireEvent.click(within(panel()).getByRole('button', { name: ko['provider.add'] }))
+    expect(b.addProvider).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    // 설정 창이 포커스를 가져가므로 알약으로 돌리지 않는다.
+    expect(document.activeElement).not.toBe(b.pill())
+  })
+
+  it('목록 아래 줄로도 열 곳이 없으면 판 안에 길을 알린다', async () => {
+    const b = await setup({ providerSettings: true, opens: false })
+    fireEvent.click(b.pill())
+    fireEvent.click(within(panel()).getByRole('button', { name: ko['provider.add'] }))
+    expect(screen.getByRole('alert').textContent).toBe(ko['provider.hint'])
+    expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+
+  it('설정에 모델 탭이 없으면 모델 제공자 추가를 보이지 않는다', async () => {
+    const b = await setup({ ids: [] })
+    expect(b.pill().textContent).toBe(ko['pill.fallback'])
+    fireEvent.click(b.pill())
+    expect(within(panel()).queryByRole('button', { name: ko['provider.add'] })).toBeNull()
+    expect(b.addProvider).not.toHaveBeenCalled()
+  })
+  it('다른 프로바이더의 모델을 고르면 알약과 머리는 단계 표시 없이 이름을 보인다', async () => {
+    const value: ModelCatalog = { ...mixedCatalog(['basic'], { Other: ['Xmodel'] }), default: { provider: 'other', model: 'xmodel' } }
+    const b = await setup({ read: async () => ({ ok: true, value }) })
+    expect(b.pill().getAttribute('aria-label')).toBe('현재 모델: Xmodel, 모델 선택')
+    expect(b.pill().getAttribute('data-tier')).toBe('none')
+    expect(b.pill().querySelector('i')).toBeNull()
+    fireEvent.click(b.pill())
+    expect(panel().querySelector('[data-led]')?.getAttribute('data-led')).toBe('Xmodel')
+    expect(within(within(screen.getByRole('listbox')).getByRole('group', { name: 'Other' })).getByRole('option').getAttribute('aria-selected')).toBe('true')
+  })
+
+  it('열린 알약을 다시 누르면 닫고, 목록에서 Space로도 고른다', async () => {
+    const b = await setup({ ids: ['ultrafast', 'basic', 'deep', 'superdeep'] })
+    fireEvent.click(b.pill())
+    fireEvent.click(b.pill())
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(b.pill())
+    fireEvent.click(b.pill())
+    const list = screen.getByRole('listbox')
+    fireEvent.keyDown(list, { key: 'ArrowDown' })
+    await act(async () => { fireEvent.keyDown(list, { key: ' ' }) })
+    expect(b.select).toHaveBeenCalledWith({ provider: 'moran', model: 'deep' })
   })
 })

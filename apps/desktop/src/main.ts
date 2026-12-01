@@ -73,7 +73,9 @@ import { DesktopQuitConfirmation } from './quit-confirmation.ts'
 import { DesktopTray } from './tray.ts'
 import { DesktopBackgroundNotice } from './background-notice.ts'
 // MoRan: Host 앞 MoRan 로그인, 계정 동작, 새 버전 알림, About 표기(src/moran/).
-import { ensureMoranAccount, moranAccountInfo } from './moran/startup.ts'
+import { ensureMoranAccount, moranAccountInfo, moranLocalMode } from './moran/startup.ts'
+import { moranHostEnvironment } from './moran/local-start.ts'
+import { moranHasUpdateFeed } from './moran/auto-update.ts'
 import { moranSkipAccountWatch } from './moran/host-account.ts'
 import { installMoranAccountActions } from './moran/account-actions.ts'
 import { moranMessages } from './moran/messages.ts'
@@ -499,9 +501,11 @@ async function main(): Promise<void> {
       detail: moranAboutDetail(about, moranAppVersion),
       buttons: [about.ok, about.aboutNotices], cancelId: 0, keepOpenAction: { index: 1, run: openMoranNotices } })
   }
-  // MoRan: 자동 업데이트 대신 새 버전 알림(src/moran/update-notice.ts).
+  // MoRan: 업데이트 피드가 실린 서명된 빌드만 upstream 업데이트 흐름을 쓴다(src/moran/auto-update.ts). 그 밖에는 새 버전 알림(src/moran/update-notice.ts).
+  const moranAutoUpdate = moranHasUpdateFeed(app.isPackaged, process.resourcesPath)
   const moranUpdateNotice = createMoranUpdateNotice({ currentVersion: moranAppVersion, show: ordinaryMessageBox,
-    messages: () => moranMessages(locale.id).shell, openExternal: url => shell.openExternal(url), automatic: app.isPackaged })
+    messages: () => moranMessages(locale.id).shell, openExternal: url => shell.openExternal(url),
+    automatic: app.isPackaged && !moranAutoUpdate })
   const commandManager = new DesktopCommandManager({
     resources: process.resourcesPath,
     isPackaged: app.isPackaged,
@@ -556,7 +560,9 @@ async function main(): Promise<void> {
   const backend = new DesktopBackendController((onFailure) => {
     const hostInspectPort = developmentHostInspectPort(development)
     const host = new DesktopHostProcess(resources.node, resources.dsh, activeProject,
-      hostInspectPort, { ...hostEnvironment, DSH_CLIENT_VERSION: desktopClientVersion() }, onFailure,
+      // MoRan: 로그인 없이 연 실행이면 Host에 MORAN_DESKTOP_LOCAL=1을 넘기고, 아니면 뺀다(src/moran/local-start.ts).
+      hostInspectPort, { ...moranHostEnvironment(hostEnvironment, moranLocalMode()), DSH_CLIENT_VERSION: desktopClientVersion() },
+      onFailure,
       primaryRuntime,
       resources, (next) => { platformView.setSession(next) }, (record) => {
         operationJournal ??= new OperationJournal(join(app.getPath('userData'), 'plugin-operations'), {
@@ -886,9 +892,10 @@ async function main(): Promise<void> {
     return owner
   }
   installFileActions(assertMainApplication, () => hostUrl)
-  // MoRan: 작업 창의 window.moran(계정 정보·로그아웃·계정 전환).
+  // MoRan: 작업 창의 window.moran(계정 정보·로그아웃·계정 전환, 로컬 모드의 로그인).
   installMoranAccountActions({ assertSender: assertProductSender, show: ordinaryMessageBox, messages: () => moranMessages(locale.id).shell,
-    account: moranAccountInfo, restart: () => { app.relaunch(); quitWithoutConfirmation() }, appVersion: moranAppVersion })
+    account: moranAccountInfo, localMode: moranLocalMode, restart: () => { app.relaunch(); quitWithoutConfirmation() },
+    appVersion: moranAppVersion })
   ipcMain.on(PLATFORM_IPC.bootstrap, (event) => {
     try { event.returnValue = platformView.bootstrap(event) }
     catch { event.returnValue = null }
@@ -989,8 +996,8 @@ async function main(): Promise<void> {
   })
   ipcMain.handle(DESKTOP_IPC.updatesOpen, async (event) => {
     assertProductSender(event)
-    // MoRan: 설치 대신 새 버전 알림. 강제 업데이트 정책이 있는 빌드(MoRan은 넣지 않는다)만 upstream 흐름을 쓴다.
-    await (isMandatory() ? openUpdatePrompt() : moranUpdateNotice.prompt())
+    // MoRan: 업데이트 피드가 없는 빌드는 설치 대신 새 버전 알림. 피드가 실린 빌드와 강제 업데이트 정책이 있는 빌드(MoRan은 넣지 않는다)는 upstream 흐름을 쓴다.
+    await (isMandatory() || moranAutoUpdate ? openUpdatePrompt() : moranUpdateNotice.prompt())
   })
 
   let configurationPrompt: Promise<void> | undefined
@@ -1176,8 +1183,10 @@ async function main(): Promise<void> {
 
   const automaticCheck = (): void => {
     if (!quitting) void mandatoryPolicy?.check('foreground-or-resume').catch((error: unknown) => { console.error(error) })
-    // MoRan: 시작과 창 포커스·절전 복귀 때 새 버전 알림(6시간 간격).
-    if (!quitting) void moranUpdateNotice.check().catch((error: unknown) => { console.error(error) })
+    // MoRan: 시작과 창 포커스·절전 복귀 때, 피드가 실린 빌드는 upstream 주기 확인을, 그 밖에는 새 버전 알림(6시간 간격)을 부른다.
+    if (!quitting) {
+      void (moranAutoUpdate ? updateSchedule.check() : moranUpdateNotice.check()).catch((error: unknown) => { console.error(error) })
+    }
   }
   powerMonitor.on('resume', automaticCheck)
   app.on('will-quit', () => {
@@ -1245,8 +1254,12 @@ async function main(): Promise<void> {
     // MoRan: 오픈소스 고지(LICENSE, THIRD_PARTY_NOTICES.md) 보기.
     { label: moranMessages(currentDesktopLocale().id).shell.aboutNotices, click: openMoranNotices },
     { type: 'separator' },
-    // MoRan: 업데이트 확인은 새 버전 알림으로 간다. "Manage dsh Command…" 항목은 뺐다.
-    { label: currentDesktopLocale().messages.checkUpdatesMenu, click: () => { void moranUpdateNotice.prompt() } },
+    // MoRan: 업데이트 확인은 피드가 실린 빌드만 upstream 흐름으로, 그 밖에는 새 버전 알림으로 간다.
+    { label: currentDesktopLocale().messages.checkUpdatesMenu,
+      click: () => { void (moranAutoUpdate ? openUpdatePrompt(true) : moranUpdateNotice.prompt()) } },
+    // MoRan: 터미널 명령 관리. 설치되는 명령 이름은 morancode다(src/moran/command-name.ts).
+    ...process.platform === 'darwin' || process.platform === 'win32'
+      ? [{ label: currentDesktopLocale().messages.cliCommandMenu, click: () => { void commandManager.show() } }] : [],
     { type: 'separator' },
     ...development ? [
       { label: currentDesktopLocale().messages.reloadPageMenu, role: 'reload' as const },

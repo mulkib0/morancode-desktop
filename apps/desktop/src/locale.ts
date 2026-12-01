@@ -1,4 +1,6 @@
 /** Typed shell copy for every shipped language owned by the Electron shell. */
+// MoRan: 터미널 명령 관리 문구의 명령 이름을 morancode로 바꾼다(src/moran/command-copy.ts).
+import { moranCommandCopy } from './moran/command-copy.ts'
 
 export const en = {
   cliCommandMenu: 'Manage dsh Command…',
@@ -1770,7 +1772,8 @@ function moranStartupLanguages(_languages: readonly string[]): readonly string[]
 }
 // MoRan: ko 사전 끝.
 
-const dictionaries = moranRebrand({ en, zh, ja, es, fr, de, ru, pt, ko })
+// MoRan: 명령 관리 문구(cliCommand*)의 dsh는 설치되는 명령 이름 morancode로 보인다.
+const dictionaries = moranCommandCopy(moranRebrand({ en, zh, ja, es, fr, de, ru, pt, ko }))
 
 /** Locale payload exposed to the Desktop-owned renderer. */
 export interface DesktopLocale {

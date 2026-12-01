@@ -16,11 +16,13 @@
 /** 건너뛰는 까닭. 값은 설명과 그 동작을 대신 보는 포크 테스트. */
 export const MORAN_EXCLUSION_REASONS = {
   updates: {
-    why: '업데이트 끔: electron-updater·강제 정책 대신 새 버전 알림(moranUpdateNotice), 빌드에서 업데이트 피드·정책 원점을 뺌',
-    coveredBy: ['apps/desktop/tests/moran-update-notice.spec.ts', 'apps/desktop/tests/moran-build-config.spec.ts'],
+    why: '업데이트: 피드가 실린 서명된 빌드만 electron-updater 흐름을 쓰고 그 밖에는 새 버전 알림(moranUpdateNotice). '
+      + '강제 정책과 download.deepseek.com 피드·정책 원점은 빌드에서 뺌',
+    coveredBy: ['apps/desktop/tests/moran-update-notice.spec.ts', 'apps/desktop/tests/moran-auto-update.spec.ts',
+      'apps/desktop/tests/moran-build-config.spec.ts', 'apps/desktop/tests/moran-main-wiring.spec.ts'],
   },
   menu: {
-    why: '앱 메뉴 변경: About 다음에 오픈소스 고지, "Manage dsh Command…" 뺌',
+    why: '앱 메뉴 변경: About 다음에 오픈소스 고지, 업데이트 확인은 피드가 없으면 새 버전 알림, 명령 관리 항목 이름은 morancode',
     coveredBy: ['apps/desktop/tests/moran-main-wiring.spec.ts'],
   },
   accountRpc: {
@@ -70,6 +72,10 @@ export const MORAN_EXCLUSION_REASONS = {
   userInputDesign: {
     why: '사용자 디자인 세션의 입력창 수정(입력 카드 안쪽 1px 선, 단축키 keycap 안쪽 선·아래 선): 사용자가 고른 확정 디자인이라 upstream 테두리 규칙(안쪽 선 0.5px 이하)과 다르다',
     coveredBy: [],
+  },
+  command: {
+    why: '터미널 명령 이름 morancode: 앱에 싣는 실행기가 runtime/cli/bin/morancode(.cmd)이고 dsh 실행기는 싣지 않음',
+    coveredBy: ['apps/desktop/tests/moran-command.spec.ts'],
   },
   pickerPanel: {
     why: '모델 선택기 41번 판(사용자 확정)은 불투명 바탕 판이다. 공용 MenuSurface는 반투명 재질(70% 채움 + 흐림 40px)을 강제하고 '
@@ -362,6 +368,15 @@ export const MORAN_SKIPPED_TESTS: readonly MoranSkippedTests[] = [
     names: [
       'DesktopQuitConfirmation > shows the macOS alert with the warning icon, Chinese copy, and Quit as the default right-hand button',
       'DesktopQuitConfirmation > shows the Windows task dialog with the application icon and plain buttons in English',
+    ],
+  },
+  {
+    file: 'apps/desktop/tests/runtime-preparation.spec.ts',
+    reason: 'command',
+    names: [
+      'prepares mac-arm64 with one pnpm distribution and its CLI resources',
+      'prepares mac-x64 with one pnpm distribution and its CLI resources',
+      'prepares win-x64 with one pnpm distribution and its CLI resources',
     ],
   },
   {

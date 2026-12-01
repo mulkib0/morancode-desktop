@@ -4,6 +4,8 @@ import { spawn } from 'node:child_process'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { CommandInstallationError, inspectFileCommand, installFileCommand, removeFileCommand } from './command-installation.ts'
+// MoRan: 설치하는 명령 이름은 morancode다.
+import { MORAN_COMMAND_NAME } from './moran/command-name.ts'
 
 const [operation, expected] = process.argv.slice(2)
 const fingerprint = expected ?? ''
@@ -15,7 +17,8 @@ try {
   if (!['inspect', 'install', 'remove'].includes(operation ?? '')) throw new CommandInstallationError('EINVAL', 'Invalid command-management operation.')
   if (operation !== 'inspect' && !/^[a-f0-9]{64}$/u.test(fingerprint)) throw new CommandInstallationError('EINVAL', 'Missing command confirmation.')
   if (process.platform === 'darwin') {
-    const options = { destination: '/usr/local/bin/dsh', launcher: join(resources, 'runtime', 'cli', 'bin', 'dsh'),
+    // MoRan: 링크 이름은 morancode다. 원본 dsh의 링크 자리는 건드리지 않는다.
+    const options = { destination: `/usr/local/bin/${MORAN_COMMAND_NAME}`, launcher: join(resources, 'runtime', 'cli', 'bin', MORAN_COMMAND_NAME),
       linkHelper: join(resources, 'runtime', 'cli', 'link-entry') }
     const state = operation === 'inspect' ? await inspectFileCommand(options)
       : operation === 'install' ? await installFileCommand(options, fingerprint) : await removeFileCommand(options, fingerprint)

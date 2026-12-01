@@ -1,12 +1,18 @@
-/** 작업 창의 계정 동작: 다시 로그인(모델 호출 401 뒤)과 로그아웃의 자격 증명 처리. 파일은 임시 폴더에만 쓴다. */
+/** 작업 창의 계정 동작: 다시 로그인(모델 호출 401 뒤)과 로그아웃의 자격 증명 처리, 로컬 모드의 로그인. 파일은 임시 폴더에만 쓴다. */
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('electron', () => ({ ipcMain: { handle: vi.fn(), removeHandler: vi.fn() } }))
+const ipc = vi.hoisted(() => ({
+  handle: vi.fn<(channel: string, listener: unknown) => void>(),
+  removeHandler: vi.fn<(channel: string) => void>(),
+}))
+vi.mock('electron', () => ({ ipcMain: ipc }))
 
-const { runMoranSignOut } = await import('../src/moran/account-actions.ts')
+const { installMoranAccountActions, runMoranSignIn, runMoranSignOut } = await import('../src/moran/account-actions.ts')
+const { MORAN_IPC } = await import('../src/moran/ipc.ts')
+const { moranLocalStartPath, readMoranLocalStart, writeMoranLocalStart } = await import('../src/moran/local-start.ts')
 const { moranMessages } = await import('../src/moran/messages.ts')
 const { moranCredentialsPath, writeMoranCredentials } = await import('../src/moran/credentials.ts')
 
@@ -16,10 +22,12 @@ afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
 })
 
-function setup(stored: string | undefined, response = 0) {
+function setup(stored: string | undefined, response = 0, local: { mode?: boolean; marker?: boolean } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'moran-account-actions-'))
   roots.push(root)
   const path = moranCredentialsPath(join(root, 'moran-home'))
+  const localPath = moranLocalStartPath(join(root, 'moran-home'))
+  if (local.marker === true) writeMoranLocalStart(localPath)
   if (stored !== undefined) {
     writeMoranCredentials({ token: 'mrn_fixture', publicUrl: 'http://127.0.0.1:9', username: stored, role: 'teacher' }, path)
   }
@@ -31,13 +39,81 @@ function setup(stored: string | undefined, response = 0) {
     assertSender: () => undefined,
     show,
     messages: () => moranMessages('ko').shell,
-    account: () => ({ name: null, role: 'teacher' as const, username: 'teacher1', organization: null }),
+    account: () => local.mode === true ? null : { name: null, role: 'teacher' as const, username: 'teacher1', organization: null },
+    localMode: () => local.mode === true,
     restart,
     appVersion: '1.0.51',
     credentialsPath: () => path,
+    localStartPath: () => localPath,
   }
-  return { path, fetchMock, show, restart, options }
+  return { path, localPath, fetchMock, show, restart, options }
 }
+
+describe('로컬 모드(로그인 없이 연 실행)', () => {
+  it.each(['sign-out', 'switch', 'reauthenticate'] as const)('%s는 대화상자 없이 아무것도 지우지 않는다', async (kind) => {
+    // CLI가 그 사이 로그인해 credentials.json이 생겼더라도 이 실행의 계정이 아니다.
+    const { path, localPath, fetchMock, show, restart, options } = setup('teacher1', 0, { mode: true, marker: true })
+    await expect(runMoranSignOut(options, kind)).resolves.toBe('cancelled')
+    expect(show).not.toHaveBeenCalled()
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(existsSync(path)).toBe(true)
+    expect(readMoranLocalStart(localPath)).toBe(true)
+    expect(restart).not.toHaveBeenCalled()
+  })
+
+  it('로그인을 확인하면 표시만 지우고 재시작한다', async () => {
+    const { path, localPath, fetchMock, show, restart, options } = setup(undefined, 0, { mode: true, marker: true })
+    await expect(runMoranSignIn(options)).resolves.toBe('restarting')
+    expect(show).toHaveBeenCalledWith(expect.objectContaining({ type: 'question', message: 'MoRan 계정으로 로그인할까요?', buttons: ['다시 시작하고 로그인', '취소'] }))
+    expect(readMoranLocalStart(localPath)).toBe(false)
+    expect(existsSync(path)).toBe(false)
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(restart).toHaveBeenCalledOnce()
+  })
+
+  it('로그인을 취소하면 표시가 남는다', async () => {
+    const { localPath, restart, options } = setup(undefined, 1, { mode: true, marker: true })
+    await expect(runMoranSignIn(options)).resolves.toBe('cancelled')
+    expect(readMoranLocalStart(localPath)).toBe(true)
+    expect(restart).not.toHaveBeenCalled()
+  })
+
+  it('계정 모드에서 로그인은 대화상자 없이 끝난다', async () => {
+    const { show, restart, options } = setup('teacher1')
+    await expect(runMoranSignIn(options)).resolves.toBe('cancelled')
+    expect(show).not.toHaveBeenCalled()
+    expect(restart).not.toHaveBeenCalled()
+  })
+
+  it('작업 창 처리기에 로그인 채널이 있고 다섯 채널을 함께 뗀다', () => {
+    const { options } = setup(undefined, 0, { mode: true })
+    const { handle, removeHandler: remove } = ipc
+    handle.mockClear()
+    remove.mockClear()
+    const dispose = installMoranAccountActions(options)
+    expect(handle.mock.calls.map(([channel]) => channel).sort()).toEqual(Object.values(MORAN_IPC).sort())
+    expect(Object.values(MORAN_IPC)).toContain('moran-desktop:sign-in')
+    dispose()
+    expect(remove.mock.calls.map(([channel]) => channel).sort()).toEqual(Object.values(MORAN_IPC).sort())
+  })
+})
+
+describe('계정이 사라지는 동작은 로그인 없이 시작하기 표시도 지운다', () => {
+  it('로그아웃 뒤 다음 실행이 환영 창으로 가도록 표시를 지운다', async () => {
+    const { path, localPath, restart, options } = setup('teacher1', 0, { marker: true })
+    await expect(runMoranSignOut(options, 'sign-out')).resolves.toBe('restarting')
+    expect(existsSync(path)).toBe(false)
+    expect(readMoranLocalStart(localPath)).toBe(false)
+    expect(restart).toHaveBeenCalledOnce()
+  })
+
+  it('다시 로그인에서 로그인 정보가 이미 없어도 표시를 지우고 재시작한다', async () => {
+    const { localPath, restart, options } = setup(undefined, 0, { marker: true })
+    await expect(runMoranSignOut(options, 'reauthenticate')).resolves.toBe('restarting')
+    expect(readMoranLocalStart(localPath)).toBe(false)
+    expect(restart).toHaveBeenCalledOnce()
+  })
+})
 
 describe('다시 로그인', () => {
   it('확인하면 서버 토큰을 끊지 않고 로그인 정보를 지운 뒤 재시작한다', async () => {

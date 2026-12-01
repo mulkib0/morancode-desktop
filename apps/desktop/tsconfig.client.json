@@ -9,7 +9,10 @@
     "src/welcome-api.ts",
     "src/locale.ts",
     // MoRan: 환영 창 렌더러가 MoRan 문구를 고른다.
-    "src/moran/messages.ts"
+    "src/moran/messages.ts",
+    // MoRan: 셸 사전(locale.ts)이 명령 관리 문구의 명령 이름을 바꿀 때 쓴다.
+    "src/moran/command-copy.ts",
+    "src/moran/command-name.ts"
   ],
   "references": [
     {

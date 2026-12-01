@@ -6,6 +6,11 @@
  * `llm/models-updated` and related Host signal), and submits `session/selectModel`.
  * The current model comes from each Session's `modelSelection` projection and
  * falls back to the catalog default until the Session records one.
+ *
+ * Providers added in Settings → Models (llm-pi-ai) arrive in the same catalog and
+ * show as provider groups. The picker opens that section through
+ * `provider-settings.ts`: on demand from its add-provider controls, and once per
+ * page when the Desktop run started without a MoRan sign-in and has no model.
  */
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import type { ModelSelection } from '@deepseek-ai/dsh-api-session-controller/types'
@@ -22,16 +27,29 @@ import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type { SessionId } from '@deepseek-ai/dsh-api-remotes/client'
-import { PickerCatalog } from './catalog.ts'
+import { PickerCatalog, type Observable } from './catalog.ts'
 import type { ModelPickerInjected, SelectOutcome } from './contract.ts'
 import { ModelCommandIcon } from './Glyphs.tsx'
 import { ModelPicker } from './ModelPicker.tsx'
+import {
+  guideFirstRun, MODELS_SECTION, OPEN_SETTINGS_EVENT, PROVIDER_STEP_ID, ProviderSettingsDoor, ProviderSettingsStep, readLocalMode,
+  type ProviderSettingsStepInjected,
+} from './provider-settings.ts'
 import { buildView, projectedSelection } from './rows.ts'
 import { CATALOG_SIGNALS, MODEL_SEAT_CHILDREN } from './seat.ts'
 import { de, en, es, fr, ja, ko, pt, ru, zh } from './locales.ts'
 
 /** Dictionary namespace owned by this plugin. */
 const NS = 'moran-model-picker'
+
+/** `/model` option id of the add-provider row shown while the catalog has no model. */
+const ADD_PROVIDER_OPTION = 'provider/add'
+
+/**
+ * Order of the picker's `settings.onboarding` step: after every upstream step,
+ * so a step that never completes cannot hold one back.
+ */
+const PROVIDER_STEP_ORDER = 100
 
 /** Required services. */
 export const inject = ['slots', 'locale', 'remote', 'remote.session', 'sessions']
@@ -52,6 +70,28 @@ export function apply(ctx: ClientContext): void {
   void catalog.load()
   ctx.on('connection/reset', () => { void catalog.reset() })
   for (const signal of CATALOG_SIGNALS) ctx.remote.$on(signal, () => { void catalog.refresh() })
+
+  const door = new ProviderSettingsDoor(() => ctx.bail(OPEN_SETTINGS_EVENT, MODELS_SECTION) === true)
+  const providerSettings: Observable<boolean> = {
+    subscribe: listener => ctx.slots.subscribe('settings.section', listener),
+    getSnapshot: () => ctx.slots.entries('settings.section').some(entry => entry.options.id === MODELS_SECTION),
+  }
+  ctx.slots.inject('settings.onboarding', () => ctx.slots.register({
+    name: 'settings.onboarding',
+    id: PROVIDER_STEP_ID,
+    order: PROVIDER_STEP_ORDER,
+    inject: (): ProviderSettingsStepInjected => ({ door }),
+  }, ProviderSettingsStep))
+  // A Desktop run opened without a MoRan sign-in starts with no model: lead once to Settings → Models.
+  let stopGuide: (() => void) | undefined
+  let disposed = false
+  ctx.effect(() => () => {
+    disposed = true
+    stopGuide?.()
+  }, 'moran-model-picker: first-run guide')
+  void readLocalMode(window).then((local) => {
+    if (local && !disposed) stopGuide = guideFirstRun({ catalog, providerSettings, door })
+  })
 
   const available = (sessionId: SessionId): boolean => sessions.subagentAddress(sessionId) === undefined
   const select = async (sessionId: SessionId, selection: ModelSelection): Promise<SelectOutcome> => {
@@ -74,6 +114,8 @@ export function apply(ctx: ClientContext): void {
       catalog,
       selection: sessions.binding(sessionId)?.session.projections.faceOf('modelSelection'),
       reload: () => { void catalog.refresh() },
+      providerSettings,
+      addProvider: () => door.open(),
       select: selection => select(sessionId, selection),
     }),
   }, ModelPicker))
@@ -112,9 +154,14 @@ export function apply(ctx: ClientContext): void {
           if (state.status === 'error' && state.error !== null && view.rows.length === 0) {
             throw new Error(t('error.load'))
           }
+          if (rows.length === 0 && providerSettings.getSnapshot()) rows.push({ id: ADD_PROVIDER_OPTION, label: t('provider.add') })
           return rows
         },
         onSelect: async (option, session) => {
+          if (option.id === ADD_PROVIDER_OPTION) {
+            if (!door.open()) throw new Error(t('provider.hint'))
+            return
+          }
           const view = buildView(catalog.getSnapshot().value, null)
           const row = view.rows.find(candidate => candidate.key === option.id)
           if (row === undefined) throw new Error(t('error.load'))

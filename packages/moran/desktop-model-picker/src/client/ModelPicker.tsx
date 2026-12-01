@@ -6,9 +6,16 @@
  * `default`를 따른다. 그래서 Host가 기본 모델을 저장하고 `llm/models-updated`를 보내면
  * 사용자가 고르기 전의 대화는 새 기본값으로 바뀐다.
  *
+ * 다른 프로바이더(설정의 모델 탭에서 더한 것)의 모델이 있으면 줄을 프로바이더 묶음으로 나누고
+ * 묶음마다 제목을 단다. 프로바이더가 하나뿐이면 제목이 없다. 다른 프로바이더의 모델이 있고 줄이 넷을
+ * 넘으면 목록 위에 검색칸이 생긴다.
+ * 모델이 하나도 없고 설정에 모델 탭이 있으면 알약이 '모델 제공자 추가'가 되어 모델 탭을 열고,
+ * 모델이 있을 때는 목록 아래 같은 이름의 줄이 그 탭을 연다.
+ *
  * 키보드: 알약에서 ↓·↑·Enter·Space로 연다. 판 안에서 ↑·↓·Home·End로 옮기고
- * Enter·Space로 고르며, 글자를 치면 그 글자로 시작하는 줄로 간다. Tab은 판 안에서만 돈다.
- * Esc와 고르기는 판을 닫고 포커스를 알약으로 돌린다.
+ * Enter·Space로 고르며, 글자를 치면 그 글자로 시작하는 줄로 간다. 검색칸이 있으면 포커스는
+ * 검색칸에 있고 ↑·↓로 줄을 옮겨 Enter로 고른다(글자와 Home·End·Space는 검색칸의 것이다).
+ * Tab은 판 안에서만 돈다. Esc와 고르기는 판을 닫고 포커스를 알약으로 돌린다.
  */
 import {
   useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore,
@@ -18,9 +25,9 @@ import { createPortal } from 'react-dom'
 import type { ModelSelection } from '@deepseek-ai/dsh-api-session-controller/types'
 import type { CatalogState, Observable } from './catalog.ts'
 import type { ModelPickerProps, SelectOutcome } from './contract.ts'
-import { Ball } from './Glyphs.tsx'
+import { Ball, ClearGlyph, PlusGlyph } from './Glyphs.tsx'
 import { PickerHeader } from './PickerHeader.tsx'
-import { buildView, projectedSelection, type PickerRow } from './rows.ts'
+import { buildView, filterView, projectedSelection, type PickerRow } from './rows.ts'
 import { canLed } from './dots.ts'
 import css from './ModelPicker.module.css'
 
@@ -32,6 +39,11 @@ const VIEWPORT_MARGIN = 8
 const PANEL_WIDTH = 304
 /** 고른 뒤 켜지는 움직임을 보여 주고 닫기까지(ms). 움직임 줄이기면 곧바로 닫는다. */
 const CLOSE_AFTER_PICK_MS = 420
+/**
+ * 다른 프로바이더의 모델이 섞여 있고 줄이 이 수를 넘으면 검색칸을 보인다(수는 upstream `ui-model-selection`과 같다).
+ * MoRan 모델만 있는 판은 41번 시안대로 검색칸 없이 둔다.
+ */
+const SEARCH_THRESHOLD = 4
 
 /** 판의 자리(`position: fixed`). */
 interface PanelPlacement {
@@ -107,20 +119,25 @@ function TierDot({ size }: { size: number }) {
  * @param props - 소유자 몫(locked), 주입된 카탈로그·선택, 자식 칸, 사전.
  * @returns 알약과 열렸을 때의 판. 이 대화에서 모델을 고를 수 없으면 null.
  */
-export function ModelPicker({ locked, available, catalog, selection, reload, select, renderSlot, t }: ModelPickerProps) {
+export function ModelPicker({
+  locked, available, catalog, selection, reload, providerSettings, addProvider, select, renderSlot, t,
+}: ModelPickerProps) {
   const catalogState: CatalogState = useSyncExternalStore(catalog.subscribe, catalog.getSnapshot)
+  const canAddProvider = useSyncExternalStore(providerSettings.subscribe, providerSettings.getSnapshot)
   const selectionFace = selection ?? NO_SELECTION
   const projected = projectedSelection(useSyncExternalStore(selectionFace.subscribe, selectionFace.getSnapshot))
   const [pending, setPending] = useState<ModelSelection | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(0)
+  const [query, setQuery] = useState('')
   const [flash, setFlash] = useState<{ count: number; key: string } | null>(null)
   const [placement, setPlacement] = useState<PanelPlacement | null>(null)
   const reducedMotion = usePrefersReducedMotion()
   const pillRef = useRef<HTMLButtonElement | null>(null)
   const panelRef = useRef<HTMLDivElement | null>(null)
   const listRef = useRef<HTMLDivElement | null>(null)
+  const searchRef = useRef<HTMLInputElement | null>(null)
   const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const id = useId().replaceAll(':', '')
 
@@ -132,6 +149,11 @@ export function ModelPicker({ locked, available, catalog, selection, reload, sel
     ? catalogState.status !== 'error'
     : recorded === undefined
   const shown = view.selected
+  const searchable = view.others.length > 0 && view.rows.length > SEARCH_THRESHOLD
+  const listed = useMemo(() => searchable ? filterView(view, query) : view, [view, query, searchable])
+  // 불러오기가 끝났는데 모델도, 불러오지 못한 프로바이더도 없다: 모델 제공자를 더해야 하는 상태.
+  const addFromPill = canAddProvider && !loading && view.rows.length === 0 && view.failures.length === 0
+    && catalogState.status !== 'error'
 
   // The projection catching up with the submitted selection settles it.
   useEffect(() => {
@@ -154,6 +176,7 @@ export function ModelPicker({ locked, available, catalog, selection, reload, sel
     if (locked) return
     clearTimeout(closeTimer.current)
     setFailure(null)
+    setQuery('')
     const selectedIndex = shown === undefined ? 0 : view.rows.indexOf(shown)
     setActiveIndex(Math.max(0, selectedIndex))
     setOpen(true)
@@ -163,12 +186,12 @@ export function ModelPicker({ locked, available, catalog, selection, reload, sel
   // Locking the composer closes the panel.
   useEffect(() => { if (locked && open) close(false) }, [locked, open, close])
 
-  // Focus moves into the listbox (or the first control) once the panel exists.
+  // Focus moves into the search field, else the listbox, else the first control, once the panel exists.
   useLayoutEffect(() => {
     if (!open) return
-    const target = listRef.current ?? panelRef.current?.querySelector<HTMLElement>('button')
+    const target = searchRef.current ?? listRef.current ?? panelRef.current?.querySelector<HTMLElement>('button')
     target?.focus({ preventScroll: true })
-  }, [open, view.rows.length > 0])
+  }, [open, view.rows.length > 0, searchable])
 
   // Placement follows the pill through resizes and scrolls.
   useLayoutEffect(() => {
@@ -189,7 +212,7 @@ export function ModelPicker({ locked, available, catalog, selection, reload, sel
       window.removeEventListener('resize', update)
       window.removeEventListener('scroll', update, true)
     }
-  }, [open, view.rows.length, view.failures.length, catalogState.status, failure])
+  }, [open, listed.rows.length, view.failures.length, catalogState.status, failure, searchable, canAddProvider])
 
   // A press outside the pill and the panel closes without moving focus.
   useEffect(() => {
@@ -264,6 +287,22 @@ export function ModelPicker({ locked, available, catalog, selection, reload, sel
     submit(next, shown.key)
   }
 
+  // 모델 탭을 열었으면 판을 닫고(포커스는 설정 창이 가져간다), 열 곳이 없으면 판 안에 길을 알린다.
+  const openProviderSettings = (): void => {
+    if (addProvider()) close(false)
+    else setFailure(t('provider.hint'))
+  }
+
+  const onPillClick = (): void => {
+    if (open) {
+      close(true)
+      return
+    }
+    if (addFromPill && addProvider()) return
+    show()
+    if (addFromPill) setFailure(t('provider.hint'))
+  }
+
   const onPillKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>): void => {
     if (!open && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
       event.preventDefault()
@@ -271,22 +310,41 @@ export function ModelPicker({ locked, available, catalog, selection, reload, sel
     }
   }
 
+  /**
+   * 목록과 검색칸이 같이 쓰는 줄 옮기기·고르기.
+   * @param event - 키 입력.
+   * @returns 이 키를 처리했으면 true.
+   */
+  const onMoveKey = (event: ReactKeyboardEvent<HTMLElement>): boolean => {
+    const count = listed.rows.length
+    if (count === 0) return true
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      setActiveIndex((activeIndex + (event.key === 'ArrowDown' ? 1 : -1) + count) % count)
+      return true
+    }
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      const row = listed.rows[activeIndex]
+      if (row !== undefined) choose(row)
+      return true
+    }
+    return false
+  }
+
   const onListKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
-    const count = view.rows.length
-    if (count === 0) return
+    if (onMoveKey(event)) return
+    const count = listed.rows.length
     const move = (index: number): void => {
       event.preventDefault()
-      setActiveIndex((index + count) % count)
+      setActiveIndex(index)
     }
     switch (event.key) {
-      case 'ArrowDown': move(activeIndex + 1); return
-      case 'ArrowUp': move(activeIndex - 1); return
       case 'Home': move(0); return
       case 'End': move(count - 1); return
-      case 'Enter':
       case ' ': {
         event.preventDefault()
-        const row = view.rows[activeIndex]
+        const row = listed.rows[activeIndex]
         if (row !== undefined) choose(row)
         return
       }
@@ -295,13 +353,18 @@ export function ModelPicker({ locked, available, catalog, selection, reload, sel
         const letter = event.key.toLowerCase()
         for (let step = 1; step <= count; step++) {
           const index = (activeIndex + step) % count
-          if (view.rows[index]?.model.name.toLowerCase().startsWith(letter) === true) {
+          if (listed.rows[index]?.model.name.toLowerCase().startsWith(letter) === true) {
             move(index)
             return
           }
         }
       }
     }
+  }
+
+  const onQueryChange = (next: string): void => {
+    setQuery(next)
+    setActiveIndex(0)
   }
 
   const onPanelKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
@@ -337,10 +400,11 @@ export function ModelPicker({ locked, available, catalog, selection, reload, sel
   }, { fallback: placement === 'trigger' || row.mark === undefined ? row.model.name : compoundName(row) })
 
   const pillTier = shown?.mark?.tier ?? 'none'
+  const idleName = addFromPill ? t('provider.add') : t('pill.fallback')
   const pillLabel = loading
     ? t('loading')
     : shown === undefined
-      ? t('pill.fallback')
+      ? idleName
       : t('pill.aria', { model: shown.model.name })
 
   if (!available) return null
@@ -387,6 +451,9 @@ export function ModelPicker({ locked, available, catalog, selection, reload, sel
       <div className={css.status} role="status">
         <span>{messages.length > 0 ? t('error.load') : t('empty')}</span>
         {messages.map(message => <span key={message} className={css.statusDetail}>{message}</span>)}
+        {canAddProvider
+          ? <button type="button" className={css.retry} onClick={openProviderSettings}>{t('provider.add')}</button>
+          : null}
         <button type="button" className={css.retry} onClick={() => { reload() }}>{t('retry')}</button>
       </div>
     )
@@ -397,6 +464,11 @@ export function ModelPicker({ locked, available, catalog, selection, reload, sel
     ? { visibility: 'hidden', left: 0, top: 0 }
     : { left: placement.left, top: placement.top, width: placement.width, maxHeight: placement.maxHeight }
   const headText = shown === undefined ? '' : canLed(shown.model.name) ? shown.model.name : shown.model.id
+  // 묶음 제목은 모델이 있는 프로바이더가 둘 이상일 때만 단다. 목록의 첫 제목에는 위 구분선이 없다.
+  const leadCaption = view.captioned ? view.lead?.name : undefined
+  const caption = (name: string, first: boolean): ReactNode => (
+    <div className={css.groupCaption} data-first={first ? '' : undefined} aria-hidden="true">{name}</div>
+  )
 
   return (
     <div className={css.root}>
@@ -407,7 +479,7 @@ export function ModelPicker({ locked, available, catalog, selection, reload, sel
         data-tier={pillTier}
         data-muted={shown === undefined ? '' : undefined}
         data-model-id={shown?.model.id}
-        aria-haspopup="listbox"
+        aria-haspopup={addFromPill ? 'dialog' : 'listbox'}
         aria-expanded={open}
         aria-controls={open ? `${id}-panel` : undefined}
         aria-label={pillLabel}
@@ -415,11 +487,11 @@ export function ModelPicker({ locked, available, catalog, selection, reload, sel
         title={shown?.model.description ?? shown?.model.name}
         disabled={locked}
         onKeyDown={onPillKeyDown}
-        onClick={() => { if (open) close(true); else show() }}
+        onClick={onPillClick}
       >
         <Ball />
         <span className={css.pillName}>
-          {shown === undefined ? (loading ? t('label') : t('pill.fallback')) : renderName(shown, 'trigger')}
+          {shown === undefined ? (loading ? t('label') : idleName) : renderName(shown, 'trigger')}
         </span>
         {shown?.mark === undefined ? null : <TierDot size={shown.mark.pillDot} />}
       </button>
@@ -461,10 +533,48 @@ export function ModelPicker({ locked, available, catalog, selection, reload, sel
             </div>
           )}
           {failure === null ? null : <div className={css.alert} role="alert">{failure}</div>}
+          {!searchable ? null : (
+            <div className={css.search}>
+              <input
+                ref={searchRef}
+                type="text"
+                role="combobox"
+                className={css.searchInput}
+                value={query}
+                placeholder={t('search.placeholder')}
+                aria-label={t('search.placeholder')}
+                aria-autocomplete="list"
+                aria-expanded={listed.rows.length > 0}
+                aria-controls={`${id}-list`}
+                aria-activedescendant={listed.rows.length > 0 ? `${id}-opt-${activeIndex}` : undefined}
+                autoComplete="off"
+                spellCheck={false}
+                onChange={(event) => { onQueryChange(event.target.value) }}
+                onKeyDown={(event) => { onMoveKey(event) }}
+              />
+              {query === '' ? null : (
+                <button
+                  type="button"
+                  className={css.searchClear}
+                  aria-label={t('search.clear')}
+                  onClick={() => {
+                    onQueryChange('')
+                    searchRef.current?.focus()
+                  }}
+                >
+                  <ClearGlyph />
+                </button>
+              )}
+            </div>
+          )}
           {statusBlock()}
-          {view.rows.length === 0 ? null : (
+          {view.rows.length > 0 && listed.rows.length === 0
+            ? <div className={css.status} role="status">{t('search.empty')}</div>
+            : null}
+          {listed.rows.length === 0 ? null : (
             <div
               ref={listRef}
+              id={`${id}-list`}
               className={css.list}
               role="listbox"
               tabIndex={0}
@@ -473,10 +583,17 @@ export function ModelPicker({ locked, available, catalog, selection, reload, sel
               aria-busy={pending !== null}
               onKeyDown={onListKeyDown}
             >
-              {view.tiered.map(row => renderRow(row, rowIndex++))}
-              {view.others.map(group => (
+              {leadCaption === undefined
+                ? listed.tiered.map(row => renderRow(row, rowIndex++))
+                : listed.tiered.length === 0 ? null : (
+                  <div role="group" aria-label={leadCaption}>
+                    {caption(leadCaption, true)}
+                    {listed.tiered.map(row => renderRow(row, rowIndex++))}
+                  </div>
+                )}
+              {listed.others.map((group, at) => (
                 <div key={group.provider.id} role="group" aria-label={group.provider.name}>
-                  <div className={css.groupCaption} aria-hidden="true">{group.provider.name}</div>
+                  {view.captioned ? caption(group.provider.name, at === 0 && listed.tiered.length === 0) : null}
                   {group.rows.map(row => renderRow(row, rowIndex++))}
                 </div>
               ))}
@@ -485,6 +602,14 @@ export function ModelPicker({ locked, available, catalog, selection, reload, sel
               ))}
             </div>
           )}
+          {canAddProvider && view.rows.length > 0 ? (
+            <div className={css.footer}>
+              <button type="button" className={css.addProvider} onClick={openProviderSettings}>
+                <PlusGlyph />
+                {t('provider.add')}
+              </button>
+            </div>
+          ) : null}
           <div className={css.options}>
             {renderSlot('conversation.input.model.options', {
               locked: locked || pending !== null,

@@ -1,4 +1,4 @@
-/** Props composition of the MoRan sidebar shell, its window-chrome seat, and its settings launcher. */
+/** Props composition of the MoRan sidebar shell, its settings launcher, its account settings section, and its budget card. */
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 import type {
   InjectFace, PropsLocale, PropsRenderFactories, PropsRenderSlots, PropsRuntime,
@@ -8,7 +8,8 @@ import type { SidebarPanelMetadata } from '@deepseek-ai/dsh-client-ui-sidebar/cl
 import type { ShortcutCatalogEntry } from '@deepseek-ai/dsh-client-shortcuts/client'
 import type { ConnectionState } from '@deepseek-ai/dsh-client-connection/client'
 import type { QuotaNoticeOwnerProps } from '@deepseek-ai/dsh-client-ui-chat/client'
-import type { MoranAccountInfo, MoranDesktopApi } from './account.ts'
+import type { SettingsLauncherOwnerProps } from '@deepseek-ai/dsh-client-ui-settings/client'
+import type { MoranAccountActions, MoranAccountState } from './account.ts'
 import type { MoranShellKey } from './locales.ts'
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
@@ -18,7 +19,10 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
   }
 }
 
-/** Registrant-private callbacks and sources shared by the sidebar, its leading seat, and the rail settings launcher. */
+/** Opens the settings dialog on one section; the rail settings launcher receives it from the settings shell. */
+export type OpenSettings = SettingsLauncherOwnerProps['openSettings']
+
+/** Registrant-private callbacks and sources of the sidebar. */
 export type MoranShellInjected = {
   /** Start a New Session through the Workspace UI's shared action (current Session Workspace, then recent Workspace). */
   startSession: () => void
@@ -28,15 +32,27 @@ export type MoranShellInjected = {
   selectPanel: (id: MainPanelId | null) => void
   /** Ask the Connection loop to reconnect now. */
   reconnect: () => void
-  /** Sign-out and switch-account actions of the Desktop shell; undefined in browsers. */
-  accountActions: Pick<MoranDesktopApi, 'signOut' | 'switchAccount'> | undefined
+  /**
+   * Pin or unpin one panel tile; the Plugins panel is ignored.
+   * @param id - panel id.
+   * @param pinned - whether the tile shows on the rail.
+   */
+  setPinned: (id: string, pinned: boolean) => void
+  /** Open the settings dialog on the account section; does nothing while the settings launcher is not mounted. */
+  openAccountSettings: () => void
+  /** Sign-in, sign-out, and switch-account actions of the Desktop shell; undefined in browsers. */
+  accountActions: MoranAccountActions | undefined
   /** Reactive sources bound to selector hooks. */
   hooks: {
     panels: ObservableSnapshot<readonly SidebarPanelMetadata[]>
+    /** Unpinned panel ids; the list lasts until the page reloads. */
+    entryPins: ObservableSnapshot<readonly string[]>
+    /** Whether any plugin registered More menu rows; without them the rail draws no More tile and every panel stays pinned. */
+    entryActions: ObservableSnapshot<boolean>
     shortcuts: ObservableSnapshot<readonly ShortcutCatalogEntry[]>
     connectionState: ObservableSnapshot<ConnectionState | undefined>
-    /** The run's account; null in browsers and until the Desktop bridge answers. */
-    account: ObservableSnapshot<MoranAccountInfo | null>
+    /** The run's sign-in state; `unknown` in browsers and until the Desktop bridge answers. */
+    account: ObservableSnapshot<MoranAccountState>
     /** Display app version (`1.0.051`): the Desktop shell's answer once the bridge responds, else the build-time copy. */
     appVersion: ObservableSnapshot<string>
   }
@@ -61,9 +77,36 @@ export type MoranSidebarProps =
   & InjectFace<MoranShellInjected>
   & PropsLocale<'moran-shell'>
 
+/** Registrant-private callback of the rail settings launcher. */
+export type MoranLauncherInjected = {
+  /**
+   * Hand the settings shell's opener to the plugin while the launcher is mounted, and null when it unmounts.
+   * @param open - the opener, or null.
+   */
+  bindOpenSettings: (open: OpenSettings | null) => void
+}
+
 /** Full props of the rail settings launcher (`settings.launcher`, declared by ui-settings-general). */
 export type MoranSettingsLauncherProps =
   PropsRuntime<'settings.launcher'>
+  & InjectFace<MoranLauncherInjected>
+  & PropsLocale<'moran-shell'>
+
+/** Registrant-private actions and sources of the account settings section. */
+export type MoranAccountSectionInjected = {
+  /** Sign-in, sign-out, and switch-account actions of the Desktop shell. */
+  accountActions: MoranAccountActions
+  /** Reactive sources bound to selector hooks. */
+  hooks: {
+    /** The run's sign-in state; the section registers only once it is `local` or `account`. */
+    account: ObservableSnapshot<MoranAccountState>
+  }
+}
+
+/** Full props of the account settings section (`settings.section`, id `account`). */
+export type MoranAccountSectionProps =
+  PropsRuntime<'settings.section'>
+  & InjectFace<MoranAccountSectionInjected>
   & PropsLocale<'moran-shell'>
 
 /** Props of the budget exhausted card: the claimed `QUOTA` notice and the locale seat. */

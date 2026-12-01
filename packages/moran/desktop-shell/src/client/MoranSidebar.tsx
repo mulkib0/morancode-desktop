@@ -9,17 +9,27 @@
  * the New Session HOC (rail), the workspace browser (the only scroller),
  * settings (rail, through the `settings.launcher` tile this package
  * registers) with the update badge on it, and footer actions in the status
- * row. `sidebar.panellist.actions` (panel pinning) is declared but not drawn.
+ * row. While a plugin registers `sidebar.panellist.actions` rows, the rail
+ * draws only pinned panel tiles and ends them with a More tile; its menu
+ * lists the pinned panels with an unpin button above those rows, because a
+ * tile has no room for ui-sidebar's hover unpin control. The rail foot holds
+ * the account tile: the avatar initial of a signed-in run, a person glyph in
+ * a run that started without signing in, and nothing in browsers.
  */
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
-import { focusWithoutRing, isBehindModal, Menu, Tooltip, useModalLayer } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { SectionScroller, SidebarSectionHookContext } from '@deepseek-ai/dsh-client-ui-sidebar/client'
+import {
+  Button, focusWithoutRing, IconPinFillRegular, isBehindModal, Menu, MenuItemButton, Tooltip, useModalLayer,
+} from '@deepseek-ai/dsh-client-ui-primitives'
+import type {
+  SectionScroller, SidebarPanelActionEntry, SidebarSectionHookContext,
+} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import type { InjectFace, PropsLocale, PropsRenderFactories, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import type { MoranShellInjected, MoranSidebarProps } from './contract.ts'
-import { accountInitial } from './account.ts'
+import { accountInitial, runAccountAction, type MoranAccountActions } from './account.ts'
 import { ShellIcon } from './icons.tsx'
+import { FIXED_PANEL_ID } from './panel-pins.ts'
 import css from './MoranSidebar.module.css'
 
 /** The workspace browser owns its scroller; nothing above it in the sidebar scrolls away first. */
@@ -75,22 +85,88 @@ function PanelTile({ id, label, usePanelInfo, selectPanel, renderFactorySlot }: 
 }
 
 /**
- * Avatar tile at the rail foot; opens sign-out and switch-account.
- * @param props - the account initial, Desktop actions, and copy.
- * @returns the avatar and its menu.
+ * The More tile closing the rail's panel group. Its menu lists each pinned, unpinnable panel with an unpin button,
+ * then the rows plugins registered into `sidebar.panellist.actions` (unpinned panels and plugin discovery).
+ * @param props - customizable panels, their open and pin callbacks, the declared child renderers, and copy.
+ * @returns the tile and its menu.
  */
-function AccountTile({ initial, actions, t }: {
-  initial: string
-  actions: NonNullable<MoranShellInjected['accountActions']>
+function PanelMoreMenu({ entries, onOpen, onPinnedChange, t, renderSlot, renderFactorySlot }: {
+  entries: readonly SidebarPanelActionEntry[]
+  onOpen: (id: string) => void
+  onPinnedChange: (id: string, pinned: boolean) => void
+  t: ShellTranslate
+} & PropsRenderSlots<'sidebar.panellist.actions'> & PropsRenderFactories) {
+  const [open, setOpen] = useState(false)
+  const onDismiss = (): void => { setOpen(false) }
+  const label = t('panels.more')
+  const pinned = entries.filter(entry => entry.pinned)
+  return (
+    <Menu
+      open={open}
+      onClose={onDismiss}
+      side="right"
+      portal
+      autoFocus
+      listClassName={css.moreMenu}
+      anchor={(
+        <Tooltip label={label} delayMs={500} side={windowsTitlebar() ? 'bottom' : 'right'} portal disabled={open}>
+          <button type="button" className={css.tile} aria-label={label} aria-haspopup="menu" aria-expanded={open}
+            data-on={open || undefined} onClick={() => { setOpen(value => !value) }}>
+            <ShellIcon name="more" size={18} />
+          </button>
+        </Tooltip>
+      )}
+    >
+      {pinned.map(entry => (
+        <div key={entry.id} className={css.pinnedEntry}>
+          <MenuItemButton
+            current={entry.active === true}
+            icon={(
+              <span className={css.entryIcon} aria-hidden="true">
+                {renderFactorySlot('sidebar.panel.icon', { id: entry.id, size: 16, active: entry.active === true })}
+              </span>
+            )}
+            onSelect={() => { onDismiss(); onOpen(entry.id) }}
+          >
+            <span className={css.entryTitle}>{entry.label}</span>
+          </MenuItemButton>
+          <span className={css.pinAnchor}>
+            <Tooltip label={t('panels.unpinTooltip')} side="bottom" align="end" delayMs={500} portal>
+              <Button size="sm" role="menuitem" className={css.pinButton} aria-label={t('panels.unpin', { name: entry.label })}
+                onClick={() => { onDismiss(); onPinnedChange(entry.id, false) }}>
+                <IconPinFillRegular size={14} />
+              </Button>
+            </Tooltip>
+          </span>
+        </div>
+      ))}
+      {pinned.length > 0 && <div className={css.menuDivider} role="separator" />}
+      {renderSlot('sidebar.panellist.actions', { entries, onOpen, onPinnedChange, onDismiss })}
+    </Menu>
+  )
+}
+
+/**
+ * Account tile at the rail foot. A signed-in run draws the avatar initial and offers the account settings,
+ * switch-account, and sign-out; a run that started without signing in draws a person glyph and offers sign-in
+ * and the account settings.
+ * @param props - the account initial (null without an account), Desktop actions, the account settings opener, and copy.
+ * @returns the tile and its menu.
+ */
+function AccountTile({ initial, actions, openAccountSettings, t }: {
+  initial: string | null
+  actions: MoranAccountActions
+  openAccountSettings: () => void
   t: ShellTranslate
 }) {
   const [open, setOpen] = useState(false)
-  const run = (action: 'switch' | 'signOut'): void => {
-    setOpen(false)
-    const result = action === 'switch' ? actions.switchAccount() : actions.signOut()
-    // The shell shows its own confirmation and restarts on confirm; a rejection means the main process refused this frame.
-    result.catch((error: unknown) => { console.error('moran-shell: account action failed', error) })
-  }
+  const items = initial === null
+    ? [{ id: 'signIn', label: t('account.signIn') }, { id: 'account', label: t('account.nav') }]
+    : [
+      { id: 'account', label: t('account.nav') },
+      { id: 'switch', label: t('account.switch') },
+      { id: 'signOut', label: t('account.signOut') },
+    ]
   return (
     <Menu
       open={open}
@@ -100,16 +176,19 @@ function AccountTile({ initial, actions, t }: {
       portal
       listClassName={css.accountMenu}
       autoFocus
-      items={[
-        { id: 'switch', label: t('account.switch') },
-        { id: 'signOut', label: t('account.signOut') },
-      ]}
-      onSelect={(id) => { run(id === 'switch' ? 'switch' : 'signOut') }}
+      items={items}
+      onSelect={(id) => {
+        setOpen(false)
+        if (id === 'account') openAccountSettings()
+        else runAccountAction(actions, id === 'signIn' ? 'signIn' : id === 'switch' ? 'switch' : 'signOut')
+      }}
       anchor={(
         <Tooltip label={t('account.menu')} delayMs={500} side="right" portal disabled={open}>
           <button type="button" className={css.tile} aria-label={t('account.menu')} aria-haspopup="menu" aria-expanded={open}
             data-on={open || undefined} onClick={() => { setOpen(value => !value) }}>
-            <span className={css.avatar} aria-hidden="true">{initial}</span>
+            {initial === null
+              ? <ShellIcon name="user" size={18} />
+              : <span className={css.avatar} aria-hidden="true">{initial}</span>}
           </button>
         </Tooltip>
       )}
@@ -120,24 +199,35 @@ function AccountTile({ initial, actions, t }: {
 type StatusRowProps =
   Pick<InjectFace<MoranShellInjected>, 'useConnectionState' | 'useAppVersion' | 'reconnect'>
   & PropsRenderSlots<'sidebar.footer.action'>
-  & { readonly t: ShellTranslate }
+  & {
+    readonly t: ShellTranslate
+    /** Whether the rail draws the account avatar beside this row. */
+    readonly besideAvatar: boolean
+  }
 
-/** Connection state, footer actions, and the app version: the 32px row above the account. */
-function StatusRow({ useConnectionState, useAppVersion, reconnect, renderSlot, t }: StatusRowProps) {
+/**
+ * The row at the sidebar foot: a connection dot with the product name, footer actions, and the app version.
+ * While connected the dot alone carries the state; the reconnecting and disconnected labels replace the name.
+ */
+function StatusRow({ useConnectionState, useAppVersion, reconnect, renderSlot, t, besideAvatar }: StatusRowProps) {
   const state = useConnectionState(value => value)
   const version = useAppVersion(value => value)
   const tone = state === 'disconnected' ? 'error' : state === 'connecting' ? 'warning' : 'ok'
-  const label = state === 'disconnected'
-    ? t('connection.disconnected')
-    : state === 'connecting' ? t('connection.connecting') : t('connection.connected')
-  const status = (
-    <>
-      <i className={css.statusDot} data-tone={tone} aria-hidden="true" />
-      <span>{label}</span>
-    </>
-  )
+  const status = tone === 'ok'
+    ? (
+      <>
+        <i className={css.statusDot} data-tone={tone} role="img" aria-label={t('connection.connected')} />
+        <span>{t('app.name')}</span>
+      </>
+    )
+    : (
+      <>
+        <i className={css.statusDot} data-tone={tone} aria-hidden="true" />
+        <span>{tone === 'error' ? t('connection.disconnected') : t('connection.connecting')}</span>
+      </>
+    )
   return (
-    <div className={css.statusRow}>
+    <div className={css.statusRow} data-beside-avatar={besideAvatar || undefined}>
       {state === 'disconnected'
         ? (
           <Tooltip label={t('connection.reconnect')} delayMs={300} side="top" portal>
@@ -147,7 +237,7 @@ function StatusRow({ useConnectionState, useAppVersion, reconnect, renderSlot, t
         // Before the first outcome the row reads as connected: the frame only renders after boot connected once.
         : <span className={css.status} data-tone={tone} role="status">{status}</span>}
       <span className={css.footerActions}>{renderSlot('sidebar.footer.action', { wide: true })}</span>
-      <span className={css.badge}>{t('version.badge', { version })}</span>
+      <span className={css.version}>{t('version.label', { version })}</span>
     </div>
   )
 }
@@ -159,11 +249,15 @@ function StatusRow({ useConnectionState, useAppVersion, reconnect, renderSlot, t
  */
 export function MoranSidebar(props: MoranSidebarProps) {
   const {
-    collapsed, width, drawer, startSession, toggleSidebar, selectPanel, reconnect, accountActions,
-    usePanels, useShortcuts, useConnectionState, useAccount, useAppVersion, usePanelInfo, useRemoteAccess, t, renderSlot, renderFactorySlot,
+    collapsed, width, drawer, startSession, toggleSidebar, selectPanel, setPinned, openAccountSettings, reconnect, accountActions,
+    usePanels, useEntryPins, useEntryActions, useShortcuts, useConnectionState, useAccount, useAppVersion, usePanelInfo, useRemoteAccess,
+    t, renderSlot, renderFactorySlot,
   } = props
   const panels = usePanels(snapshot => snapshot)
+  const unpinned = useEntryPins(ids => ids)
+  const hasEntryActions = useEntryActions(registered => registered)
   const account = useAccount(value => value)
+  const hasAvatar = account.kind !== 'unknown' && accountActions !== undefined
   const toggleShortcut = useShortcuts(rows => rows.find(row => row.id === 'sidebar.left.toggle'))
   const newShortcut = useShortcuts(rows => rows.find(row => row.id === 'session.new'))
   const activePanelId = usePanelInfo(info => info.activePanelId)
@@ -247,10 +341,24 @@ export function MoranSidebar(props: MoranSidebarProps) {
         </span>
         {panels.length > 0 && (
           <div className={css.panels} role="group" aria-label={t('panels.label')}>
-            {panels.map(({ id, label }) => (
+            {panels.filter(({ id }) => id === FIXED_PANEL_ID || !hasEntryActions || !unpinned.includes(id)).map(({ id, label }) => (
               <PanelTile key={id} id={id} label={label} usePanelInfo={usePanelInfo} selectPanel={selectPanel}
                 renderFactorySlot={renderFactorySlot} />
             ))}
+            {hasEntryActions && (
+              <PanelMoreMenu
+                entries={panels.filter(({ id }) => id !== FIXED_PANEL_ID)
+                  .map(({ id, label }) => ({ id, label, pinned: !unpinned.includes(id), active: id === activePanelId }))}
+                onOpen={(id) => {
+                  const panel = panels.find(candidate => candidate.id === id)
+                  if (panel !== undefined) selectPanel(panel.id)
+                }}
+                onPinnedChange={setPinned}
+                t={t}
+                renderSlot={renderSlot}
+                renderFactorySlot={renderFactorySlot}
+              />
+            )}
           </div>
         )}
         <span className={css.spacer} />
@@ -258,9 +366,10 @@ export function MoranSidebar(props: MoranSidebarProps) {
           {renderSlot('sidebar.settings', { wide: false })}
           <span className={css.badgeSeat}>{renderSlot('sidebar.toggle.badge', {})}</span>
         </span>
-        {account !== null && accountActions !== undefined && (
+        {hasAvatar && (
           <span className={css.slot}>
-            <AccountTile initial={accountInitial(account)} actions={accountActions} t={t} />
+            <AccountTile initial={account.kind === 'account' ? accountInitial(account.account) : null} actions={accountActions}
+              openAccountSettings={openAccountSettings} t={t} />
           </span>
         )}
       </nav>
@@ -278,13 +387,8 @@ export function MoranSidebar(props: MoranSidebarProps) {
         </div>
         <StatusRow
           useConnectionState={useConnectionState} useAppVersion={useAppVersion} reconnect={reconnect} renderSlot={renderSlot} t={t}
+          besideAvatar={hasAvatar}
         />
-        {account !== null && (
-          <div className={css.whoami}>
-            <span className={css.name}>{account.name ?? account.username}</span>
-            <span className={css.badge}>{account.role === 'teacher' ? t('role.teacher') : t('role.student')}</span>
-          </div>
-        )}
       </aside>
     </div>
   )

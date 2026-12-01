@@ -5,7 +5,7 @@
 # 합치는 순서: dsh-base → dsh-web-app → <home>/profiles/desktop/cordis.patch.yml
 #   → <home>/cordis.patch.yml → 이 파일 → (DSH_TELEMETRY_DISABLED면) 텔레메트리 행 끄기.
 # 문법: id로 행을 찾아 키를 얕게 덮는다(config는 통째로 바뀐다). insert는 행을 덧붙인다.
-# 이 파일이 config를 덮은 행은 설정 화면의 저장이 실패하므로 config 덮기는 session-title-llm 한 행만 쓴다(설정 화면에 없는 행).
+# 이 파일이 config를 덮은 행은 설정 화면의 저장이 실패하므로 config 덮기는 설정 화면에 없는 행(session-title-llm, workspace-controller)에만 쓴다.
 # 기본 모델(agent-default-model)은 덮지 않는다. moran-models가 한 번 저장한다.
 
 # ── DeepSeek 계정·모델 ─────────────────────────────────────────────
@@ -19,8 +19,7 @@
   disabled: true
 - id: plugin-package-inventory-deepseek
   disabled: true
-- id: llm-pi-ai
-  disabled: true
+# llm-pi-ai(다른 모델 제공자를 API 키로 더하는 길)는 켜 둔다(사용자 결정 2026-12-01). 설정의 모델 탭과 짝이다.
 
 # ── 로그·분석 업로드 ───────────────────────────────────────────────
 - id: session-log-deepseek
@@ -37,24 +36,23 @@
   disabled: true
 - id: web-deepseek-api
   disabled: true
+# 플러그인 화면의 '웹 검색 및 가져오기' 설정 카드. 고를 검색 제공자가 없고 안내문이 DeepSeek 검색을 말하므로 끈다.
+# 검색 제공자를 다시 넣을 때 같이 켠다.
+- id: ui-settings-web-search
+  disabled: true
 
 # ── 플러그인 관리 ─────────────────────────────────────────────────
-- id: plugin-manager
-  disabled: true
-- id: ui-plugin-manager
-  disabled: true
-- id: ui-settings-plugins
-  disabled: true
+# plugin-manager, ui-plugin-manager(사이드바 플러그인 화면), ui-settings-plugins(설정의 내장 플러그인 탭)는 켜 둔다
+# (사용자 결정 2026-12-01). 설치할 때 npm 레지스트리로, 상세를 열 때 cdn.jsdelivr.net·unpkg.com으로 나간다.
+# 설치한 패키지 목록을 DeepSeek 요청에 싣는 plugin-package-inventory-deepseek만 위에서 끈다.
 
 # ── 계정 화면 ─────────────────────────────────────────────────────
 - id: ui-settings-account
   disabled: true
 - id: ui-account-notifications
   disabled: true
-# 모델 탭: API 키·모델 제공자·DeepSeek 첫 실행 안내 화면. MoRan 모델은 계정으로 받으므로 탭이 비어
-# "API 키를 입력하세요"만 남는다(p3-review). 모델은 선택기(moran-model-picker)에서 고른다.
-- id: ui-settings-models
-  disabled: true
+# 모델 탭(ui-settings-models)은 켜 둔다(사용자 결정 2026-12-01): llm-pi-ai의 제공자와 API 키를 여기서 더한다.
+# MoRan 모델은 계정으로 받아 이 탭에 줄이 없고, 선택기(moran-model-picker)에 제공자 묶음으로 같이 보인다.
 
 # ── MoRan 플러그인이 같은 슬롯을 맡는 upstream 행 ────────────────────
 - id: ui-brand-official      # → moran-brand (sidebar.brand.*)
@@ -75,8 +73,9 @@
     maxInputBytes: 4096
     maxOutputTokens: 4096
     timeoutMs: 60000
-    provider: moran
-    model: aux
+    # 로그인 없이 연 실행(MORAN_DESKTOP_LOCAL=1, apps/desktop/src/moran/startup.ts)에는 MoRan 모델이 없어 대화 모델을 따라가게 비운다.
+    provider: !!js "process.env.MORAN_DESKTOP_LOCAL === '1' ? undefined : 'moran'"
+    model: !!js "process.env.MORAN_DESKTOP_LOCAL === '1' ? undefined : 'aux'"
 
 # ── 기본 작업 폴더 ────────────────────────────────────────────────
 # 격리 실행(검수 도구)이 문서 폴더를 MORAN_DOCUMENTS_DIR로 돌린다. 없으면 undefined라 지금처럼 OS 문서 폴더를 쓴다.
@@ -90,6 +89,8 @@
 - insert:
     - id: moran-models
       name: '@morancode/desktop-models'
+      # 로그인 없이 API 키로 연 실행에는 MoRan 토큰이 없다. 어댑터를 올리지 않아 모델 목록과 401 다시 로그인 안내가 생기지 않는다.
+      disabled: !!js "process.env.MORAN_DESKTOP_LOCAL === '1'"
     - id: moran-theme
       name: '@morancode/desktop-theme'
     - id: moran-brand
