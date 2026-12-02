@@ -12,9 +12,12 @@ import type { UseSectionScroller } from '@deepseek-ai/dsh-client-ui-sidebar/clie
 import { apply, inject, SIDEBAR_CHILDREN } from '../src/client/index.ts'
 import { apply as applyHost } from '../src/index.ts'
 import { AccountSection } from '../src/client/AccountSection.tsx'
-import type { MoranAccountSectionInjected, MoranLauncherInjected, MoranShellInjected } from '../src/client/contract.ts'
+import type {
+  MoranAccountSectionInjected, MoranLauncherInjected, MoranPresetMapInjected, MoranShellInjected,
+} from '../src/client/contract.ts'
 import { MoranSidebar } from '../src/client/MoranSidebar.tsx'
 import { SettingsLauncher } from '../src/client/SettingsLauncher.tsx'
+import { PresetMap } from '../src/client/PresetMap.tsx'
 import { MORAN_APP_VERSION } from '../src/client/app-version.ts'
 import { TOKEN_REJECTED_CODE } from '../src/client/reauth.ts'
 
@@ -346,5 +349,77 @@ describe('desktop-shell slot contract', () => {
     b.sessionSources[0]!.resolve({ ctx: b.ctx, eventSource: events })
     events.set({ change: { kind: 'append', entries: [turnEnd(TOKEN_REJECTED_CODE)] } })
     expect(api.reauthenticate).not.toHaveBeenCalled()
+  })
+})
+
+/** ui-agent-preset's section as the registry stores it; the map only reads its id and injected face. */
+function UpstreamPresetSection(): null {
+  return null
+}
+
+describe('agent-preset mode map', () => {
+  const face = {
+    load: vi.fn(), view: vi.fn(), closeView: vi.fn(), makeDefault: vi.fn(), resolveText: vi.fn(),
+    hooks: { agentPresetSection: {}, developerTools: {} },
+  }
+
+  async function presetBench(remote: boolean) {
+    const b = await bench()
+    const read = vi.fn(async (id: string) => id === 'refused'
+      ? { ok: false as const, error: { message: 'no such preset' } }
+      : { ok: true as const, value: { agentPreset: id, content: `- id: ${id}` } })
+    if (remote) {
+      b.ctx.provide('remote.agentPresets', { read } as never)
+      b.ctx.provide('remote', { agentPresets: { read } } as never)
+    }
+    const fiber = b.ctx.plugin({ inject: [...inject], apply })
+    await fiber.await()
+    // Declared outside the shell's own seats, as ui-settings-general declares it, so it outlives the shell's fiber.
+    const children = { 'settings.section': { kind: 'list', scope: 'root' } }
+    Reflect.apply(b.slots.register, b.slots, [{ name: 'shell.leading', children }, SettingsStub])
+    const registerUpstream = (): (() => void) => Reflect.apply(b.slots.register, b.slots, [{
+      name: 'settings.section', id: 'agent-presets', order: 20, locale: 'settings.agentPreset', inject: () => face,
+    }, UpstreamPresetSection]) as () => void
+    return { ...b, fiber, read, registerUpstream }
+  }
+
+  it('shadows ui-agent-preset\'s section in place with the same injected actions while that section is registered', async () => {
+    const b = await presetBench(true)
+    const unregisterUpstream = b.registerUpstream()
+    await vi.waitFor(() => { expect(b.slots.entries('settings.section')).toHaveLength(2) })
+    const [winner] = b.slots.entriesOfSlot('settings.section')
+    expect(winner!.component).toBe(PresetMap)
+    expect(winner!.options).toMatchObject({ id: 'agent-presets', order: 20, priority: -10 })
+    expect(winner!.locale).toBe('settings.agentPreset')
+    const injected = (winner!.inject as (() => MoranPresetMapInjected) | undefined)!()
+    expect(injected).toMatchObject(face)
+    expect(injected.mapText('presetMap.axMore')).toBe('More tools')
+    await expect(injected.readComposition('standard')).resolves.toBe('- id: standard')
+    expect(b.read).toHaveBeenCalledWith('standard')
+
+    unregisterUpstream()
+    await vi.waitFor(() => { expect(b.slots.entries('settings.section')).toEqual([]) })
+    b.registerUpstream()
+    await vi.waitFor(() => { expect(b.slots.entriesOfSlot('settings.section')[0]?.component).toBe(PresetMap) })
+    await b.fiber.dispose()
+    expect(b.slots.entries('settings.section').map(entry => entry.component)).toEqual([UpstreamPresetSection])
+  })
+
+  it('answers a refused composition read with nothing and logs it', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const b = await presetBench(true)
+    b.registerUpstream()
+    await vi.waitFor(() => { expect(b.slots.entries('settings.section')).toHaveLength(2) })
+    const injected = (b.slots.entriesOfSlot('settings.section')[0]!.inject as (() => MoranPresetMapInjected) | undefined)!()
+    await expect(injected.readComposition('refused')).resolves.toBeUndefined()
+    expect(error).toHaveBeenCalledWith('moran-shell: preset composition read refused', 'refused', 'no such preset')
+    error.mockRestore()
+  })
+
+  it('leaves ui-agent-preset\'s section alone without the Remote preset namespace', async () => {
+    const b = await presetBench(false)
+    b.registerUpstream()
+    await vi.waitFor(() => { expect(b.slots.entries('settings.section')).toHaveLength(1) })
+    expect(b.slots.entriesOfSlot('settings.section')[0]!.component).toBe(UpstreamPresetSection)
   })
 })
