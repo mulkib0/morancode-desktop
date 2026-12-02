@@ -58,7 +58,8 @@ export function WelcomeNotice(props: WelcomeNoticeProps): ReactNode {
 
   return (
     <OnboardingModal title={t('welcomeTitle')} focusTitle>
-      <div className={css.copy}>
+      {/* MoRan: @morancode/desktop-brand가 이 속성으로 안내 상자만 골라 로고·폭을 덮는다. */}
+      <div className={css.copy} data-welcome-notice="">
         {paragraphs.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
       </div>
       {state.error === null ? null : <p className={css.error} role="alert">{t('welcomeError')}</p>}

@@ -10,7 +10,7 @@
  * KoPub은 Medium 한 벌뿐이다. face의 `font-weight`를 `100 900` 범위로 선언해 어떤 굵기를 요청해도
  * 이 한 벌이 그대로 쓰이게 하고(가짜 굵게를 만들 굵기 차이가 없다), `body`에
  * `font-synthesis-weight: none`을 더해 다른 글꼴로 넘어간 글자도 굵기를 합성하지 않게 한다.
- * Fredoka는 빈 대화 화면의 'MoRanCode Preview' 글자와 모델 선택기의 영문 모델 이름에 쓰며 `font-weight: 300` 한 벌이다.
+ * Fredoka는 빈 대화 화면의 'MoRanCode' 글자와 모델 선택기의 영문 모델 이름에 쓰며 `font-weight: 300` 한 벌이다.
  */
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'

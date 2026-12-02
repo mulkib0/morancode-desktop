@@ -850,6 +850,18 @@ describe('timed card', () => {
     }
   })
 
+  it('names the countdown and its hold in English', async () => {
+    vi.useFakeTimers()
+    try {
+      const { carrier } = timedCard(Date.now() + 1_500)
+      render(<QuestionComposer matched={carrier} {...kit} t={seatOver(en, commonEn)} />)
+      expect(screen.getByText('Continues without answer in 2s')).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Take your time' })).toBeTruthy()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('lets the user cancel this countdown and keep the request blocking', async () => {
     vi.useFakeTimers()
     try {

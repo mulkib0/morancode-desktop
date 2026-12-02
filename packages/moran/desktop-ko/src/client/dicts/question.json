@@ -5,7 +5,7 @@
   "error.resubmit": "작업이 이어지기 전에 답변이 도착하지 못했어요. 다시 제출하세요.",
   "status.sent": "답변을 보냈지만 패널을 닫지 못했어요.",
   "wait.takeTime": "천천히 답하기",
-  "wait.countdown": "{seconds}초 후 이어서 진행해요",
+  "wait.countdown": "{seconds}초 뒤 답 없이 진행",
   "wait.paused": "일시 정지됨 · {seconds}초 남음",
   "wait.held": "답변을 기다리는 중",
   "wait.continued": "작업이 이어졌어요 — 지금도 답할 수 있어요",

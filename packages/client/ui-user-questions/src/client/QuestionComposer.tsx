@@ -4,7 +4,7 @@ import {
 } from 'react'
 import clsx from 'clsx'
 import {
-  Button, IconCheckOutlineRegular, IconChevronDownOutlineRegular, IconChevronLeftOutlineRegular,
+  Button, IconCheckOutlineRegular, IconChevronDownOutlineRegular, IconClockOutlineRegular, IconChevronLeftOutlineRegular,
   IconChevronRightOutlineRegular, IconChevronUpOutlineRegular, IconCloseOutlineRegular,
   IconEditOutlineRegular, MarkdownText, Tooltip,
 } from '@deepseek-ai/dsh-client-ui-primitives'
@@ -480,6 +480,8 @@ function QuestionFlow({ pending, t, useStore, useQuestionCard, actions }: Questi
           <div className={css.headerActions}>
             {countdown !== undefined && card.waitState !== 'waiting' && card.waitState !== 'editing' && card.waitState !== 'continued' && (
               <span className={css.waitStatus}>
+                {/* MoRan: 대기 시간 앞 시계(리브랜딩 question-card 1번). */}
+                <IconClockOutlineRegular size={14} aria-hidden="true" />
                 {t(countdown.running ? 'wait.countdown' : 'wait.paused', {
                   seconds: Math.ceil(countdown.remainingMs / 1000),
                 })}
