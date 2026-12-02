@@ -9,7 +9,7 @@ MoRanCode Desktop 대화 입력창의 모델 선택기(41번 '다섯 모두')다
 - 모델 제공자 추가(`src/client/provider-settings.ts`): 설정에 모델 탭(`settings.section` id `models`)이 등록돼 있을 때만 보인다. 모델이 하나도 없으면 알약이 '모델 제공자 추가'가 되어 모델 탭을 열고, 모델이 있으면 목록 아래 같은 이름의 줄이 연다. `/model` 목록은 모델이 없을 때 같은 줄 하나를 보인다.
 - 모델 탭을 여는 길: `moran-model-picker/open-settings`(bail) 이벤트를 `'models'`와 함께 보내고, 들은 쪽이 `true`를 돌려주면 끝이다. `settings.launcher`를 맡은 플러그인(`desktop-shell`)이 이 이벤트에 `openSettings(section)`으로 답하면 어느 화면에서든 열린다. 들은 쪽이 없으면 이 패키지가 `settings.onboarding`에 넣은 단계(`moran-model-providers`, 아무것도 그리지 않는다)가 받은 `openSection`으로 연다. 그 단계는 주 화면이 빈 대화일 때만 설정 틀이 올린다. 둘 다 없으면 판 안에 "설정의 모델 탭에서 모델 제공자를 추가하세요."를 보인다.
 - 로그인 없이 연 실행의 첫 안내: Desktop 다리 `window.moran`이 있고 `account()`가 `null`이며 카탈로그에 모델도 불러오지 못한 프로바이더도 없으면, 페이지를 연 뒤 한 번 모델 탭을 연다. 브라우저(다리 없음)와 로그인한 실행에서는 열지 않는다.
-- 지금 모델은 대화의 `modelSelection` 투영이고, 기록이 없으면 카탈로그 `default`다. 카탈로그는 Host 세대마다 한 벌(`src/client/catalog.ts`)이고 `llm/models-updated` 등 upstream과 같은 신호(`src/client/seat.ts`)에 다시 읽는다.
+- 지금 모델은 대화의 `modelSelection` 투영이고, 기록이 없으면 카탈로그 `default`다. 빈 질의의 명령 메뉴는 `commandUi.showCurrent`로 `/model` 줄에 그 모델 이름과 단계 색 점(`--moran-tier-1`~`4`, 단계 없는 프로바이더 모델은 점 없음)을 보인다. 카탈로그는 Host 세대마다 한 벌(`src/client/catalog.ts`)이고 `llm/models-updated` 등 upstream과 같은 신호(`src/client/seat.ts`)에 다시 읽는다.
 - 글꼴은 CSS 변수 `--moran-picker-font` 하나로 바꾼다. 사용자 결정(2026-12-01): Fredoka Light. `desktop-theme`이 `'Fredoka', var(--dsw-font-family)`로 내보내 영문은 Fredoka, 한글은 앱 글꼴(KoPub)로 그린다. 변수가 없으면 앱 글꼴이다.
 - 점 그림 계산은 리브랜딩 시트 `template.html`의 `led`·`ball`·`paintPicker`를 옮긴 `src/client/dots.ts`다.
 

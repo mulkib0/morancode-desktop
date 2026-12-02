@@ -16,7 +16,7 @@ import { TestRemote } from '@deepseek-ai/dsh-client-test-runtime'
 import { remoteDefaultResponses } from '@deepseek-ai/dsh-client-test-runtime/src/assembly/remote-default-responses.ts'
 import { RemoteMock } from '@deepseek-ai/dsh-remote-mock'
 import { apply as settingsApply, inject as settingsInject } from '@deepseek-ai/dsh-client-ui-settings/client'
-import type { CommandDecoration, PopupSelectSpec } from '@deepseek-ai/dsh-client-ui-commands/client'
+import type { CommandCurrentValue, CommandDecoration, PopupSelectSpec } from '@deepseek-ai/dsh-client-ui-commands/client'
 import { PopupSelectController } from '@deepseek-ai/dsh-client-ui-commands/client'
 import type {
   PermissionCatalog, PermissionSelection,
@@ -84,6 +84,7 @@ async function bench() {
   } as never, () => null)
   await ctx.plugin({ inject: [...settingsInject], apply: settingsApply }).await()
   let decoration: CommandDecoration | undefined
+  let current: CommandCurrentValue | undefined
   const dismissed: string[] = []
   // The production dismissal path drives this controller; the plugin's own
   // contract only reaches it through `commandUi.dismiss`.
@@ -95,6 +96,10 @@ async function bench() {
     decorate(c: CommandDecoration) {
       decoration = c
       return () => { decoration = undefined }
+    },
+    showCurrent(c: CommandCurrentValue) {
+      current = c
+      return () => { current = undefined }
     },
     dismiss(name: string) {
       dismissed.push(name)
@@ -134,6 +139,7 @@ async function bench() {
     setCatalogFailure: (message: string | undefined) => { catalogFailure = message },
     setResult: (r: { ok: boolean; matched?: boolean }) => { commandResult = r },
     decoration: () => decoration,
+    current: () => current,
     shell: () => shell,
     openShell: (): PopupSelectController<{ sessionId: SessionId }> => {
       const ui = decoration!.ui
@@ -186,6 +192,20 @@ describe('ui-permission browser plugin', () => {
     await expect(selectInjected.select('auto')).resolves.toBe(true)
     expect(b.commands).toEqual(['/permission auto'])
     expect(b.catalogCalls()).toBe(1)
+  })
+
+  it('shows the preset in use on the /permission menu row until disposed', async () => {
+    const b = await bench()
+    const value = b.current()!
+    expect(value.name).toBe('permission')
+    const proj = { sessionId: sid('s1') }
+    expect(value.current(proj)).toBeUndefined()
+    b.values.set(sid('s1'), { currentValue: 'workspace-write' })
+    expect(value.current(proj)).toEqual({ label: accessEn['preset.workspaceWrite'] })
+    b.values.set(sid('s1'), { currentValue: 'auto' })
+    expect(value.current(proj)).toEqual({ label: accessEn['auto.label'] })
+    await b.fiber.dispose()
+    expect(b.current()).toBeUndefined()
   })
 
   it('availability follows the session projection; options mark the current value active', async () => {

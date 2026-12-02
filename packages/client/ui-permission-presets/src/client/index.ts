@@ -12,8 +12,9 @@
  * write through one path and the pushed projection frame is the one
  * confirmation. The Full access row carries the same explicit risk gate as
  * the composer chip; the shared popup shell owns the modal mechanics.
- * The General-settings row separately writes the default preset for sessions
- * created later through the host Settings API.
+ * The empty-query command menu shows the preset in use on the `/permission`
+ * row. The General-settings row separately writes the default preset for
+ * sessions created later through the host Settings API.
  */
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import type { SessionFace } from '@deepseek-ai/dsh-api-session-controller/client'
@@ -203,4 +204,17 @@ export function apply(ctx: ClientContext): void {
       onSelect: (option, session) => submit(session.sessionId, option.id).then(() => undefined),
     },
   }), 'ui-permission: /permission decoration')
+
+  // The menu row names the preset in use, as the composer chip does.
+  ctx.effect(() => command.showCurrent({
+    name: 'permission',
+    current: (session) => {
+      const selection = selectionOf(sessionFor(session))
+      if (selection === undefined) return undefined
+      const value = selection.currentValue
+      if (value === AUTO_REVIEW_PRESET) return { label: t('auto.label') }
+      const name = catalog.store.getSnapshot().value?.options.find(option => option.value === value)?.name ?? value
+      return { label: displayPermissionPreset(value, name, t) }
+    },
+  }), 'ui-permission: /permission current value')
 }

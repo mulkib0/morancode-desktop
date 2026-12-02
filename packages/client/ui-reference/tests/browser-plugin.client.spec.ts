@@ -314,7 +314,7 @@ describe('candidates', () => {
       expect.objectContaining({
         name: 'a b.md',
         description: 'docs',
-        icon: 'file',
+        icon: 'doc',
         section: 'Files & folders',
       }),
       expect.objectContaining({
@@ -349,7 +349,7 @@ describe('candidates', () => {
     }))
     const { source } = await bench(files, sessions)
     const quoted = await source.candidates(session, request('READ', { quoted: true }))
-    expect(quoted).toEqual([expect.objectContaining({ name: 'README.md', icon: 'file' })])
+    expect(quoted).toEqual([expect.objectContaining({ name: 'README.md', icon: 'doc' })])
     expect(source.onPick({
       candidate: quoted[0]!,
       session,
@@ -609,6 +609,21 @@ describe('directory header', () => {
     ])
     const [row] = await source.candidates(session, drilledRequest('src/module1/'))
     expect(row).not.toHaveProperty('description')
+  })
+
+  it('marks spreadsheet, text-document, and PDF rows with their file-type glyph by extension', async () => {
+    const names = ['grades.XLSX', 'roster.csv', 'notice.hwpx', 'notes.txt', 'syllabus.pdf', 'photo.png', '.env']
+    const files = vi.fn(() => Promise.resolve({
+      ok: true as const,
+      value: names.map(name => ({ path: `docs/${name}`, kind: 'file' as const })),
+    }))
+    const sessions = vi.fn(() => Promise.resolve({ ok: true as const, value: [] }))
+    const { source } = await bench(files, sessions)
+    const rows = await source.candidates(session, drilledRequest('docs/'))
+    expect(rows.map(row => [row.name, row.icon])).toEqual([
+      ['grades.XLSX', 'sheet'], ['roster.csv', 'sheet'], ['notice.hwpx', 'doc'], ['notes.txt', 'doc'],
+      ['syllabus.pdf', 'pdf'], ['photo.png', 'file'], ['.env', 'file'],
+    ])
   })
 })
 

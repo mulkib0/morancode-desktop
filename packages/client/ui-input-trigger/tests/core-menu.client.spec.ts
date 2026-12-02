@@ -190,6 +190,34 @@ describe('menuReduce move', () => {
     expect(menuReduce(base, { type: 'move', dir: -1 }).highlight).toEqual({ source: 'skill', index: 0 })
   })
 
+  it('starts on the first row of the column layout and moves down each column in turn', () => {
+    const column = (name: string, section: string) => ({ name, section, column: true })
+    let s = open(['command', 'skill'])
+    s = menuReduce(s, {
+      type: 'source-settled',
+      generation: 1,
+      source: 'command',
+      items: [column('file', 'create'), column('goal', 'chat'), column('model', 'settings')],
+    })
+    expect(s.highlight).toEqual({ source: 'command', index: 0 })
+    // The later skill group opens the first column, so the untouched highlight follows it to the top.
+    s = menuReduce(s, { type: 'source-settled', generation: 1, source: 'skill', items: [item('docx'), item('pptx')] })
+    expect(s.highlight).toEqual({ source: 'skill', index: 0 })
+    const order: MenuState['highlight'][] = []
+    for (let step = 0; step < 5; step++) {
+      s = menuReduce(s, { type: 'move', dir: 1 })
+      order.push(s.highlight)
+    }
+    expect(order).toEqual([
+      { source: 'skill', index: 1 },
+      { source: 'command', index: 0 },
+      { source: 'command', index: 1 },
+      { source: 'command', index: 2 },
+      { source: 'skill', index: 0 },
+    ])
+    expect(menuReduce(s, { type: 'move', dir: -1 }).highlight).toEqual({ source: 'command', index: 2 })
+  })
+
   it('is a no-op reference when closed, without positions, or single-item', () => {
     const closed = menuReduce(ready(), { type: 'close' })
     expect(menuReduce(closed, { type: 'move', dir: 1 })).toBe(closed)

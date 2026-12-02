@@ -384,37 +384,57 @@ describe('candidates', () => {
       ui: themeUi(),
     })
 
-    it('an empty query lists Add then Commands in usage order; built-in rows carry their localized face, other rows their own text', async () => {
+    it('an empty query lists the create, chat, and settings columns in task order; built-in rows carry their localized face, other rows their own text', async () => {
       const { command, source } = await bench({ commands: () => Promise.resolve({ commands: SHIPPED }) })
       command.register(modelContribution())
       command.register(fileContribution())
       const rows = await source.candidates(proj('s1'), req(''))
       expect(rows.map(row => row.name)).toEqual([
-        'file', 'goal', 'plan', 'feedback', 'compact', 'permission', 'model', 'export', 'deploy',
+        'file', 'goal', 'plan', 'compact', 'export', 'deploy', 'permission', 'model', 'feedback',
       ])
       expect(rows.map(row => row.section)).toEqual([
-        ...Array<string>(4).fill('command:section.add'),
-        ...Array<string>(5).fill('command:section.commands'),
+        'command:section.create',
+        ...Array<string>(5).fill('command:section.chat'),
+        ...Array<string>(3).fill('command:section.settings'),
       ])
+      expect(rows.every(row => row.column === true)).toBe(true)
       expect(rows[1]).toEqual({
         name: 'goal',
         label: 'command:label.goal',
         description: 'command:description.goal',
         icon: IconGoalOutlineRegular,
         hint: '<objective>',
-        section: 'command:section.add',
+        section: 'command:section.chat',
+        column: true,
       })
-      expect(rows[0]).toEqual({ name: 'file', label: 'command:label.file', icon: Glyph, section: 'command:section.add' })
-      expect(rows[6]).toMatchObject({ name: 'model', label: '模型', description: '选择本会话使用的模型', icon: Glyph })
-      // A third-party command keeps its catalog text and gets no glyph.
-      expect(rows[8]).toEqual({ name: 'deploy', description: 'third-party command', section: 'command:section.commands' })
+      expect(rows[0]).toEqual({ name: 'file', label: 'command:label.file', icon: Glyph, section: 'command:section.create', column: true })
+      expect(rows[7]).toMatchObject({ name: 'model', label: '模型', description: '选择本会话使用的模型', icon: Glyph })
+      // A third-party command keeps its catalog text, gets no glyph, and closes the chat column.
+      expect(rows[5]).toEqual({ name: 'deploy', description: 'third-party command', section: 'command:section.chat', column: true })
+    })
+
+    it('settings rows carry the current value their owner publishes on an empty query only, until disposed', async () => {
+      const { command, source } = await bench({ commands: () => Promise.resolve({ commands: SHIPPED }) })
+      command.register(modelContribution())
+      const dispose = command.showCurrent({
+        name: 'model',
+        current: session => session.sessionId === sid('s1') ? { label: 'Basic', dot: 'red' } : undefined,
+      })
+      expect(() => command.showCurrent({ name: 'model', current: () => undefined })).toThrow(/duplicate current value/)
+      const byName = async (query: string, session = 's1') =>
+        new Map((await source.candidates(proj(session), req(query))).map(row => [row.name, row]))
+      expect((await byName('')).get('model')?.current).toEqual({ label: 'Basic', dot: 'red' })
+      expect((await byName('', 's2')).get('model')).not.toHaveProperty('current')
+      expect((await byName('mod')).get('model')).not.toHaveProperty('current')
+      dispose()
+      expect((await byName('')).get('model')).not.toHaveProperty('current')
     })
 
     it('a same-name override keeps its own presentation even when it copies the first-party description', async () => {
       const commands: CommandDescriptor[] = [{ name: 'goal', description: en['description.goal'], input: { hint: 'x' } }]
       const { source } = await bench({ commands: () => Promise.resolve({ commands }) })
       const [row] = await source.candidates(proj('s1'), req(''))
-      expect(row).toEqual({ name: 'goal', description: en['description.goal'], hint: 'x', section: 'command:section.add' })
+      expect(row).toEqual({ name: 'goal', description: en['description.goal'], hint: 'x', section: 'command:section.chat', column: true })
       expect(source.matchSpace!(proj('s1'), '/目标')).toBeUndefined()
       expect(await source.matchEnter!(proj('s1'), '/目标 x', new AbortController().signal, { attachments: 0 })).toBeUndefined()
       expect(source.matchSpace!(proj('s1'), '/goal')).toHaveProperty('claim.name', 'goal')

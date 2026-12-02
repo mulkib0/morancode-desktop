@@ -11,7 +11,7 @@ import { join } from 'node:path'
 import { Context, type Fiber } from '@deepseek-ai/cordis'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ModelCatalog } from '@deepseek-ai/dsh-api-session-controller/types'
-import type { CommandContribution, PopupSelectSpec } from '@deepseek-ai/dsh-client-ui-commands/client'
+import type { CommandContribution, CommandCurrentValue, PopupSelectSpec } from '@deepseek-ai/dsh-client-ui-commands/client'
 import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import type { ModelPickerInjected } from '../src/client/contract.ts'
@@ -87,7 +87,11 @@ async function bench(
   } as never)
   ctx.provide('locale', new LocaleRuntime(ctx))
   let contribution: CommandContribution | undefined
-  ctx.provide('commandUi', { register: (c: CommandContribution) => { contribution = c; return () => { contribution = undefined } } } as never)
+  let current: CommandCurrentValue | undefined
+  ctx.provide('commandUi', {
+    register: (c: CommandContribution) => { contribution = c; return () => { contribution = undefined } },
+    showCurrent: (c: CommandCurrentValue) => { current = c; return () => { current = undefined } },
+  } as never)
   const slots = ctx.get('slots') as SlotRegistry
   slots.register({
     name: 'root',
@@ -103,7 +107,9 @@ async function bench(
   /** Stand in for the settings launcher owner: open on the picker's event. */
   const opened = vi.fn((_section: string) => true)
   const listenForOpen = () => ctx!.on(OPEN_SETTINGS_EVENT, opened)
-  return { ctx, slots, sessionRemote, emit, contribution: () => contribution, addModelsSection, opened, listenForOpen }
+  return {
+    ctx, slots, sessionRemote, emit, contribution: () => contribution, current: () => current, addModelsSection, opened, listenForOpen,
+  }
 }
 
 type Face = { inject: (sessionId: string) => ModelPickerInjected }
@@ -172,6 +178,19 @@ describe('desktop-model-picker slot contract', () => {
     await ui.onSelect(options[0]!, { sessionId: 'parent' } as never)
     expect(b.sessionRemote.selectModel).toHaveBeenCalledWith({ sessionId: 'parent', provider: 'moran', model: 'ultrafast' })
   })
+  it('shows the current model and its tier dot on the /model menu row until disposed', async () => {
+    const b = await bench()
+    const fiber = b.ctx.plugin({ inject: [...inject], apply })
+    await fiber.await()
+    await vi.waitFor(() => { expect(b.current()?.current({ sessionId: 'parent' } as never)).toBeDefined() })
+    const value = b.current()!
+    expect(value.name).toBe('model')
+    expect(value.current({ sessionId: 'parent' } as never)).toEqual({ label: 'Deep', dot: 'var(--moran-tier-4)' })
+    expect(value.current({ sessionId: 'child' } as never)).toBeUndefined()
+    await fiber.dispose()
+    expect(b.current()).toBeUndefined()
+  })
+
   it('offers only the locked model in /model when the Session is locked', async () => {
     const b = await bench(CATALOG, { lastUsed: null, next: { provider: 'moran', model: 'basic' }, locked: { provider: 'moran', model: 'basic' } })
     await b.ctx.plugin({ inject: [...inject], apply }).await()

@@ -4,7 +4,8 @@
  * per-session popupSelect controllers. Candidate synthesis merges the host
  * catalog with contributions by availability, gives built-in Host rows their
  * localized face (presentation.ts), then position-filters; an empty query
- * lists the Add and Commands sections in usage order, a typed query ranks
+ * lists the create, chat, and settings columns in task order, settings rows
+ * carrying their published current value, a typed query ranks
  * every row by the `/` menu's shared name-and-label ranking (ui-primitives
  * `rankByName`). A host/contribution name collision fails loud. Every
  * execute addresses the session's agent by sessionId — sessions are always
@@ -28,7 +29,7 @@ import type {
   CandidateRequest, ClientSessionContext, CommandClaim, PickOutcome, InputTriggerCandidate, InputTriggerPick,
   SubmitAttachment, SubmitEnvelope, SubmitOutcome,
 } from '@deepseek-ai/dsh-client-ui-input-trigger/client'
-import type { CommandContribution, CommandDecoration, CommandUiContract } from './contract.ts'
+import type { CommandContribution, CommandCurrentValue, CommandDecoration, CommandUiContract } from './contract.ts'
 import type { CommandDescriptor } from './directory.ts'
 import { CommandDirectory } from './directory.ts'
 import { PopupSelectController } from './popup.ts'
@@ -69,6 +70,7 @@ function submittedCommandName(line: string): string {
 interface LiveState {
   readonly contributions: Map<string, CommandContribution>
   readonly decorations: Map<string, CommandDecoration>
+  readonly currents: Map<string, CommandCurrentValue>
   readonly popups: WeakMapWithValues<SessionBinding, PopupSelectController<ClientSessionContext>>
 }
 
@@ -80,6 +82,7 @@ export class CommandUiRuntime extends Service implements CommandUiContract {
   private readonly live: LiveState = {
     contributions: new Map(),
     decorations: new Map(),
+    currents: new Map(),
     popups: new WeakMapWithValues(),
   }
   /** `command`-namespace translator (composer refusal notices). */
@@ -167,6 +170,24 @@ export class CommandUiRuntime extends Service implements CommandUiContract {
   }
 
   /**
+   * Publish one command's current value for its menu row; effect disposer
+   * (rides the caller's fiber). Duplicate names throw.
+   * @param value - command name + per-session value reader.
+   * @returns the disposer removing the registration.
+   */
+  showCurrent(value: CommandCurrentValue): () => void {
+    const dispose = this.ctx.effect(() => {
+      const { currents } = this.live
+      if (currents.has(value.name)) {
+        throw new Error(`ui-commands: duplicate current value for /${value.name}`)
+      }
+      currents.set(value.name, value)
+      return () => { currents.delete(value.name) }
+    }, 'command.showCurrent()')
+    return () => { void dispose() }
+  }
+
+  /**
    * Close every open popup for a command whose options have become stale.
    * Pending loads and confirmations lose their binding; drafts stay intact.
    * @param name - command name without the leading slash.
@@ -218,7 +239,8 @@ export class CommandUiRuntime extends Service implements CommandUiContract {
 
   /**
    * Menu candidates: host catalog + contribution availability, built-in rows
-   * localized, then position filtering; sections for an empty query, the
+   * localized, then position filtering; task columns with current values
+   * for an empty query, the
    * shared name-and-label ranking for a typed one.
    */
   private async candidates(session: ClientSessionContext, req: CandidateRequest): Promise<readonly InputTriggerCandidate[]> {
@@ -246,7 +268,11 @@ export class CommandUiRuntime extends Service implements CommandUiContract {
       })
     }
     const visible = rows.filter(c => req.position === 'leading' || c.hint === undefined)
-    return req.query === '' ? sectionRows(visible, this.t) : rankByName(visible, req.query)
+    if (req.query !== '') return rankByName(visible, req.query)
+    return sectionRows(visible.map((row) => {
+      const current = this.live.currents.get(row.name)?.current(session)
+      return current === undefined ? row : { ...row, current }
+    }), this.t)
   }
 
   /** Decision table, menu column: contribution/decorated-host → popup or action; host input → claim; host bare → detached execute. */

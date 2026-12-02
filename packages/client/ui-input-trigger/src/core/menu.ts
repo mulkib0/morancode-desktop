@@ -49,12 +49,60 @@ const closed = (state: MenuState): MenuState =>
     ? { open: false, hit: null, generation: state.generation, groups: [], highlight: null }
     : state
 
-/** First item of the first non-empty ready group, or null. */
-function firstHighlight(groups: MenuState['groups']): MenuState['highlight'] {
-  for (const g of groups) {
-    if (g.status === 'ready' && g.items.length > 0) return { source: g.source, index: 0 }
+/** One candidate with the group position its pick and highlight address. */
+export interface PlacedRow {
+  readonly source: string
+  readonly index: number
+  readonly item: InputTriggerCandidate
+}
+
+/** One column of the column layout: its section heading and rows in group order. */
+export interface MenuColumn {
+  readonly title: string
+  readonly rows: PlacedRow[]
+}
+
+/**
+ * Lay out a menu whose rows ask for columns: one column per section in order
+ * of first appearance, with rows of unsectioned groups opening the first.
+ * @param groups - the open menu's groups, pending items included.
+ * @returns the columns, or undefined when no row asks for columns.
+ */
+export function menuColumns(groups: MenuState['groups']): readonly MenuColumn[] | undefined {
+  if (!groups.some(group => group.items.some(item => item.column === true))) return undefined
+  const lead: PlacedRow[] = []
+  const columns: MenuColumn[] = []
+  for (const group of groups) {
+    group.items.forEach((item, index) => {
+      const row = { source: group.source, index, item }
+      if (item.section === undefined) {
+        lead.push(row)
+        return
+      }
+      const column = columns.find(entry => entry.title === item.section)
+      if (column === undefined) columns.push({ title: item.section, rows: [row] })
+      else column.rows.push(row)
+    })
   }
-  return null
+  if (columns[0] !== undefined) columns[0].rows.unshift(...lead)
+  return columns
+}
+
+/** First ready row in display order, or null. */
+function firstHighlight(groups: MenuState['groups']): MenuState['highlight'] {
+  return positions(groups)[0] ?? null
+}
+
+/**
+ * The highlight after the group roster changes: a valid highlight stays,
+ * except that in the column layout a highlight still on the first row follows
+ * the first row, because a group settling later can open the first column.
+ */
+function nextHighlight(previous: MenuState['groups'], highlight: MenuState['highlight'], groups: MenuState['groups']): MenuState['highlight'] {
+  const first = firstHighlight(previous)
+  const onFirst = highlight !== null && first !== null && first.source === highlight.source && first.index === highlight.index
+  if (onFirst && menuColumns(groups) !== undefined) return firstHighlight(groups)
+  return validHighlight(highlight, groups) ?? firstHighlight(groups)
 }
 
 /** The highlight itself when it still points at a ready item, else null. */
@@ -64,8 +112,15 @@ function validHighlight(highlight: MenuState['highlight'], groups: MenuState['gr
   return g && g.status === 'ready' && highlight.index < g.items.length ? highlight : null
 }
 
-/** Flatten ready items into (source, index) positions in group order. */
+/** Flatten ready items into (source, index) positions in display order: column by column in the column layout, else group order. */
 function positions(groups: MenuState['groups']): { source: string; index: number }[] {
+  const columns = menuColumns(groups)
+  if (columns !== undefined) {
+    const ready = new Set(groups.filter(g => g.status === 'ready').map(g => g.source))
+    return columns.flatMap(column => column.rows)
+      .filter(row => ready.has(row.source))
+      .map(({ source, index }) => ({ source, index }))
+  }
   const out: { source: string; index: number }[] = []
   for (const g of groups) {
     if (g.status !== 'ready') continue
@@ -84,7 +139,7 @@ const allReadyEmpty = (groups: MenuState['groups']): boolean =>
  * open menu, or the roster is dropped; a settlement or failure leaving every
  * group ready-and-empty (or no groups) auto-closes; `source-failed` silently
  * removes the group (the shell logs); `move` cycles the highlight across
- * ready items; `hover` parks it on one ready item (pointer and keyboard
+ * ready items in display order; `hover` parks it on one ready item (pointer and keyboard
  * share the single highlight — last input wins).
  *
  * @param state - Current menu state.
@@ -116,7 +171,7 @@ export const menuReduce: MenuReduce = (state, ev) => {
       const groups = state.groups.map((g, i) =>
         i === idx ? { ...g, status: 'ready' as const, items } : g)
       if (allReadyEmpty(groups)) return closed(state)
-      const highlight = validHighlight(state.highlight, groups) ?? firstHighlight(groups)
+      const highlight = nextHighlight(state.groups, state.highlight, groups)
       return { ...state, groups, highlight }
     }
     case 'source-failed': {
@@ -124,7 +179,7 @@ export const menuReduce: MenuReduce = (state, ev) => {
       if (!state.groups.some(g => g.source === ev.source)) return state
       const groups = state.groups.filter(g => g.source !== ev.source)
       if (groups.length === 0 || allReadyEmpty(groups)) return closed(state)
-      const highlight = validHighlight(state.highlight, groups) ?? firstHighlight(groups)
+      const highlight = nextHighlight(state.groups, state.highlight, groups)
       return { ...state, groups, highlight }
     }
     case 'move': {

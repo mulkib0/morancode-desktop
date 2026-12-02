@@ -28,13 +28,13 @@
   box-shadow: var(--dsw-elevation-prominent);
 }
 
-/* The hint covers content, not the scrollbar rail, and disappears once the
-   viewport reaches the final row. */
+/* The hint covers content above the key legend, not the scrollbar rail, and
+   disappears once the viewport reaches the final row. */
 .menu[data-overflow-below]::after {
   content: '';
   position: absolute;
   right: 14px;
-  bottom: 4px;
+  bottom: 42px;
   left: 4px;
   height: 16px;
   background: linear-gradient(to bottom, transparent, var(--dsw-specific-menu));
@@ -51,10 +51,10 @@
 .item {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
   width: 100%;
   min-height: 34px;
-  padding: 6px 8px;
+  padding: 5px 10px;
   border: none;
   border-radius: var(--dsw-radius-md);
   background: transparent;
@@ -71,6 +71,112 @@
   background: var(--dsw-alias-interactive-bg-hover);
 }
 
+.item.active .itemIcon {
+  color: var(--dsw-alias-state-business-primary);
+}
+
+/* Column layout: section columns side by side, split by a hairline. */
+.columns {
+  display: grid;
+  column-gap: 4px;
+  align-items: start;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.column + .column {
+  box-shadow: -3px 0 0 -2px var(--dsw-alias-border-l1);
+}
+
+/* A column row stacks the title over its description or current value. */
+.columnItem {
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+}
+
+/* Scrolling a column's first row into view keeps the column heading above it in view. */
+.sectionTitle + .columnItem {
+  scroll-margin-top: 23px;
+}
+
+.columnText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.columnItem .itemName {
+  max-width: none;
+}
+
+/* At most two lines, so a long skill summary does not stretch its column. */
+.columnItem .itemDescription {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  text-align: left;
+  white-space: normal;
+  line-height: 17px;
+}
+
+.columnItem .itemIcon {
+  margin-top: 3px;
+  border: 0;
+  width: 14px;
+  height: 14px;
+}
+
+.itemCurrent {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 17px;
+}
+
+.currentDot {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+
+.item.active .itemDescription {
+  color: var(--dsw-alias-label-secondary);
+}
+
+/* Key legend closing the menu, outside the scrolling viewport. */
+.keys {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 34px;
+  margin: 4px -4px -4px;
+  padding: 0 12px;
+  border-top: 1px solid var(--dsw-alias-border-l1);
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.keys kbd {
+  margin-right: 4px;
+  padding: 1px 5px;
+  border-radius: var(--dsw-radius-xs);
+  box-shadow: inset 0 0 0 1px var(--dsw-alias-border-l3);
+  color: var(--dsw-alias-label-secondary);
+  font-family: inherit;
+  font-size: 11px;
+}
+
 .sectionTitle {
   flex: none;
   min-height: 23px;
@@ -85,14 +191,27 @@
   margin-top: 3px;
 }
 
+/* A list glyph sits on a hairline tile; the highlighted row's tile takes the accent. */
 .itemIcon {
   display: inline-flex;
   flex: none;
-  width: 14px;
-  height: 14px;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
   align-items: center;
   justify-content: center;
+  border-radius: var(--dsw-radius-xs);
+  box-shadow: inset 0 0 0 1px var(--dsw-alias-border-l3);
   color: var(--dsw-alias-menu-icon);
+}
+
+.item.active .itemIcon {
+  box-shadow: inset 0 0 0 1px var(--dsw-alias-state-business-primary);
+}
+
+.columnItem .itemIcon,
+.item.active.columnItem .itemIcon {
+  box-shadow: none;
 }
 
 .itemIcon svg {
@@ -106,19 +225,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* The command name beside a localized title, in the description's ink so
-   the row reads title first. */
-.itemAlias {
-  flex: none;
-  max-width: 20%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--dsw-alias-label-tertiary);
-  font-size: 12px;
-  line-height: 18px;
 }
 
 /* Right-aligned so every description ends at the same edge and the titles

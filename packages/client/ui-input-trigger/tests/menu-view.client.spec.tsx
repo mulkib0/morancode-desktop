@@ -114,7 +114,7 @@ describe('MenuView', () => {
     expect(status.children).toHaveLength(2)
   })
 
-  it('renders a localized label as the title with the name as its alias, an icon component, and the description', () => {
+  it('renders a localized label as the title without the command name, a tiled icon component, and the description', () => {
     const Glyph = ({ size = 16 }: { size?: number | undefined }) => <svg data-glyph="plan" width={size} height={size} />
     mount(openState({
       groups: [{
@@ -127,11 +127,53 @@ describe('MenuView', () => {
       }],
     }))
     const options = screen.getAllByRole('option')
-    expect(options.map(o => o.textContent)).toEqual(['计划plan进入或退出计划模式', 'File'])
+    expect(options.map(o => o.textContent)).toEqual(['计划进入或退出计划模式', 'File'])
     expect(options[0]?.querySelector('[data-glyph="plan"]')?.getAttribute('width')).toBe('14')
-    // A label that is the name in another letter case renders no alias.
-    expect(options[1]?.querySelectorAll('span')).toHaveLength(1)
     expect(screen.getAllByText('添加')).toHaveLength(1)
+  })
+
+  it('lays column rows out as one column per section, unsectioned groups first, picks keeping group indexes', () => {
+    const Glyph = () => <svg data-glyph="row" />
+    const { onPick, view } = mount(openState({
+      groups: [
+        {
+          source: 'command',
+          status: 'ready',
+          items: [
+            { name: 'file', label: '文件', description: '附加文件', icon: Glyph, section: '创建', column: true },
+            { name: 'goal', label: '目标', description: '设定目标', icon: Glyph, section: '对话', column: true },
+            { name: 'model', label: '模型', description: '选择模型', icon: Glyph, section: '设置', column: true, current: { label: 'Basic', dot: 'red' } },
+          ],
+        },
+        { source: 'skill', status: 'ready', items: [{ name: 'grades', description: '计算平均分' }] },
+      ],
+      highlight: { source: 'skill', index: 0 },
+    }))
+    const columns = [...view.container.querySelectorAll('[role="group"]')]
+    expect(columns.map(column => column.getAttribute('aria-label'))).toEqual(['创建', '对话', '设置'])
+    expect(columns.map(column => [...column.querySelectorAll('[role="option"]')].map(o => o.textContent))).toEqual([
+      ['grades计算平均分', '文件附加文件'],
+      ['目标设定目标'],
+      ['模型Basic'],
+    ])
+    // The current value replaces the description, after its status dot.
+    expect(screen.queryByText('选择模型')).toBeNull()
+    expect(screen.getByText('Basic').querySelector('i')?.style.background).toBe('red')
+    // Group titles give way to the column headings.
+    expect(screen.queryByText('技能')).toBeNull()
+    expect(screen.getByRole('option', { name: /grades/ }).getAttribute('aria-selected')).toBe('true')
+    fireEvent.mouseDown(screen.getByRole('option', { name: /模型/ }))
+    expect(onPick).toHaveBeenCalledWith('command', 2)
+  })
+
+  it('closes the menu with a key legend that names Tab only when a row drills', () => {
+    const { view, menu } = mount(openState())
+    const legend = () => view.container.querySelector('[data-trigger-menu] > :last-child')?.textContent
+    expect(legend()).toBe('↑↓移动Enter选择Esc关闭')
+    act(() => {
+      menu.set(openState({ groups: [{ source: 'reference', status: 'ready', items: [{ name: 'src/', drill: true }] }] }))
+    })
+    expect(legend()).toBe('↑↓移动Enter选择Tab进入目录Esc关闭')
   })
 
   it('keeps an opted-out source title hidden while its candidates are pending', () => {

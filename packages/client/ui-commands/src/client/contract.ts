@@ -5,7 +5,7 @@
  */
 import type { ComponentType } from 'react'
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
-import type { ClientSessionContext } from '@deepseek-ai/dsh-client-ui-input-trigger/client'
+import type { ClientSessionContext, InputTriggerCandidateCurrent } from '@deepseek-ai/dsh-client-ui-input-trigger/client'
 import type { IconProps } from '@deepseek-ai/dsh-client-ui-primitives'
 
 /** Copy for an option that must be acknowledged before onSelect can run. */
@@ -131,6 +131,23 @@ export interface CommandDecoration {
   readonly ui: CommandUiSpec
 }
 
+/**
+ * The value one settings command holds for a session, published by the
+ * package that owns that setting. The empty-query menu shows it on the
+ * command's row in place of the description; a typed query shows the
+ * description. Read on every empty-query candidate pass.
+ */
+export interface CommandCurrentValue {
+  /** Command name without the leading slash: a host command or a contribution. */
+  readonly name: string
+  /**
+   * Read the value in use.
+   * @param session - the session whose menu is open.
+   * @returns the value, or undefined while it is unknown (the row keeps its description).
+   */
+  current(session: ClientSessionContext): InputTriggerCandidateCurrent | undefined
+}
+
 /** The `ctx.commandUi` service face visible to business packages. */
 export interface CommandUiContract {
   /**
@@ -143,6 +160,11 @@ export interface CommandUiContract {
    * Duplicate names throw at registration.
    */
   decorate(decoration: CommandDecoration): () => void
+  /**
+   * Publish one command's current value for its menu row; effect disposer.
+   * Duplicate names throw at registration.
+   */
+  showCurrent(value: CommandCurrentValue): () => void
   /** Close this command's open popups and confirmations without consuming composer drafts. */
   dismiss(name: string): void
   /** Resolve the per-session popup controller for one session scope (wiring/overlay layer). */
