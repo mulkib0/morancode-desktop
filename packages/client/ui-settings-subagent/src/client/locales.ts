@@ -6,7 +6,7 @@ import type { SettingsFormLabels } from '@deepseek-ai/dsh-client-ui-primitives'
 export type SubagentSettingsLocaleKey =
   | 'overridden' | 'reset' | 'readOnly' | 'unavailable'
   | 'save' | 'saving' | 'saveFailed'
-  | 'subagentTitle' | 'subagentDescription' | 'subagentLimitsTitle'
+  | 'subagentTitle' | 'subagentDescription' | 'subagentValueSummary' | 'subagentValueOff' | 'subagentLimitsTitle'
   | 'subagentMaxDepth'
   | 'subagentDepthHelpLabel' | 'subagentDepthHelp'
   | 'subagentDepthZero' | 'subagentDepthOne' | 'subagentDepthOverride'
@@ -32,6 +32,8 @@ export const en: Record<SubagentSettingsLocaleKey, string> = {
   saveFailed: 'The deployment did not accept these values; they were left for you to correct.',
   subagentTitle: 'Subagent',
   subagentDescription: 'Set Subagent recursion depth, count, and models.',
+  subagentValueSummary: 'Depth {depth} · {count} at once',
+  subagentValueOff: 'Off',
   subagentLimitsTitle: 'Limits',
   subagentMaxDepth: 'Maximum recursion depth',
   subagentDepthHelpLabel: 'About maximum recursion depth',
@@ -71,6 +73,8 @@ export const zh: Record<SubagentSettingsLocaleKey, string> = {
   saveFailed: '本部署没有接受这些值，已保留供你修改。',
   subagentTitle: '子智能体',
   subagentDescription: '设置子智能体的递归层级、数量和模型。',
+  subagentValueSummary: '深度 {depth} · 同时 {count} 个',
+  subagentValueOff: '已关闭',
   subagentLimitsTitle: '运行限制',
   subagentMaxDepth: '最大递归深度',
   subagentDepthHelpLabel: '最大递归深度说明',
@@ -119,6 +123,8 @@ export const ja = {
   'saveFailed': 'デプロイメントがこれらの値を受け付けませんでした。修正のため残されています。',
   'subagentTitle': 'サブエージェント',
   'subagentDescription': 'サブエージェントの再帰深度、数、モデルを設定します。',
+  'subagentValueSummary': '深さ {depth} · 同時 {count} 件',
+  'subagentValueOff': 'オフ',
   'subagentLimitsTitle': '制限',
   'subagentMaxDepth': '最大再帰深度',
   'subagentDepthHelpLabel': '最大再帰深度について',
@@ -158,6 +164,8 @@ export const es = {
   saveFailed: 'El despliegue no aceptó estos valores; quedaron para que usted los corrigiera.',
   subagentTitle: 'Subagente',
   subagentDescription: 'Establezca la profundidad, el recuento y los modelos de recursividad del subagente.',
+  subagentValueSummary: 'Profundidad {depth} · {count} a la vez',
+  subagentValueOff: 'Desactivado',
   subagentLimitsTitle: 'Límites',
   subagentMaxDepth: 'Profundidad máxima de recursividad',
   subagentDepthHelpLabel: 'Acerca de la profundidad máxima de recursividad',
@@ -197,6 +205,8 @@ export const fr = {
   saveFailed: "Le déploiement n'a pas accepté ces valeurs ; ils vous ont été laissés à corriger.",
   subagentTitle: 'Sous-agent',
   subagentDescription: 'Définissez la profondeur, le nombre et les modèles de récursion du sous-agent.',
+  subagentValueSummary: 'Profondeur {depth} · {count} à la fois',
+  subagentValueOff: 'Désactivé',
   subagentLimitsTitle: 'Limites',
   subagentMaxDepth: 'Profondeur de récursion maximale',
   subagentDepthHelpLabel: 'À propos de la profondeur de récursion maximale',
@@ -236,6 +246,8 @@ export const de = {
   saveFailed: 'Die Bereitstellung hat diese Werte nicht akzeptiert. Sie mussten sie korrigieren.',
   subagentTitle: 'Subagent',
   subagentDescription: 'Legen Sie die Rekursionstiefe, Anzahl und Modelle des Subagenten fest.',
+  subagentValueSummary: 'Tiefe {depth} · {count} gleichzeitig',
+  subagentValueOff: 'Aus',
   subagentLimitsTitle: 'Grenzen',
   subagentMaxDepth: 'Maximale Rekursionstiefe',
   subagentDepthHelpLabel: 'Über maximale Rekursionstiefe',
@@ -275,6 +287,8 @@ export const ru = {
   saveFailed: 'Развертывание не приняло эти значения; их оставили вам на исправление.',
   subagentTitle: 'Субагент',
   subagentDescription: 'Установите глубину рекурсии субагента, количество и модели.',
+  subagentValueSummary: 'Глубина {depth} · {count} одновременно',
+  subagentValueOff: 'Выкл.',
   subagentLimitsTitle: 'Пределы',
   subagentMaxDepth: 'Максимальная глубина рекурсии',
   subagentDepthHelpLabel: 'О максимальной глубине рекурсии',
@@ -314,6 +328,8 @@ export const pt = {
   saveFailed: 'A implantação não aceitou esses valores; eles foram deixados para você corrigir.',
   subagentTitle: 'Subagente',
   subagentDescription: 'Defina a profundidade, a contagem e os modelos de recursão do subagente.',
+  subagentValueSummary: 'Profundidade {depth} · {count} ao mesmo tempo',
+  subagentValueOff: 'Desativado',
   subagentLimitsTitle: 'Limites',
   subagentMaxDepth: 'Profundidade máxima de recursão',
   subagentDepthHelpLabel: 'Sobre a profundidade máxima de recursão',

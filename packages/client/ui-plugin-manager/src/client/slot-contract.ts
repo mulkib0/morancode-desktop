@@ -30,6 +30,18 @@ export interface PluginConfigViewProps {
   readonly form?: ConfigPageForm | undefined
 }
 
+/**
+ * What the Plugins page asks an official plugin entry (`plugins.item`) to render. Beyond
+ * {@link PluginConfigViewProps}, `value` renders the entry's current settings as one short
+ * inline phrase at the card's end, or nothing when the entry has none worth showing.
+ */
+export interface PluginItemViewProps {
+  /** `summary` renders the one-liner, `value` the current settings phrase, `page` the form with its save control. */
+  readonly view: 'summary' | 'value' | 'page'
+  /** Host-owned configuration values and write actions for this page's entry. */
+  readonly form?: ConfigPageForm | undefined
+}
+
 /** One row of a bundle as a detail contribution sees it. */
 export interface PluginRowRef {
   /** The row id as the bundle's patch declares it. */
@@ -144,13 +156,14 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
     /**
      * One official plugin the Plugins page lists in its Official group after
      * the official bundles: `label` is the card's title and `order` its place.
-     * The page renders the entry as the card's one-liner (`view: 'summary'`)
-     * and, once the card is opened, as the body of the plugin's own page
+     * The page renders the entry as the card's one-liner (`view: 'summary'`),
+     * as the current-settings phrase at the card's end (`view: 'value'`), and,
+     * once the card is opened, as the body of the plugin's own page
      * (`view: 'page'`). OCCUPIED by the official settings pages, one companion
      * package per host-plane namespace; a bundle's configuration belongs in
      * `plugins.bundle.config` or `plugins.row.config` instead.
      */
-    'plugins.item': { kind: 'list'; scope: 'root'; owner: PluginConfigViewProps }
+    'plugins.item': { kind: 'list'; scope: 'root'; owner: PluginItemViewProps }
     /**
      * A bundle's own configuration, keyed by the bundle's package name and
      * rendered on the bundle's page between its description and its rows

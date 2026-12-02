@@ -17,7 +17,7 @@ export type SubagentCardProps = PropsRuntime<'plugins.item'>
 /**
  * Render the available Subagent settings with one configuration page and save footer.
  * @param props - Locale, both form snapshots, and their shared actions.
- * @returns The summary or the available settings form.
+ * @returns The summary, the current limits phrase (or nothing while unset), or the available settings form.
  */
 export function SubagentCard(props: SubagentCardProps) {
   const { t } = props
@@ -25,6 +25,12 @@ export function SubagentCard(props: SubagentCardProps) {
   const models = props.useSubagentModelSelectionCard(snapshot => snapshot)
   const headingId = useId()
   if (props.view === 'summary') return t('subagentDescription')
+  if (props.view === 'value') {
+    const depth = limits.maxDepth.text, count = limits.maxActiveSubagents.text
+    if (!limits.available || !/^\d+$/.test(depth)) return null
+    if (depth === '0') return t('subagentValueOff')
+    return /^\d+$/.test(count) ? t('subagentValueSummary', { depth, count }) : null
+  }
   const state = subagentCardShell(limits, models)
   return (
     <SettingsForm labels={formLabels(t)}

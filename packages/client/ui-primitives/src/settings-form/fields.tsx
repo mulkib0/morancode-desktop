@@ -6,7 +6,7 @@
  * single point where a draft becomes a document mutation.
  */
 
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { IconInfoOutlineRegular } from '../icons/index.tsx'
 import { Tag } from '../Tag.tsx'
 import css from './fields.module.css'
@@ -146,6 +146,73 @@ export function SettingsSecretField(props: Pick<SettingsFieldProps, 'id' | 'labe
         onChange={(event) => { props.onEdit(event.target.value) }}
       />
       <p className={css.hint}>{props.hint}</p>
+    </div>
+  )
+}
+
+/** One choice of a {@link SettingsChoiceField}. */
+export interface SettingsChoice {
+  /** Draft text this choice stages, in the field's stored unit. */
+  text: string
+  /** Localized label in the unit people read. */
+  label: string
+}
+
+/**
+ * A staged value field offered as a row of choices. The choices are the
+ * owner's: a stored value outside them stays visible as a choice the owner
+ * appends, so the control never hides or rewrites what the field holds.
+ * Arrow keys move the selection, as in a radio group.
+ * @param props - the field's copy, its choices, its staged text, and the edit actions.
+ * @returns the labelled radio group.
+ */
+export function SettingsChoiceField(props: Omit<SettingsFieldProps, 'invalidLabel' | 'invalid'> & {
+  /** Choices in display order. */
+  choices: readonly SettingsChoice[]
+}) {
+  const group = useRef<HTMLDivElement>(null)
+  const labelId = `${props.id}-label`
+  const hintId = `${props.id}-hint`
+  const current = props.choices.findIndex(choice => choice.text === props.text)
+  const move = (event: KeyboardEvent<HTMLButtonElement>, index: number): void => {
+    const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0
+    if (step === 0) return
+    event.preventDefault()
+    const next = (index + step + props.choices.length) % props.choices.length
+    props.onEdit((props.choices[next] as SettingsChoice).text)
+    group.current?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus()
+  }
+  return (
+    <div className={css.field}>
+      <div className={css.head}>
+        <span className={css.label} id={labelId}>{props.label}</span>
+        {props.overridden
+          ? (
+            <span className={css.badges}>
+              <Tag tone="neutral">{props.overriddenLabel}</Tag>
+              <button type="button" className={css.reset} disabled={props.disabled} onClick={props.onReset}>{props.resetLabel}</button>
+            </span>
+          )
+          : null}
+      </div>
+      <div ref={group} id={props.id} className={css.choices} role="radiogroup" aria-labelledby={labelId} aria-describedby={hintId}>
+        {props.choices.map((choice, index) => (
+          <button
+            key={choice.text}
+            type="button"
+            role="radio"
+            className={css.choice}
+            aria-checked={index === current}
+            tabIndex={index === (current === -1 ? 0 : current) ? 0 : -1}
+            disabled={props.disabled}
+            onClick={() => { props.onEdit(choice.text) }}
+            onKeyDown={(event) => { move(event, index) }}
+          >
+            {choice.label}
+          </button>
+        ))}
+      </div>
+      <p id={hintId} className={css.hint}>{props.hint}</p>
     </div>
   )
 }
