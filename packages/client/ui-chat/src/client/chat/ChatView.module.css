@@ -263,14 +263,15 @@
   }
 }
 
-/* Same offset and height as the completed Turn's tail actions row. */
+/* Same offset and minimum height as the completed Turn's tail actions row; a taller
+   `conversation.chat.running` occupant grows the row (MoRan: was a fixed height). */
 .runningContent {
   display: inline-flex;
   align-items: center;
   min-width: 0;
   gap: 6px;
   margin-top: 4px;
-  height: calc(28px + var(--dsh-content-font-delta, 0px));
+  min-height: calc(28px + var(--dsh-content-font-delta, 0px));
 }
 
 .runningText {

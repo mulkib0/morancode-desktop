@@ -2,23 +2,29 @@
 
 import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots'
 import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
 import { zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/zh.ts'
 import { RunningStatus } from '../src/client/chat/RunningStatus.tsx'
+import type { RunningStatusOwnerProps } from '../src/client/contract/slots.ts'
 import { zh } from '../src/client/locale.ts'
 
 const t = makeTranslate(zh, commonZh)
 
+type RunningSlot = PropsRenderSlots<'conversation.chat.running'>['renderSlot']
+/** No occupant: the Slot renders the owner's fallback. */
+const emptySlot: RunningSlot = (_name, _owner, options) => options?.fallback ?? null
+
 beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(5_000) })
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
-function statusHarness(startTime?: number) {
-  const view = render(<RunningStatus startTime={startTime} paused={false} t={t} />)
+function statusHarness(startTime?: number, renderSlot: RunningSlot = emptySlot) {
+  const view = render(<RunningStatus startTime={startTime} paused={false} t={t} renderSlot={renderSlot} />)
   return {
     ...view,
     content: () => view.container.querySelector('[data-chat-running] > :last-child'),
     set: (nextStartTime?: number, paused = false) => {
-      view.rerender(<RunningStatus startTime={nextStartTime} paused={paused} t={t} />)
+      view.rerender(<RunningStatus startTime={nextStartTime} paused={paused} t={t} renderSlot={renderSlot} />)
     },
   }
 }
@@ -78,5 +84,25 @@ describe('RunningStatus', () => {
     view.set(1_000)
     expect(view.content()?.textContent).toBe('深度求索中，用时 9秒 ···')
     expect(vi.getTimerCount()).toBe(1)
+  })
+
+  it('hands the elapsed time to a content occupant and keeps the row, divider, and announcement', () => {
+    const owners: RunningStatusOwnerProps[] = []
+    const occupied: RunningSlot = (name: string, owner: object) => {
+      expect(name).toBe('conversation.chat.running')
+      const running = owner as RunningStatusOwnerProps
+      owners.push(running)
+      return <span data-occupant>{running.duration ?? 'none'}</span>
+    }
+    const view = statusHarness(undefined, occupied)
+    expect(view.content()?.textContent).toBe('none')
+    view.set(1_000)
+    expect(view.content()?.textContent).toBe('4秒')
+    expect(owners.at(-1)).toEqual({ duration: '4秒', active: true })
+    expect(view.content()?.querySelector('[data-shimmer]')).toBeNull()
+    expect(view.getByRole('status').textContent).toBe('深度求索中')
+    view.rerender(<RunningStatus startTime={1_000} paused={false} holding t={t} renderSlot={occupied} />)
+    expect(owners.at(-1)).toEqual({ duration: '4秒', active: false })
+    expect(view.queryByRole('status')).toBeNull()
   })
 })

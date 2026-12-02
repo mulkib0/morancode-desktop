@@ -259,3 +259,51 @@
 @media (hover: none) {
   .inspectButton { opacity: 1; }
 }
+
+/* MoRan: 정본 시트 단계 줄. 이름은 본문 글자, 나머지는 보조 글자, 이름과 설명 사이는 점 없이 8px. */
+.root {
+  color: var(--dsw-alias-label-secondary);
+}
+
+@media (hover: hover) {
+  .root:hover {
+    color: var(--dsw-alias-label-primary);
+  }
+}
+
+.title {
+  color: var(--dsw-alias-label-primary);
+}
+
+.sep {
+  width: 0;
+  margin: 0 0 0 8px;
+}
+
+/* MoRan: 펼친 명령은 정본 '명령 카드'다(모서리 12, 머리 36). 줄이 머리가 되고 터미널이 그 아래 바탕에 놓인다. */
+.card:has(> .root[aria-expanded='true']) {
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px var(--dsw-alias-border-l3);
+  overflow: hidden;
+}
+
+.card:has(> .root[aria-expanded='true']) > .root {
+  height: calc(36px + var(--dsh-content-font-delta, 0px));
+  padding: 0 12px;
+  background: var(--dsw-alias-card-fill);
+  border-bottom: 1px solid var(--dsw-alias-border-l2);
+}
+
+.card:has(> .root[aria-expanded='true']) :is(.terminal, .ioCard) {
+  --dsl-terminal-radius: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--dsw-alias-bg-base);
+}
+
+.okMark {
+  flex: none;
+  margin-left: auto;
+  color: var(--dsw-alias-state-success-primary);
+}

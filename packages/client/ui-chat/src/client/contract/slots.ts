@@ -378,10 +378,18 @@ export interface ChatFlowOwnerProps extends Pick<ChatNodeOwnerProps,
   readonly deferCollapse: boolean
 }
 
+/** Elapsed-time copy handed to the running status content. */
+export interface RunningStatusOwnerProps {
+  /** Localized elapsed time of the current Turn; absent until its start time is known. */
+  readonly duration: string | undefined
+  /** False while the status holds its slot hidden after the Session stopped. */
+  readonly active: boolean
+}
+
 /** Full props of the Chat-owned flow renderer. */
 export type ChatFlowSlotProps =
   PropsRuntime<'conversation.chat.flow'>
-  & PropsRenderSlots<'conversation.chat.node'>
+  & PropsRenderSlots<'conversation.chat.node' | 'conversation.chat.running'>
   & PropsRenderFactories
   & PropsStore<ChatStore>
   & InjectFace<ChatFlowDataInjected>
@@ -449,6 +457,12 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
      * because the slot adds no element and no flow gap.
      */
     'conversation.chat.end': { kind: 'list'; scope: 'session' }
+    /**
+     * Icon and text of the running status row. The flow keeps the row, its
+     * divider, its live announcement, and its clock; without an occupant the
+     * shipped icon and shimmering label render.
+     */
+    'conversation.chat.running': { kind: 'single'; scope: 'session'; inline: true; owner: RunningStatusOwnerProps }
     /**
      * Final Chat node renderer, keyed by `ChatNodeKind`. The component receives
      * the typed node, shared Chat actions, and Turn-data hook. Reusing a key

@@ -4,7 +4,9 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { HeroFramePassThrough, MoranBrandMark, MoranBrandName, MoranHeroMark } from '../src/client/Brand.tsx'
 import type { MoranAppVersionRowProps } from '../src/client/contract.ts'
+import { MARK_STROKE } from '../src/client/logo-paths.ts'
 import { MoranAppVersionRow } from '../src/client/SettingsRows.tsx'
+import { WELCOME_NOTICE_CSS } from '../src/client/welcome-notice-style.ts'
 
 afterEach(cleanup)
 
@@ -50,5 +52,20 @@ describe('설정 버전 줄', () => {
     } as Partial<MoranAppVersionRowProps> as MoranAppVersionRowProps
     render(<MoranAppVersionRow {...props} />)
     expect(screen.getByText('현재 버전: 1.0.051')).toBeTruthy()
+  })
+})
+
+describe('첫 실행 안내 꼴', () => {
+  it('모든 규칙이 data-welcome-notice를 품은 대화상자에만 걸린다', () => {
+    const rules = WELCOME_NOTICE_CSS.split('}').filter(rule => rule !== '')
+    expect(rules).toHaveLength(5)
+    for (const rule of rules) expect(rule.startsWith('[role="dialog"]:has([data-welcome-notice])')).toBe(true)
+  })
+
+  it('제목 앞 로고 마스크는 정본 M 선과 점 다섯 고리를 그린다', () => {
+    const encoded = /url\("data:image\/svg\+xml,([^"]+)"\)/.exec(WELCOME_NOTICE_CSS)?.[1]
+    const svg = decodeURIComponent(encoded ?? '')
+    expect(svg).toContain(`d="${MARK_STROKE}"`)
+    expect(svg.match(/<circle /g)).toHaveLength(5)
   })
 })

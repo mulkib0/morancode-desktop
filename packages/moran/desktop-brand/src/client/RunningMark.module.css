@@ -1,0 +1,76 @@
+/* 진행 표시 2번 '타일 그리기'. 로고 색은 desktop-theme의 --moran-logo-* 토큰이다. 높이 40은 ui-chat 진행 줄의 최소 높이 28을 늘린다. */
+.root {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: calc(40px + var(--dsh-content-font-delta, 0px));
+}
+
+.tile {
+  flex: none;
+  width: calc(32px + var(--dsh-content-font-delta, 0px));
+  height: calc(32px + var(--dsh-content-font-delta, 0px));
+}
+
+.face {
+  fill: var(--moran-logo-tile);
+}
+
+.line {
+  fill: none;
+  stroke: var(--moran-logo-line);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dot {
+  fill: var(--moran-logo-tile);
+  stroke: var(--moran-logo-line);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .line {
+    stroke-dasharray: 100;
+    animation: moran-running-draw 3s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  }
+
+  .dot {
+    animation: moran-running-pop 3s cubic-bezier(0.2, 0.8, 0.2, 1) infinite backwards;
+    animation-delay: var(--moran-running-dot-delay, 0s);
+  }
+}
+
+@keyframes moran-running-draw {
+  0% { stroke-dashoffset: 100; }
+  45%, 80% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -100; }
+}
+
+@keyframes moran-running-pop {
+  0%, 8% { scale: 0; }
+  18% { scale: 1.3; }
+  26%, 82% { scale: 1; }
+  95%, 100% { scale: 0; }
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: calc(16px + var(--dsh-content-font-delta, 0px));
+}
+
+.status {
+  color: var(--dsw-alias-label-primary);
+  font-size: calc(13px + var(--dsh-content-font-delta, 0px));
+}
+
+.time {
+  color: var(--dsw-alias-label-secondary);
+  font-size: calc(11px + var(--dsh-content-font-delta, 0px));
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

@@ -390,3 +390,47 @@
 @media (hover: none) {
   .inspectButton { opacity: 1; }
 }
+
+/* MoRan: 정본 시트 단계 줄(아이콘 + 이름 + 대상). 이름은 본문 글자, 나머지는 보조 글자,
+   이름과 대상 사이는 점 없이 8px, 파일 대상은 고정폭 12px. */
+.root .row {
+  color: var(--dsw-alias-label-secondary);
+}
+
+@media (hover: hover) {
+  .root .row:hover {
+    color: var(--dsw-alias-label-primary);
+  }
+}
+
+.root .title {
+  color: var(--dsw-alias-label-primary);
+}
+
+.root .sep {
+  width: 0;
+  margin: 0 0 0 8px;
+}
+
+.root :is(.fileLink, .fileLinks) {
+  font-family: var(--ds-font-family-code);
+  font-size: calc(var(--dsh-content-font-size-secondary, 13px) - 1px);
+}
+
+/* MoRan: 펼친 파일 수정 줄은 정본 '파일 수정 카드'다. 줄이 머리(36, 옅은 면, 아래 선)가 되고 diff가 그 아래 바탕에 놓인다. */
+.root:is([data-variant='edit'], [data-variant='write']) > [data-open] {
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px var(--dsw-alias-border-l3);
+  overflow: hidden;
+}
+
+.root:is([data-variant='edit'], [data-variant='write']) > [data-open] .row {
+  height: calc(36px + var(--dsh-content-font-delta, 0px));
+  padding: 0 12px;
+  background: var(--dsw-alias-card-fill);
+  border-bottom: 1px solid var(--dsw-alias-border-l2);
+}
+
+.root:is([data-variant='edit'], [data-variant='write']) > [data-open] .diffBody {
+  margin: 0;
+}

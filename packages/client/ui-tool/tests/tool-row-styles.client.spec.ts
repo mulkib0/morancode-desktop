@@ -34,17 +34,17 @@ describe('expanded command wrapping', () => {
 
 describe('ToolRow.module.css summary line', () => {
   it.each([
-    ['ToolRow', '../src/client/tool/components/ToolRow.module.css'],
-    ['BashRow', '../src/client/tool/toolviews/bash-sample.module.css'],
-  ] as const)('%s leaves row text color to the shared disclosure header', (_name, path) => {
-    // The header supplies tertiary at rest and secondary on hover; a tool sheet
-    // that restates a row text color, or brightens the row text on hover, would
-    // pin one state against the shared process-row colors. The Inspect button
-    // keeps its own solid hover fill and is not row text.
+    ['ToolRow', '../src/client/tool/components/ToolRow.module.css', '.root .title'],
+    ['BashRow', '../src/client/tool/toolviews/bash-sample.module.css', '.title'],
+  ] as const)('%s names the step in body text and drops the separator dot (MoRan sheet step row)', (_name, path, title) => {
+    // MoRan: the brand sheet's step row reads [icon] name target; the name keeps the body
+    // color in every state, and the row text rests secondary instead of tertiary.
     const sheet = readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, ' ')
-    expect(sheet).not.toMatch(/\.(title|summary|summarySuffix)\s*\{[^{}]*\bcolor:/)
-    expect(sheet).not.toMatch(/:hover\s+\.(title|summary|summarySuffix)\b/)
+    expect(sheet.match(new RegExp(`\\}\\s*\\${title.replaceAll(' ', '\\s+\\')}\\s*\\{([^{}]*)\\}`, 'g'))?.at(-1))
+      .toContain('color: var(--dsw-alias-label-primary)')
+    expect(sheet).toMatch(/\.sep\s*\{\s*width: 0;\s*margin: 0 0 0 8px;\s*\}/)
+    expect(sheet).not.toMatch(/\.(summary|summarySuffix)\s*\{[^{}]*\bcolor:/)
   })
 
   it('keeps the summary suffix on one line and unshrunk', () => {
