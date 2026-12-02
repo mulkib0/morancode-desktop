@@ -1,12 +1,16 @@
 {
   "settings.models": {
     "welcomeBody": {
-      "ko": "MoRanCode Desktop은 지금 알파예요. 아직 다듬을 곳이 많고, 기능은 앞으로 빠르게 바뀔 수 있어요.\n\n불편한 점이나 바라는 점이 있으면 MoRan에 알려 주세요.",
-      "why": "원문은 DeepSeek Harness 0.2 미리보기와 전 세계 개발자 생태계 이야기라 MoRanCode에 맞지 않는다. 알파라는 사실만 남겨 다시 썼다(로그인 없이 API 키로 여는 길이 생겨 '교사 계정 전용'은 뺐다, 2026-12-01). 문단 나눔(\\n\\n)은 원문대로 둘이다"
+      "ko": "기능과 화면이 자주 바뀔 수 있어요. 불편한 점이나 바라는 점은 MoRan에 알려 주세요.",
+      "why": "원문은 DeepSeek Harness 0.2 미리보기와 전 세계 개발자 생태계 이야기라 MoRanCode에 맞지 않는다. 리브랜딩 first-run-notice 1번(정돈한 알림 상자)대로 두 문장 한 문단으로 덜었다(2026-12-02)"
     },
     "welcomeTitle": {
-      "ko": "알파 안내",
-      "why": "본문을 알파 안내로 바꿨으니 제목도 맞춘다(정본 배지 '알파')"
+      "ko": "알파 버전이에요",
+      "why": "리브랜딩 first-run-notice 1번 제목(정본 배지 '알파')"
+    },
+    "welcomeContinue": {
+      "ko": "시작하기",
+      "why": "리브랜딩 first-run-notice 1번: 안내를 닫으면 바로 첫 작업으로 가므로 '계속' 대신 '시작하기'"
     },
     "onboardingSaving": {
       "ko": "저장 중…",
@@ -55,6 +59,14 @@
     "message.stopped": {
       "ko": "멈춤",
       "why": "용어 통일: 'Stopped'를 여러 이름공간에서 같은 말로"
+    },
+    "chat.deepDiving": {
+      "ko": "생각 중",
+      "why": "리브랜딩 running-status 2번(타일 그리기): 진행 줄 상태는 짧게 '생각 중'"
+    },
+    "chat.deepDivingFor": {
+      "ko": "생각 중 · {duration}",
+      "why": "리브랜딩 running-status 2번(타일 그리기): 진행 줄 상태는 짧게 '생각 중'. 진행 표시 슬롯이 없을 때의 고래 줄도 같은 문구로 맞춘다"
     }
   },
   "desktop-shell": {
@@ -179,6 +191,18 @@
     "locked": {
       "ko": "선생님이 정했어요",
       "why": "C0가 더한 잠금 표시 키(수업이 정한 권한 · 프리셋). 학생에게는 선생님이 정했다는 사실만 보이면 된다(U2, 2026-12-01)"
+    },
+    "preset.readOnly.description": {
+      "ko": "파일을 읽기만 해요",
+      "why": "리브랜딩 permission-mode-menu 1번(정돈한 목록): 권한 메뉴 줄 설명"
+    },
+    "preset.workspaceWrite.description": {
+      "ko": "이 폴더 안에서만 만들고 고쳐요",
+      "why": "리브랜딩 permission-mode-menu 1번(정돈한 목록): 권한 메뉴 줄 설명"
+    },
+    "preset.fullAccess.description": {
+      "ko": "어디든 고치고 명령을 실행해요",
+      "why": "리브랜딩 permission-mode-menu 1번(정돈한 목록): 권한 메뉴 줄 설명"
     }
   },
   "settings.permission": {
@@ -189,8 +213,48 @@
   },
   "command": {
     "description.permission": {
-      "ko": "권한 모드를 바꿔요 (샌드박스 모드 + 승인 정책)",
-      "why": "비전 검수(vision-1·2) 반영"
+      "ko": "AI가 고칠 수 있는 범위를 바꿔요",
+      "why": "리브랜딩 command-menu 7번(교사 일 순서): 칸 줄 설명(샌드박스·승인 정책 용어를 뺐다)"
+    },
+    "section.create": {
+      "ko": "자료 만들기",
+      "why": "리브랜딩 command-menu 7번(교사 일 순서): 빈 질의 첫 칸 제목"
+    },
+    "section.chat": {
+      "ko": "대화 다루기",
+      "why": "리브랜딩 command-menu 7번(교사 일 순서): 빈 질의 둘째 칸 제목"
+    },
+    "section.settings": {
+      "ko": "이 대화 설정",
+      "why": "리브랜딩 command-menu 7번(교사 일 순서): 빈 질의 셋째 칸 제목"
+    },
+    "label.feedback": {
+      "ko": "의견",
+      "why": "리브랜딩 command-menu 7번(교사 일 순서): 교사에게 '피드백'은 학생 평가로 읽혀 '의견'"
+    },
+    "label.compact": {
+      "ko": "요약",
+      "why": "리브랜딩 command-menu 7번(교사 일 순서): '압축'은 파일 압축으로 읽혀 '요약'"
+    },
+    "description.goal": {
+      "ko": "긴 작업의 방향을 정해요",
+      "why": "리브랜딩 command-menu 7번(교사 일 순서): 칸 줄 설명"
+    },
+    "description.plan": {
+      "ko": "바로 하지 않고 순서부터 짜요",
+      "why": "리브랜딩 command-menu 7번(교사 일 순서): 칸 줄 설명"
+    },
+    "description.feedback": {
+      "ko": "MoRan 팀에 알려요",
+      "why": "리브랜딩 command-menu 7번(교사 일 순서): 칸 줄 설명"
+    },
+    "description.compact": {
+      "ko": "지난 대화를 짧게 줄여요",
+      "why": "리브랜딩 command-menu 7번(교사 일 순서): 칸 줄 설명"
+    },
+    "description.export": {
+      "ko": "기록을 ZIP 파일로 저장해요",
+      "why": "리브랜딩 command-menu 7번(교사 일 순서): 칸 줄 설명"
     }
   },
   "pluginManager": {
@@ -311,6 +375,42 @@
     "subagentCapacityHelpLabel": {
       "ko": "동시 실행 수 안내",
       "why": "플러그인 화면 01 정돈 시안 적용(2026-12-01): 라벨과 맞춤"
+    }
+  },
+  "question": {
+    "wait.countdown": {
+      "ko": "{seconds}초 뒤 답 없이 진행",
+      "why": "리브랜딩 question-card 1번: 시간이 지나면 답 없이 작업이 이어진다는 것을 시계 옆 짧은 글로('이어서 진행해요'는 무엇이 이어지는지 흐림)"
+    }
+  },
+  "slash.menu": {
+    "drill.hint": {
+      "ko": "폴더 열기",
+      "why": "리브랜딩 reference-menu 1번: 폴더 줄 Tab 안내"
+    },
+    "keys.move": {
+      "ko": "이동",
+      "why": "리브랜딩 command-menu 7번·reference-menu 1번: 메뉴 아래 키 안내 줄"
+    },
+    "keys.moveKey": {
+      "ko": "↑↓",
+      "why": "리브랜딩 command-menu 7번·reference-menu 1번: 메뉴 아래 키 안내 줄"
+    },
+    "keys.pick": {
+      "ko": "고르기",
+      "why": "리브랜딩 command-menu 7번·reference-menu 1번: 메뉴 아래 키 안내 줄"
+    },
+    "keys.pickKey": {
+      "ko": "Enter",
+      "why": "리브랜딩 command-menu 7번·reference-menu 1번: 메뉴 아래 키 안내 줄"
+    },
+    "keys.close": {
+      "ko": "닫기",
+      "why": "리브랜딩 command-menu 7번·reference-menu 1번: 메뉴 아래 키 안내 줄"
+    },
+    "keys.closeKey": {
+      "ko": "Esc",
+      "why": "리브랜딩 command-menu 7번·reference-menu 1번: 메뉴 아래 키 안내 줄"
     }
   }
 }
