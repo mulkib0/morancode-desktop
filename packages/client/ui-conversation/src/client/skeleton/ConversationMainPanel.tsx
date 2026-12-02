@@ -11,7 +11,7 @@ const CONTENT_SLOTS = { widthControls: ConversationWidthControls }
  * @returns the unchanged root, Header, content, and width-control subtree.
  */
 export function ConversationMainPanel(props: ConversationSlotProps) {
-  const { sessionId, useSession, useSessions, useConversation, renderSlot, renderFactorySlot } = props
+  const { sessionId, useSession, useSessions, useConversation, useClaimedStart, renderSlot, renderFactorySlot } = props
   const session = useSession(s => s)
   const conversation = useConversation(s => s)
   const shellPhase = session === undefined || conversation === undefined
@@ -19,6 +19,8 @@ export function ConversationMainPanel(props: ConversationSlotProps) {
     : conversationPhase(session, conversation)
   const openState = session?.openState
   const summaryBlank = useSessions(s => sessionId === undefined ? undefined : s.byId[sessionId]?.blank)
+  // A plugin that draws this Session's start itself (ctx.conversation.starts) replaces the home.
+  const claimedStart = useClaimedStart(claimed => claimed)
 
   // While a session is still replaying (loading + blank) the hero/docked
   // choice is unknowable — render the composer hidden instead of flashing
@@ -31,7 +33,7 @@ export function ConversationMainPanel(props: ConversationSlotProps) {
   // after one fails (`error`) for the same reason — there is no history.
   const settling = sessionId !== undefined && shellPhase === 'blank' && openState === 'loading' && summaryBlank !== true
   const hero = sessionId === undefined
-    || (shellPhase === 'blank' && (openState === 'open' || summaryBlank === true))
+    || (!claimedStart && shellPhase === 'blank' && (openState === 'open' || summaryBlank === true))
   const phase = settling ? 'settling' : hero ? 'hero' : 'active'
 
   return (

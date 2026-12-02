@@ -187,6 +187,8 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'session/provider-credentials-unavailable': Record<string, never>
     'session/provider-models-unavailable': { readonly provider: string }
     'session/model-unavailable': { readonly provider: string; readonly model: string }
+    /** The Session is locked to another route (`model/lock`); nothing was recorded and the default model is unchanged. */
+    'session/model-locked': { readonly provider: string; readonly model: string; readonly locked: { readonly provider: string; readonly model: string } }
     'session/conflict': {
       readonly sessionId: SessionId
       readonly requestedCwd: string
@@ -195,6 +197,8 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'session/projections-unavailable': Record<string, never>
     'session/writer-held': { readonly sessionId: SessionId }
     'session/agent-busy': { readonly reason: string }
+    /** A registered prompt admission policy refused the prompt; the message is that policy's guidance and `reason` its stable code. */
+    'session/prompt-refused': { readonly sessionId: SessionId; readonly reason: string }
     'session/invalid-time-zone': { readonly value: string }
     'session/workspace-attach-failed': { readonly sessionId: SessionId; readonly workspaceId: string }
     'agent-preset/conflict': {

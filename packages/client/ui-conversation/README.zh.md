@@ -110,6 +110,10 @@ root 作用域的 `conversation.session.header.views.actions` list 有注册项�
 
 blank Session 保留 header 的 leading 与 corner 控件，包括右侧栏展开入口，同时隐藏标题、actions、utilities 和 View tabs。选择 Workspace 会创建这些控件所需的 Session，无需先发送消息。没有选中 Session 时，strict header 不挂载；常驻 header 在所有平台都保留与 blank Session 相同的 40px 行，因此绑定 Workspace 前后 Hero 输入卡片的高度位置不变；在 macOS 桌面上，这一行同时是窗口拖拽行。侧栏各入口仍遵循自身的数据与执行环境要求。 已开始的 Session 在可用 View 少于两个时使用单行标题栏，仅在渲染标签行时保留其高度。标题与 actions 放不下时，标题区域会裁剪它们，并在 utilities 之前渐隐其末端；utilities 始终完整可见且可点击；标题与 actions slot 中的浮层通过 portal 渲染，不受该裁剪影响。
 
+插件通过 `conversation.session.header.below` list Slot 在标题行下方、View tabs 上方按 order 升序添加整宽行。这些行仅在 header 显示 Session chrome 时渲染，固定在 scrollport 之上，本身不占高度，因此由各条目决定何时有内容并自行负责间距。
+
+自行绘制 blank Session 起始内容的插件通过 `ctx.conversation.starts.claim(sessionId)` 认领该 Session 的起始画面，返回值用于释放认领。只要仍有认领，该 Session 就显示其 header 与停靠的 composer，而不是 Hero；起始内容由认领方绘制在 `conversation.start.body` 中，或放在 `conversation.input.dock` 中。`conversation.start.body` 是位于 scrollport 顶部、Session 视图之上的列表 Slot，仅在认领期间渲染，并随对话记录一起滚动。其他 blank Session 仍显示 Hero。 插件还可以通过 `ctx.conversation.placeholders.set(sessionId, text)` 用自己的本地化文字替换可用 composer 的默认占位文字；传入 `undefined` 恢复默认，Hero、缺少 Workspace 以及已设置 block 时仍使用各自的占位文字。 自行说明 Host 拒绝 prompt 原因的插件通过 `ctx.conversation.refusals.claim(reason)` 认领该原因，返回值用于释放认领。只要某个原因仍有认领，composer 就不会在失败 toast 中提示 `details.reason` 为该原因的 `session/prompt-refused` 失败；其他拒绝仍显示 toast。
+
 Session Header 持有末尾的更多按钮，在 utility 贡献之后渲染共享 `contextMenu.button` factory。本包声明 `sessionHeader` 右键菜单目标 `{ sessionId }`，独立于会话行右键操作；Header 菜单提供者导入本包的 client 类型。只要仍注册有其他 Header 菜单提供者，未挂载导出插件时按钮也可用；没有任何提供者时隐藏。各提供者在菜单打开时决定自己的条目及可用性。[右键菜单](../ui-context-menu/README.zh.md)负责按钮开关与可访问性；[会话日志导出](../../session-query/session-log-export/README.zh.md)负责导出操作与全局下载弹窗。
 
 View 选择规则固定：有效且已注册的持久化选择优先，其次是已注册的 `chat`，否则不渲染 View；绝不选择第一个已注册 View。Shell phase 只组合 Session lifecycle 与 active-target set，不读取任何 target-specific 快照。

@@ -9,7 +9,18 @@ import { readFile } from 'node:fs/promises'
 import { homedir, tmpdir } from 'node:os'
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 
-/** 게이트웨이 호출에 쓰는 자격 증명. CLI `credentials.ts`의 `MoranCredentials`에서 필요한 필드만. */
+/** `credentials.json`의 `classroom`(데스크톱이 로그인할 때만 쓴다). */
+export interface MoranStoredClassroom {
+  /** 서버가 준 반 id. 지금 서버는 이름만 준다. */
+  readonly id?: string
+  /** 반 이름(앞뒤 공백 제거, 비어 있지 않다). */
+  readonly name: string
+}
+
+/**
+ * 게이트웨이 호출과 계정 서비스에 쓰는 자격 증명. CLI `credentials.ts`의 `MoranCredentials`에서 필요한 필드와
+ * 데스크톱이 더한 선택 필드(`userId`, `classroom`). 선택 필드는 꼴이 맞지 않으면 없는 것으로 읽는다.
+ */
 export interface MoranCredentials {
   /** 요청 헤더에만 싣는 장기 CLI 토큰. */
   readonly token: string
@@ -19,6 +30,37 @@ export interface MoranCredentials {
   readonly publicUrl: string
   /** 파일의 아이디(앞뒤 공백 제거). 옛 파일에는 없을 수 있다. */
   readonly username?: string
+  /** `teacher`·`student`일 때만 있다. */
+  readonly role?: 'teacher' | 'student'
+  /** 표시 이름(앞뒤 공백 제거). */
+  readonly name?: string
+  /** 학교 이름. */
+  readonly organization?: string
+  /** `/session`의 `user.id`. */
+  readonly userId?: string
+  /** 학생이 든 반. */
+  readonly classroom?: MoranStoredClassroom
+}
+
+/** 이번 실행의 계정으로 읽은 결과. */
+export type MoranAccountCredentials =
+  | { readonly kind: 'ok'; readonly credentials: MoranCredentials }
+  /** 파일이 없거나 쓸 수 없다. */
+  | { readonly kind: 'signed-out' }
+  /** 파일의 계정이 이 실행의 계정별 `DSH_HOME`과 다르다(실행 중 CLI가 다른 계정으로 로그인). */
+  | { readonly kind: 'account-changed' }
+
+function trimmed(value: unknown): string | undefined {
+  return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined
+}
+
+function classroomOf(value: unknown): MoranStoredClassroom | undefined {
+  if (typeof value !== 'object' || value === null) return undefined
+  const record = value as Record<string, unknown>
+  const name = trimmed(record.name)
+  if (name === undefined) return undefined
+  const id = trimmed(record.id)
+  return { ...id === undefined ? {} : { id }, name }
 }
 
 /**
@@ -67,8 +109,38 @@ export async function readMoranCredentials(path: string): Promise<MoranCredentia
     // 주소가 아니면 토큰을 보낼 곳을 정할 수 없다.
     return undefined
   }
-  const username = typeof record.username === 'string' && record.username.trim() !== '' ? record.username.trim() : undefined
-  return { token: token.trim(), origin, publicUrl, ...username === undefined ? {} : { username } }
+  const username = trimmed(record.username)
+  const role = record.role === 'teacher' || record.role === 'student' ? record.role : undefined
+  const name = trimmed(record.name)
+  const organization = trimmed(record.organization)
+  const userId = trimmed(record.userId)
+  const classroom = classroomOf(record.classroom)
+  return {
+    token: token.trim(), origin, publicUrl,
+    ...username === undefined ? {} : { username },
+    ...role === undefined ? {} : { role },
+    ...name === undefined ? {} : { name },
+    ...organization === undefined ? {} : { organization },
+    ...userId === undefined ? {} : { userId },
+    ...classroom === undefined ? {} : { classroom },
+  }
+}
+
+/**
+ * 이번 실행의 계정으로 `credentials.json`을 읽는다. 파일을 매번 다시 읽고, `DSH_HOME`이 계정별 홈 꼴이면 계정 키를 대조한다.
+ * @param moranHome - MoRan 홈(`credentials.json`이 있는 곳).
+ * @param dshHome - 이 실행의 `DSH_HOME`. 계정별 홈 꼴이 아니면(개발용 웹 Host) 대조를 건너뛴다.
+ * @returns 읽은 자격 증명, 또는 로그인 없음·계정 바뀜.
+ */
+export async function readAccountCredentials(moranHome: string, dshHome: string | undefined): Promise<MoranAccountCredentials> {
+  const credentials = await readMoranCredentials(join(moranHome, 'credentials.json'))
+  if (credentials === undefined) return { kind: 'signed-out' }
+  const homeKey = accountKeyOfDshHome(dshHome)
+  if (homeKey !== undefined
+    && (credentials.username === undefined || moranAccountKey(credentials.publicUrl, credentials.username) !== homeKey)) {
+    return { kind: 'account-changed' }
+  }
+  return { kind: 'ok', credentials }
 }
 
 /**

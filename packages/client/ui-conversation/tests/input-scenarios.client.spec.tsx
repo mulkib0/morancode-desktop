@@ -208,6 +208,7 @@ async function scopedBench(register?: (inputTriggers: InputTriggerService) => vo
     retry: undefined,
     useStopShortcut: bindSnapshotSelector(createSnapshotStore<readonly string[]>([])),
     useInputHints: bindSnapshotSelector(createSnapshotStore<readonly ComposerInputHint[]>([])),
+    useRefusalClaims: bindSnapshotSelector(createSnapshotStore<ReadonlySet<string>>(new Set())),
     t: makeTranslate(zh, commonZh),
     variant: 'composer',
     occurrence: 'main',

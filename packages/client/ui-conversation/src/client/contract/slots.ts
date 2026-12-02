@@ -279,6 +279,12 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
       scope: 'session'
       owner: ConversationHeaderCornerOwnerProps
     }
+    /**
+     * Full-width rows below the Session title row and above the View tabs, in ascending order,
+     * drawn only while the header shows its Session chrome. They stay fixed above the scrollport;
+     * the row adds no height of its own, so each entry decides when it has content and owns its spacing.
+     */
+    'conversation.session.header.below': { kind: 'list'; scope: 'session' }
     /** Rows of the View tab row's More menu; the header shows More only while this list has registrations. */
     'conversation.session.header.views.actions': { kind: 'list'; scope: 'root'; owner: ConversationViewActionsOwnerProps }
     /** Registered Conversation target Views, rendered one at a time. */
@@ -303,6 +309,12 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
      * because the docked composer contains them.
      */
     'conversation.input.dock': { kind: 'list'; scope: 'session'; owner: InputZone }
+    /**
+     * Entries at the top of the scrollport, above the Session's views, drawn only while a plugin claims
+     * the Session's start (`ctx.conversation.starts`); they scroll with the transcript, and each entry
+     * decides when it has content.
+     */
+    'conversation.start.body': { kind: 'list'; scope: 'session' }
     /**
      * Floating entries rendered inside the resident composer card; fixed overlays must portal to
      * the document body because the docked composer contains them.
@@ -372,6 +384,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
         'conversation.composer': { kind: 'chain'; scope: 'session' }
         'conversation.composer.bar': { kind: 'single'; scope: 'session-maybe' }
         'conversation.input.dock': { kind: 'list'; scope: 'session' }
+        'conversation.start.body': { kind: 'list'; scope: 'session' }
         'conversation.hero.frame': { kind: 'hoc'; scope: 'root' }
         'conversation.hero.brand.mark': { kind: 'single'; scope: 'root' }
         'conversation.hero.workspace': { kind: 'single'; scope: 'root' }
@@ -471,7 +484,19 @@ export interface ConversationInjected {
   /** Connect and open a blank Session in the selected Workspace. */
   selectWorkspace: (workspaceId: WorkspaceId) => Promise<void>
   /** Session-addressed composer block source, or the stable absent source. */
-  hooks: { composerBlock: ObservableSnapshot<ComposerBlock | undefined> }
+  hooks: {
+    composerBlock: ObservableSnapshot<ComposerBlock | undefined>
+    /** Session-addressed plugin placeholder source, or the stable absent source. */
+    composerPlaceholder: ObservableSnapshot<string | undefined>
+    /** Session-addressed claimed-start source, or the stable unclaimed source. */
+    claimedStart: ObservableSnapshot<boolean>
+  }
+}
+
+/** Claimed-start source injected into the resident main panel and header. */
+export interface ConversationStartInjected {
+  /** Session-addressed claimed-start source, or the stable unclaimed source. */
+  hooks: { claimedStart: ObservableSnapshot<boolean> }
 }
 
 /** Business callbacks injected into the strict Session body. */
@@ -623,6 +648,8 @@ export interface ComposerBarInjected {
     stopShortcut: ObservableSnapshot<readonly string[]>
     /** Fixed input rows shown under the card; empty while the shortcuts service is absent. */
     inputHints: ObservableSnapshot<readonly ComposerInputHint[]>
+    /** Prompt-refusal reasons another plugin explains itself; the failure toast skips them. */
+    refusalClaims: ObservableSnapshot<ReadonlySet<string>>
     /**
      * Live busy-state submission preference: the delivery mode plain Enter
      * and the primary Send button use while the addressed agent is busy.
@@ -690,6 +717,7 @@ export type ConversationSlotProps =
   PropsRuntime<'main.conversation'>
   & PropsRenderSlots<'conversation.header'>
   & PropsRenderFactories
+  & InjectFace<ConversationStartInjected>
 
 /** Inputs shared by main and embedded Conversation content occurrences. */
 export interface ConversationContentInputProps {
@@ -730,6 +758,7 @@ export type ConversationSessionSlotProps =
 export type ConversationHeaderProps =
   PropsRuntime<'conversation.header'>
   & PropsRenderSlots<'conversation.header.leading' | 'conversation.session.header'>
+  & InjectFace<ConversationStartInjected>
 
 /** Full props of the strict Session header. */
 export type ConversationSessionHeaderSlotProps =
@@ -740,6 +769,7 @@ export type ConversationSessionHeaderSlotProps =
     | 'conversation.session.header.actions'
     | 'conversation.session.header.utilities'
     | 'conversation.session.header.corner'
+    | 'conversation.session.header.below'
     | 'conversation.session.header.views.actions'
   >
   & PropsStore<ConversationStore>

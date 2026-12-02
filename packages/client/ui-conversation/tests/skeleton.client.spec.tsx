@@ -140,6 +140,10 @@ function mount(
     nestedSubagent?: boolean
     /** A composer block another plugin raised for this session. */
     composerBlock?: { reason: string }
+    /** Whether another plugin claimed this session's blank start. */
+    claimedStart?: boolean
+    /** A composer placeholder another plugin set for this session. */
+    composerPlaceholder?: string
     /** Mutable view ledger used by registration-order regressions. */
     viewTabs?: ViewTab[]
     /** Persisted ids of unpinned View tabs. */
@@ -322,6 +326,7 @@ function mount(
           retry={undefined}
           useStopShortcut={bindSnapshotSelector(createSnapshotStore<readonly string[]>([]))}
           useInputHints={bindSnapshotSelector(createSnapshotStore<readonly ComposerInputHint[]>([]))}
+          useRefusalClaims={bindSnapshotSelector(createSnapshotStore<ReadonlySet<string>>(new Set()))}
           useNotices={bindSnapshotSelector(wiring.notices)}
           useLexicon={bindSnapshotSelector(wiring.lexicon)}
           useMenuLauncher={bindSnapshotSelector(createSnapshotStore<string | null>(null))}
@@ -373,6 +378,8 @@ function mount(
       ...allowAllAccess,
       useProjection: (() => undefined),
       useComposerBlock: select => select(options.composerBlock),
+      useComposerPlaceholder: select => select(options.composerPlaceholder),
+      useClaimedStart: select => select(options.claimedStart === true),
       useInput,
       inputActions,
       renderSlot,
@@ -390,7 +397,7 @@ function mount(
       </FactoryViewsTestContext.Provider>
     )
   }) as ConversationSlotProps['renderFactorySlot']
-  const runtimeProps: PropsRuntime<'main.conversation'> & Pick<ConversationSlotProps, 'SessionProvider'> = {
+  const runtimeProps: PropsRuntime<'main.conversation'> & Pick<ConversationSlotProps, 'SessionProvider' | 'useClaimedStart'> = {
     usePanelInfo: selector => selector({ activePanelId: null }),
     sessionId,
     SessionProvider,
@@ -404,6 +411,7 @@ function mount(
     useWorkspaces: bindSnapshotSelector(workspaces),
     ...allowAllAccess,
     useProjection: (() => undefined),
+    useClaimedStart: select => select(options.claimedStart === true),
     useInput,
     inputActions,
   }
@@ -489,6 +497,16 @@ describe('ConversationRoot resident composer', () => {
     expect(seat('conversation.input.plan')).toEqual({ locked: true })
   })
 
+  it('shows a plugin placeholder on a live composer, but a raised block keeps its own reason', () => {
+    const live = mount(sessionSnapshotOf(), undefined, undefined, { composerPlaceholder: 'What would a student say?' })
+    expect(live.view.getByRole('textbox').getAttribute('data-placeholder')).toBe('What would a student say?')
+    live.view.unmount()
+    const blocked = mount(sessionSnapshotOf(), undefined, undefined, {
+      composerPlaceholder: 'What would a student say?', composerBlock: { reason: 'select a model first' },
+    })
+    expect(blocked.view.getByRole('textbox').getAttribute('data-placeholder')).toBe('select a model first')
+  })
+
   it('lets the no-workspace posture win over a block', () => {
     // Picking a workspace is the earlier prerequisite; naming a model first
     // would send the user somewhere they cannot act yet.
@@ -564,6 +582,12 @@ describe('ConversationRoot resident composer', () => {
     expect(b.slotCalls).toContain('conversation.session.header.actions')
     expect(b.slotCalls).toContain('conversation.session.header.utilities')
     expect(b.slotCalls).toContain('conversation.session.header.corner')
+    // Rows below the title share the title's column, between the title row and the View tabs.
+    const below = b.view.getByTestId('view-conversation.session.header.below')
+    expect(header?.contains(below)).toBe(true)
+    const actions = b.view.getByTestId('view-conversation.session.header.actions')
+    expect(actions.compareDocumentPosition(below) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(below.parentElement?.hasAttribute('data-conversation-header-below')).toBe(true)
     expect(b.headerFactory).toHaveBeenCalledWith('contextMenu.button', expect.objectContaining({
       target: { kind: 'sessionHeader', value: { sessionId: SID } }, label: zh['header.more'], size: 'sm',
     }))
@@ -596,6 +620,7 @@ describe('ConversationRoot resident composer', () => {
     expect(b.slotCalls).not.toContain('conversation.session.header.utilities')
     expect(b.headerFactory).not.toHaveBeenCalled()
     expect(b.slotCalls).not.toContain('conversation.session.header.actions')
+    expect(b.slotCalls).not.toContain('conversation.session.header.below')
     expect(b.view.getByText('探索未至之境')).toBeTruthy()
     expect(b.view.getByText('MoRanCode Preview')).toBeTruthy()
     expect(b.view.queryByTestId('view-chat')).toBeNull()
@@ -614,6 +639,26 @@ describe('ConversationRoot resident composer', () => {
     act(() => { owner.onPick(wid('second')) })
     expect(b.retargetWorkspace).toHaveBeenCalledWith(wid('second'))
     expect(b.view.getByText('Selected Folder')).toBeTruthy()
+  })
+
+  it('claimed start: a blank session shows its header and docked composer instead of the Hero', () => {
+    const b = mount(sessionSnapshotOf({ blank: true }), undefined, undefined, { claimedStart: true })
+    expect(b.view.container.querySelector('[data-phase]')?.getAttribute('data-phase')).toBe('active')
+    expect(b.headerFactory).toHaveBeenCalled()
+    expect(b.view.queryByText('探索未至之境')).toBeNull()
+    expect(b.view.queryByRole('button', { name: '选择工作区' })).toBeNull()
+    expect(b.view.getByRole('textbox')).toBeTruthy()
+    // The claimer's start body sits at the top of the scrollport, ahead of the views.
+    const scroll = b.view.container.querySelector('[data-conversation-scroll]')
+    const start = b.view.getByTestId('view-conversation.start.body')
+    expect(start.parentElement?.hasAttribute('data-conversation-start-body')).toBe(true)
+    expect(scroll?.firstElementChild).toBe(start.parentElement)
+  })
+
+  it('draws no start body for an unclaimed Session', () => {
+    const b = mount(sessionSnapshotOf())
+    expect(b.view.queryByTestId('view-conversation.start.body')).toBeNull()
+    expect(b.slotCalls).not.toContain('conversation.start.body')
   })
 
   it('keeps a rejected first prompt engaging instead of returning to the Hero', () => {

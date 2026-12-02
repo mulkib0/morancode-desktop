@@ -224,6 +224,33 @@ describe('PermissionSelect', () => {
     expect(trigger().disabled).toBe(false)
   })
 
+  it('pins the chip under a sandbox ceiling: padlock, teacher title, no menu, no submission', () => {
+    const { select, selection } = setup({
+      selection: { currentValue: 'workspace-write', ceiling: 'workspace-write' },
+    })
+    expect(trigger().disabled).toBe(true)
+    expect(trigger().title).toBe(accessZh.locked)
+    expect(trigger().hasAttribute('data-pinned')).toBe(true)
+    expect(trigger().textContent).toBe('工作区内修改')
+    expect(trigger().querySelector('rect')).not.toBeNull()
+    fireEvent.click(trigger())
+    expect(screen.queryByRole('menuitem')).toBeNull()
+    expect(select).not.toHaveBeenCalled()
+
+    act(() => { selection.set({ value: { currentValue: 'workspace-write' } }) })
+    expect(trigger().disabled).toBe(false)
+    expect(trigger().hasAttribute('data-pinned')).toBe(false)
+    expect(trigger().querySelector('rect')).toBeNull()
+  })
+
+  it('closes an open menu when a ceiling arrives', () => {
+    const { selection } = setup({ selection: { currentValue: 'read-only' } })
+    fireEvent.click(trigger())
+    expect(screen.getAllByRole('menuitem').length).toBeGreaterThan(0)
+    act(() => { selection.set({ value: { currentValue: 'read-only', ceiling: 'read-only' } }) })
+    expect(screen.queryByRole('menuitem')).toBeNull()
+  })
+
   it('falls back to an unknown current value and clears a rejected optimistic choice', async () => {
     const select = vi.fn(() => Promise.reject(new Error('rejected')))
     const { selection } = setup({ selection: { currentValue: 'custom' }, select })

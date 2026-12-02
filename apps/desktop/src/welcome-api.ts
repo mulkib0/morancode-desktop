@@ -64,7 +64,7 @@ export type WelcomeApi = DesktopLocale & WelcomeOperations & {
 }
 
 /**
- * MoRan 기기 로그인 실패 코드. `role-denied`는 학생 계정, `access-denied`는 브라우저에서 거절,
+ * MoRan 기기 로그인 실패 코드. `role-denied`는 교사 · 학생이 아닌 계정(`MORAN_ALLOWED_ROLES` 밖), `access-denied`는 브라우저에서 거절,
  * `storage`는 `credentials.json`을 쓰지 못한 것이다.
  */
 export type MoranLoginErrorCode =

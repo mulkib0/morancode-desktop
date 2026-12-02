@@ -1,0 +1,10 @@
+name: AI에게 맡겨 웹 도구 만들기
+grade: 2학년
+subject: 정보
+sessions: 3
+domains:
+  - d3
+  - d4
+version: "0.3"
+author: 김하늘 선생님
+template: delegate

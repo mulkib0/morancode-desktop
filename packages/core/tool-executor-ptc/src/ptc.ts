@@ -14,10 +14,10 @@ import { createUserMessage, HarnessError } from '@deepseek-ai/dsh-llm'
 import type { ContentBlock, ToolCallId, ToolSchema } from '@deepseek-ai/dsh-llm'
 import type { PtcBindingFunction, PtcRunResult, PtcRunSandbox, PtcRuntime } from '@deepseek-ai/dsh-ptc-runtime'
 import { approveEscalation, ESCALATION_TARGETS, validateEscalationArgs } from '@deepseek-ai/dsh-sandbox'
-import type { SandboxExecutionPolicy } from '@deepseek-ai/dsh-sandbox'
+import type { SandboxExecutionPolicy, SandboxMode } from '@deepseek-ai/dsh-sandbox'
 import type {} from '@deepseek-ai/dsh-user-approval'
 import type {} from '@deepseek-ai/dsh-working-directory'
-import type {} from '@deepseek-ai/dsh-sandbox-policy'
+import type { SandboxPolicyService } from '@deepseek-ai/dsh-sandbox-policy'
 import { deepFreeze, snapshotJsonValue, type JsonValue } from '@deepseek-ai/dsh-util-values'
 import { defineTool, parameterSchemaSpecToJsonSchema, RUN_CODE_NAME, TOOL_ABORTED } from '@deepseek-ai/dsh-tools'
 import type { ToolExecutionPipeline } from '@deepseek-ai/dsh-tools/pipeline'
@@ -258,10 +258,17 @@ async function resolveWorkingDirectory(ctx: Context, exec: ToolRunContext): Prom
 }
 
 /** Resolve standing authority for a runtime that enforces file policy. */
-function resolveSandboxPolicy(ctx: Context, exec: ToolRunContext): SandboxExecutionPolicy {
+function requireSandboxPolicy(ctx: Context): SandboxPolicyService {
   const policy = ctx.get('sandboxPolicy')
   if (policy === undefined) throw new Error('dsh-tools: confined PTC runtime requires sandboxPolicy')
-  return policy.resolve(exec.agent === undefined ? {} : { session: exec.agent.session })
+  return policy
+}
+
+function resolveSandboxPolicy(ctx: Context, exec: ToolRunContext, mode?: SandboxMode): SandboxExecutionPolicy {
+  return requireSandboxPolicy(ctx).resolve({
+    ...exec.agent === undefined ? {} : { session: exec.agent.session },
+    ...mode === undefined ? {} : { mode },
+  })
 }
 
 /**
@@ -363,11 +370,13 @@ export function createRunCodeTool(
             justification: args.justification,
             effectiveMode: standingPolicy.mode,
             subject: 'program',
+            ceiling: exec.agent === undefined ? undefined : requireSandboxPolicy(ctx).ceilingOf(exec.agent.session),
           }, {
             approver: ctx.get('approval'), agent: exec.agent, callId: exec.callId,
             toolName: RUN_CODE_NAME, signal: callSignal,
           })
-          policy = { ...standingPolicy, mode: approvedMode }
+          // The policy owner resolves the approved mode again, so a mode above the Session ceiling fails here too.
+          policy = resolveSandboxPolicy(ctx, exec, approvedMode)
         }
         const cwd = await resolveWorkingDirectory(ctx, { ...exec, signal: callSignal })
         callSignal.throwIfAborted()

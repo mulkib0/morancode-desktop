@@ -97,6 +97,8 @@ Artifact extensions can subscribe to one Turn and Node kind through `ChatNodeSto
 
 The completed-turn action footer follows the recorded Turn end. Its action row starts 20px below preceding prose or extension content. Actions remain visible only on the latest Turn when its final visible content is a reply; other endings and historical Turns reveal actions on hover or keyboard focus. Devices without hover keep actions visible. An unavailable branch action opens its explanation on click or tap without creating a branch.
 
+After the whole flow, including the last row, the running status, and pending input echoes, the `conversation.chat.end` list Slot renders its entries in ascending order inside the scroll column, above the Turn spacer. The entries scroll with the transcript, and the room that lifts the latest Turn counts them as content. The Slot adds no element and no flow gap, so each entry decides when it has content and owns its spacing.
+
 -----
 
 <a id="turn-process-folding"></a>

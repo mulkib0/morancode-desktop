@@ -160,7 +160,7 @@ export type Config = PresetDefinition
 
 - `inject`: `loader` · `sessionProjections` · `agents`
 - `refs`: `Volatile` (`@deepseek-ai/cordis`)
-- `source`: [`packages/preset/agent-preset-registry/src/preset.ts:13`](../packages/preset/agent-preset-registry/src/preset.ts)
+- `source`: [`packages/preset/agent-preset-registry/src/preset.ts:20`](../packages/preset/agent-preset-registry/src/preset.ts)
 
 ```ts config-catalog
 /** Registry selection policy. */
@@ -264,7 +264,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-api-session-controller`
 
 - `inject`: `agentDefaultModel` · `agents` · `attachments` · `fileUploads` · `fs` · `llm` · `remoteAccess` · `sessions` · `sessionProjections` · `sessionQuery` · `typert` · `typertGateway` · `workspaceRegistry`
-- `source`: [`packages/api/session-controller/src/index.ts:110`](../packages/api/session-controller/src/index.ts)
+- `source`: [`packages/api/session-controller/src/index.ts:112`](../packages/api/session-controller/src/index.ts)
 
 ```ts config-catalog
 /** Session Controller deployment policy. */
@@ -2690,7 +2690,7 @@ export interface Config {
 
 - `inject`: `shell` · `approval` · `sessions` · `agents` · `sessionProjections`
 - `refs`: [`ApprovalPolicy`](subsystems/approval.zh.md) · [`SandboxMode`](subsystems/sandbox.zh.md) · `Volatile` (`@deepseek-ai/cordis`)
-- `source`: [`packages/interaction/permission-presets/src/index.ts:153`](../packages/interaction/permission-presets/src/index.ts)
+- `source`: [`packages/interaction/permission-presets/src/index.ts:161`](../packages/interaction/permission-presets/src/index.ts)
 
 ```ts config-catalog
 /** The {@link PermissionPresetService} config: preset table and composition default. */
@@ -3063,7 +3063,7 @@ export interface Config {
 
 - `inject`: `sessionProjections`
 - `refs`: [`SandboxMode`](subsystems/sandbox.zh.md)
-- `source`: [`packages/sandbox/sandbox-policy/src/index.ts:95`](../packages/sandbox/sandbox-policy/src/index.ts)
+- `source`: [`packages/sandbox/sandbox-policy/src/index.ts:97`](../packages/sandbox/sandbox-policy/src/index.ts)
 
 ```ts config-catalog
 /**
@@ -5073,6 +5073,63 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-workspace-changes -->
 
+<!-- BEGIN GENERATED config-catalog:@morancode/literacy-local -->
+<a id="morancodeliteracy-local"></a>
+
+## `@morancode/literacy-local`
+
+- `refs`: [`LiteracyRole`](../packages/moran/literacy/src/index.ts)
+- `source`: [`packages/moran/literacy-local/src/config.ts:23`](../packages/moran/literacy-local/src/config.ts)
+
+```ts config-catalog
+/** cordis.yml 행 `moran-literacy-local`의 `config`. 모든 칸은 비울 수 있다. */
+export interface Config {
+  /** 반 상태 루트(절대 경로). 비우면 `<DSH_HOME>/literacy-local`. 선생님 · 학생 실행이 같은 루트를 함께 쓴다. */
+  root?: string
+  /** 이 실행의 사용자. 비우면 moran.school 계정(`moranAccount`), 그것도 없으면 literacy `roleOverride`의 로컬 사용자. */
+  actor?: LocalActorConfig | undefined
+  /** 로컬 학교 이름. */
+  organizationName?: string
+  /** 로컬 반 이름. */
+  classroomName?: string
+  /** 학생 중계 주기(밀리초). */
+  studentPollMs?: number
+  /** 선생님 실시간 보기 주기(밀리초). */
+  teacherPollMs?: number
+  /** 수업 코드 안내 주소 앞부분. 코드는 `?code=`로 붙는다. */
+  joinUrlBase?: string
+  /** 상태 파일 잠금을 기다리는 최대 밀리초. 그보다 오래된 잠금은 남은 잠금으로 보고 지운다. */
+  lockTimeoutMs?: number
+}
+
+/** 이 실행의 사용자로 고정할 값(개발 · 시험). */
+export interface LocalActorConfig {
+  /** 사용자 id. 같은 루트를 쓰는 실행 사이에서 사람을 가른다. */
+  id: string
+  /** 표시 이름. */
+  name: string
+  /** 역할. */
+  role: LiteracyRole
+}
+```
+<!-- END GENERATED config-catalog:@morancode/literacy-local -->
+
+<!-- BEGIN GENERATED config-catalog:@morancode/literacy-moran-school -->
+<a id="morancodeliteracy-moran-school"></a>
+
+## `@morancode/literacy-moran-school`
+
+- `source`: [`packages/moran/literacy-moran-school/src/config.ts:13`](../packages/moran/literacy-moran-school/src/config.ts)
+
+```ts config-catalog
+/** cordis.yml 행 `moran-literacy-classroom`의 `config`. */
+export interface Config {
+  /** 반 서버 원점. 비우면 `MORAN_PUBLIC_URL` > 운영 원점. 로그인한 계정의 원점과 같아야 한다. */
+  origin?: string
+}
+```
+<!-- END GENERATED config-catalog:@morancode/literacy-moran-school -->
+
 ## 无配置的可加载插件
 
 这些插件通过 `cordis.yml` 中不含 `config:` 块的条目加载；它们未声明任何配置接口。
@@ -5198,6 +5255,12 @@ export interface Config {
 | `@deepseek-ai/dsh-user-questions` | — | [`packages/interaction/user-questions/src/index.ts`](../packages/interaction/user-questions/src/index.ts) |
 | `@deepseek-ai/dsh-webhook` | `agents` · `agentDefaultModel` · `agentPresets` · `permissionPresets` · `sessionTitle` · `workspaceRegistry` | [`packages/experimental/webhook/src/index.ts`](../packages/experimental/webhook/src/index.ts) |
 | `@deepseek-ai/dsh-workspace` | `storageDomain` · `sessionPersistence` | [`packages/workspace/workspace/src/index.ts`](../packages/workspace/workspace/src/index.ts) |
+| `@morancode/desktop-brand` | — | [`packages/moran/desktop-brand/src/index.ts`](../packages/moran/desktop-brand/src/index.ts) |
+| `@morancode/desktop-ko` | — | [`packages/moran/desktop-ko/src/index.ts`](../packages/moran/desktop-ko/src/index.ts) |
+| `@morancode/desktop-model-picker` | — | [`packages/moran/desktop-model-picker/src/index.ts`](../packages/moran/desktop-model-picker/src/index.ts) |
+| `@morancode/desktop-models` | `llm` | [`packages/moran/desktop-models/src/index.ts`](../packages/moran/desktop-models/src/index.ts) |
+| `@morancode/desktop-shell` | — | [`packages/moran/desktop-shell/src/index.ts`](../packages/moran/desktop-shell/src/index.ts) |
+| `@morancode/desktop-theme` | — | [`packages/moran/desktop-theme/src/index.ts`](../packages/moran/desktop-theme/src/index.ts) |
 <!-- END GENERATED config-catalog:no-config -->
 
 ## Seam 包（不可直接加载）
@@ -5308,4 +5371,5 @@ export interface Config {
 | `@deepseek-ai/dsh-util-values` | — | [`packages/util/values/src/index.ts`](../packages/util/values/src/index.ts) |
 | `@deepseek-ai/dsh-util-workspace-path` | — | [`packages/util/workspace-path/src/index.ts`](../packages/util/workspace-path/src/index.ts) |
 | `@deepseek-ai/dsh-win32-process` | — | [`packages/subprocess/win32-process/src/index.ts`](../packages/subprocess/win32-process/src/index.ts) |
+| `@morancode/literacy` | — | [`packages/moran/literacy/src/index.ts`](../packages/moran/literacy/src/index.ts) |
 <!-- END GENERATED config-catalog:library -->

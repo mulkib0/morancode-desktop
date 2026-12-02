@@ -40,6 +40,15 @@ describe('the preset roster', () => {
     expect(state().error).toBe('gone')
   })
 
+  it('leaves hidden presets out of the settings roster', async () => {
+    const { controller, remote, state } = fixture()
+    remote.agentPresets.list.mockResolvedValueOnce({ ok: true, value: { presets: [
+      { id: 'standard', isDefault: true }, { id: 'literacy:l1', isDefault: false, name: 'Lesson', hidden: true },
+    ] } })
+    await controller.load()
+    expect(state().rows).toEqual([{ id: 'standard', isDefault: true }])
+  })
+
   it('opens one declared composition for reading and keeps a failed read out of the viewer', async () => {
     const { controller, remote, state } = fixture()
     await controller.view('standard')

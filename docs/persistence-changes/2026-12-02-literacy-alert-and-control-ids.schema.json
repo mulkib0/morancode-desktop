@@ -1,0 +1,37 @@
+{
+  "formatVersion": 2,
+  "roots": [
+    {"key":"event:literacy/answer-demand","kind":"event","event":"literacy/answer-demand","surface":false,"digest":"8672fb8ac122a6c14e97f43e9c9a8d62dd420efffbc568d675aeb68a66ae72ef"},
+    {"key":"event:literacy/class-control","kind":"event","event":"literacy/class-control","surface":false,"digest":"3e8b9f84d92dca72e8e2a35d8359ec10553602eb9984f3a26d6262c0d668ddfb"},
+    {"key":"event:literacy/hint","kind":"event","event":"literacy/hint","surface":false,"digest":"af24ec27e676bd52d4e8236bdf1bbb6ba48f8dfbc915a92957fef531bdad6e47"}
+  ],
+  "types": [],
+  "nodes": {
+    "02910fda2a14c391": {"kind":"object","properties":[{"name":"kind","type":"1dd43d2b1c5f3f09","optional":false},{"name":"tool","type":"4cd48f3e5108bd6e","optional":false}],"indices":[]},
+    "0657d3ca5ac4e7bf": {"kind":"primitive","type":"number"},
+    "1776f5b7d9d3e902": {"kind":"object","properties":[{"name":"activity","type":"0657d3ca5ac4e7bf","optional":false},{"name":"controlId","type":"4cd48f3e5108bd6e","optional":true},{"name":"kind","type":"803b1a1a2d3fa6a5","optional":false}],"indices":[]},
+    "1d2a60a891a12eef": {"kind":"literal","value":"literacy/hint"},
+    "1d8798b1a5e8c545": {"kind":"literal","value":"pause"},
+    "1dd43d2b1c5f3f09": {"kind":"literal","value":"tool-on"},
+    "22208c7ed5e93d68": {"kind":"object","properties":[{"name":"controlId","type":"4cd48f3e5108bd6e","optional":true},{"name":"text","type":"4cd48f3e5108bd6e","optional":false}],"indices":[]},
+    "2879c148ecf3b7cd": {"kind":"union","types":["02910fda2a14c391","1776f5b7d9d3e902","38029d500fb9da04","8a9c964a5453ae4b","8e044b99825ea01c","936dfb0fa4d24026"]},
+    "34d1ab5c5df37818": {"kind":"literal","value":"resume"},
+    "38029d500fb9da04": {"kind":"object","properties":[{"name":"kind","type":"1d8798b1a5e8c545","optional":false}],"indices":[]},
+    "3bd652ebfa8726b3": {"kind":"union","types":["0657d3ca5ac4e7bf","938f7c7357bc403e"]},
+    "3e8b9f84d92dca72": {"kind":"object","properties":[{"name":"data","type":"2879c148ecf3b7cd","optional":false},{"name":"ignorable","type":"dacf3d5f3e4ff619","optional":true},{"name":"seq","type":"0657d3ca5ac4e7bf","optional":false},{"name":"time","type":"0657d3ca5ac4e7bf","optional":false},{"name":"type","type":"b7c295670c505076","optional":false}],"indices":[]},
+    "4cd48f3e5108bd6e": {"kind":"primitive","type":"string"},
+    "5aaf3767b75b9087": {"kind":"literal","value":"literacy/answer-demand"},
+    "803b1a1a2d3fa6a5": {"kind":"literal","value":"goto-activity"},
+    "8672fb8ac122a6c1": {"kind":"object","properties":[{"name":"data","type":"afecebab43dfcbfc","optional":false},{"name":"ignorable","type":"dacf3d5f3e4ff619","optional":true},{"name":"seq","type":"0657d3ca5ac4e7bf","optional":false},{"name":"time","type":"0657d3ca5ac4e7bf","optional":false},{"name":"type","type":"5aaf3767b75b9087","optional":false}],"indices":[]},
+    "8a9c964a5453ae4b": {"kind":"object","properties":[{"name":"kind","type":"ff2ba81215fd9b86","optional":false},{"name":"tool","type":"4cd48f3e5108bd6e","optional":false}],"indices":[]},
+    "8e044b99825ea01c": {"kind":"object","properties":[{"name":"kind","type":"34d1ab5c5df37818","optional":false}],"indices":[]},
+    "936dfb0fa4d24026": {"kind":"object","properties":[{"name":"kind","type":"e7e154d47d5fbc53","optional":false}],"indices":[]},
+    "938f7c7357bc403e": {"kind":"primitive","type":"null"},
+    "af24ec27e676bd52": {"kind":"object","properties":[{"name":"data","type":"22208c7ed5e93d68","optional":false},{"name":"ignorable","type":"dacf3d5f3e4ff619","optional":true},{"name":"seq","type":"0657d3ca5ac4e7bf","optional":false},{"name":"time","type":"0657d3ca5ac4e7bf","optional":false},{"name":"type","type":"1d2a60a891a12eef","optional":false}],"indices":[]},
+    "afecebab43dfcbfc": {"kind":"object","properties":[{"name":"activity","type":"3bd652ebfa8726b3","optional":false},{"name":"detector","type":"4cd48f3e5108bd6e","optional":false}],"indices":[]},
+    "b7c295670c505076": {"kind":"literal","value":"literacy/class-control"},
+    "dacf3d5f3e4ff619": {"kind":"literal","value":true},
+    "e7e154d47d5fbc53": {"kind":"literal","value":"clear"},
+    "ff2ba81215fd9b86": {"kind":"literal","value":"tool-off"}
+  }
+}

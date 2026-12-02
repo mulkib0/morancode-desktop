@@ -62,6 +62,10 @@ kind: "package-reference"
 
 会话的模式可以在运行时通过 UI 策略控件或显式切换来更改；切换记录在会话日志中，并在该会话的下一次受限调用时生效。切换通过回放跨重启保留，每个会话保持自己的模式——两个会话绝不会看到彼此状态。切换后的会话继续以不可变的工作区 cwd 作为写入边界。
 
+### 设置会话上限
+
+`ctx.sandboxPolicy.setCeiling(session, mode | null)` 以 `sandbox/ceiling` 事件记录会话中任何调用可使用的最宽模式；重复当前值不追加事件，`null` 解除上限。若常驻模式宽于新上限，还会记录一次切换到上限的 `sandbox/mode`。此后 `resolve()` 把更宽的常驻模式收窄到上限，对更宽的显式模式抛出 `SandboxCeilingError`（`SANDBOX_CEILING_EXCEEDED`）；申请升权的工具把 `ceilingOf(session)` 传给 `approveEscalation`，后者在任何审批提示之前拒绝更宽的请求。本服务不保存其他上限状态：调用方在自己的 Session 事件中记录设置上限的原因。
+
 ### 失败与恢复
 
 无效的配置模式会在插件加载时被拒绝，因此拼写错误会导致显式报错，而不是静默改变策略。没有 cwd 的会话与无 agent 调用回退到配置的工作区根目录；带已批准显式模式的调用只在该次调用中使用该模式。
@@ -161,6 +165,7 @@ Current DSH file policy: danger-full-access. The DSH file sandbox does not restr
 - **运行时授权不持久化**——配置目录由各会话共享；effect 注册属于一个存活 Session，恢复或派生后必须重新注册。后端支持情况见 [sandbox-local](../sandbox-local/README.zh.md)。
 - **仅限文件操作模式**——`SandboxMode` 管控文件操作；网络和进程策略不在其词汇中，因此这里没有限制它们的旋钮。
 - **有意概述临时区域**——强制执行后端会授予不同的平台临时区域，这些区域在策略解析后才会选定，因此无法在当前上下文中如实枚举。
+- **委派子会话不继承上限事件**——委派子会话会收到父会话的显式 `sandbox/mode` 覆盖（设置上限时已被收窄）和 `never` 审批策略，因此无法升权，但其日志中没有 `sandbox/ceiling`，子会话内后续的 `sandbox/mode` 切换也不会被收窄。复制上限属于 [dsh-subagent](../../subagent/subagent/README.zh.md) 的委派策略捕获。
 
 替换策略上下文时，必须使用先遭拒绝、再可申请升权的任务做反向验证，确认模型仍会尝试初次工具调用。[历史上十二轮中五轮没有工具调用的测量](../../../.agents/notes/archived/feature/2026-07-06-sandbox.md)记录了这项检查要防止的失败。
 

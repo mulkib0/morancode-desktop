@@ -25,9 +25,9 @@ import { createPortal } from 'react-dom'
 import type { ModelSelection } from '@deepseek-ai/dsh-api-session-controller/types'
 import type { CatalogState, Observable } from './catalog.ts'
 import type { ModelPickerProps, SelectOutcome } from './contract.ts'
-import { Ball, ClearGlyph, PlusGlyph } from './Glyphs.tsx'
+import { Ball, ClearGlyph, LockGlyph, PlusGlyph } from './Glyphs.tsx'
 import { PickerHeader } from './PickerHeader.tsx'
-import { buildView, filterView, projectedSelection, type PickerRow } from './rows.ts'
+import { buildView, filterView, projectedLock, projectedSelection, type PickerRow } from './rows.ts'
 import { canLed } from './dots.ts'
 import css from './ModelPicker.module.css'
 
@@ -125,7 +125,10 @@ export function ModelPicker({
   const catalogState: CatalogState = useSyncExternalStore(catalog.subscribe, catalog.getSnapshot)
   const canAddProvider = useSyncExternalStore(providerSettings.subscribe, providerSettings.getSnapshot)
   const selectionFace = selection ?? NO_SELECTION
-  const projected = projectedSelection(useSyncExternalStore(selectionFace.subscribe, selectionFace.getSnapshot))
+  const projection = useSyncExternalStore(selectionFace.subscribe, selectionFace.getSnapshot)
+  const projected = projectedSelection(projection)
+  // 선생님이 모델을 정한 대화: Host가 다른 모델을 거부하므로 알약을 열지 않는다.
+  const pinned = projectedLock(projection) !== undefined
   const [pending, setPending] = useState<ModelSelection | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
@@ -173,7 +176,7 @@ export function ModelPicker({
   }, [])
 
   const show = (): void => {
-    if (locked) return
+    if (locked || pinned) return
     clearTimeout(closeTimer.current)
     setFailure(null)
     setQuery('')
@@ -184,7 +187,7 @@ export function ModelPicker({
   }
 
   // Locking the composer closes the panel.
-  useEffect(() => { if (locked && open) close(false) }, [locked, open, close])
+  useEffect(() => { if ((locked || pinned) && open) close(false) }, [locked, pinned, open, close])
 
   // Focus moves into the search field, else the listbox, else the first control, once the panel exists.
   useLayoutEffect(() => {
@@ -484,8 +487,9 @@ export function ModelPicker({
         aria-controls={open ? `${id}-panel` : undefined}
         aria-label={pillLabel}
         aria-busy={loading || pending !== null}
-        title={shown?.model.description ?? shown?.model.name}
-        disabled={locked}
+        title={pinned ? t('locked') : shown?.model.description ?? shown?.model.name}
+        disabled={locked || pinned}
+        data-pinned={pinned ? '' : undefined}
         onKeyDown={onPillKeyDown}
         onClick={onPillClick}
       >
@@ -494,6 +498,7 @@ export function ModelPicker({
           {shown === undefined ? (loading ? t('label') : idleName) : renderName(shown, 'trigger')}
         </span>
         {shown?.mark === undefined ? null : <TierDot size={shown.mark.pillDot} />}
+        {pinned ? <LockGlyph /> : null}
       </button>
       {open && createPortal(
         <div

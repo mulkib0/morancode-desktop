@@ -12,7 +12,8 @@ import type {
   BeginSubmissionInput, PendingSubmissionRetirement,
 } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import { ComposerBlockRegistry } from '../src/client/input/blocks.ts'
+import { ConversationStartRegistry } from '../src/client/conversation-starts.ts'
+import { ComposerBlockRegistry, ComposerPlaceholderRegistry, ComposerRefusalRegistry } from '../src/client/input/blocks.ts'
 import { InputHub } from '../src/client/input/hub.ts'
 import { reportMessageSubmission } from '../src/client/input/submission-analytics.ts'
 import { ConversationController } from '../src/client/service.ts'
@@ -65,6 +66,9 @@ async function bench(maxConcurrentFileUploads = 2) {
   const fiber = runtime.ctx.plugin(ConversationController, {
     input: hub,
     blocks: new ComposerBlockRegistry(),
+    starts: new ConversationStartRegistry(),
+    placeholders: new ComposerPlaceholderRegistry(),
+    refusals: new ComposerRefusalRegistry(),
     maxConcurrentFileUploads,
   })
   await fiber.await()
@@ -603,6 +607,9 @@ describe('ConversationController', () => {
     await bare.plugin(ConversationController, {
       input: new InputHub(bare, makeTranslate(zh, {})),
       blocks: new ComposerBlockRegistry(),
+      starts: new ConversationStartRegistry(),
+      placeholders: new ComposerPlaceholderRegistry(),
+      refusals: new ComposerRefusalRegistry(),
       maxConcurrentFileUploads: 2,
     }).await()
     const orphan = bare.get('conversation') as ConversationController

@@ -28,6 +28,7 @@ export type {
   SandboxEscalationErrorCode,
 } from './escalation.ts'
 export { canonicalPath, workspaceWritableRoots, writableRoots, SandboxInvalidRootError } from './roots.ts'
+export { clampSandboxMode, exceedsSandboxCeiling, SandboxCeilingError } from './ceiling.ts'
 
 /**
  * File-effect policy for confined processes. `read-only` permits only required

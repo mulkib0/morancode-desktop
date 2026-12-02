@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir } from 'node:fs/promises'
 import type { Context } from '@deepseek-ai/cordis'
-import type { Agent, AgentOptions, AgentSetup } from '@deepseek-ai/dsh-agent'
+import type { Agent, AgentOptions, AgentSetup, ModelRoute } from '@deepseek-ai/dsh-agent'
 import type {} from '@deepseek-ai/dsh-agent-default-model'
 import { installModelSelection } from '@deepseek-ai/dsh-agent'
 import type {} from '@deepseek-ai/dsh-agent-preset-registry'
@@ -66,6 +66,12 @@ export interface ApiSessionCreateRequest {
    * @returns whether that Session may be reused.
    */
   readonly reusable: (sessionId: SessionId) => boolean
+  /**
+   * Whether the caller may name only a listed preset, as a Remote caller may. A hidden preset is then admitted only
+   * when the request reopens the named blank Session that already records it; any other outcome refuses it with
+   * `agent-preset/not-found` before a Session is created or changed.
+   */
+  readonly listedPresetOnly?: boolean
 }
 
 /** The Session one creation request created or reused. */
@@ -228,7 +234,10 @@ export class ApiSessionAgentController {
    */
   async createSession(request: ApiSessionCreateRequest): Promise<ApiSessionCreated> {
     const named = request.sessionId
-    if (named === undefined) return this.created(await this.createMinted(request.cwd, await this.composeAgent(request.agentPreset)))
+    if (named === undefined) {
+      this.requireListed(request, undefined)
+      return this.created(await this.createMinted(request.cwd, await this.composeAgent(request.agentPreset)))
+    }
     return this.inOrder(named, async () => this.created(await this.claim(named, request)))
   }
 
@@ -312,7 +321,7 @@ export class ApiSessionAgentController {
     }
     return (await this.ctx.agents.resume({
       resumeSessionId: sessionId,
-      agentOptions: this.agentOptions(),
+      agentOptions: this.agentOptions(sessionId),
       setup: composition.setup,
     })).agent
   }
@@ -339,14 +348,16 @@ export class ApiSessionAgentController {
       if (live.session.header.cwd !== request.cwd) {
         throw new ApiSessionCwdConflict(live.id, request.cwd, live.session.header.cwd)
       }
+      this.requireListed(request, this.presetForSession(live.session))
       const composition = await this.composeAgent(request.agentPreset)
-      return await this.reuseLive(live, request, composition) ?? this.createMinted(request.cwd, composition)
+      return await this.reuseLive(live, request, composition) ?? this.mint(request, composition)
     }
     let observation: SessionObservation
     try {
       observation = await this.ctx.sessionQuery.observeSession(sessionId)
     } catch (error: unknown) {
       if (!(error instanceof SessionQueryError) || error.code !== 'SESSION_QUERY_SESSION_NOT_FOUND') throw error
+      this.requireListed(request, undefined)
       return this.createAgent(sessionId, request.cwd, await this.composeAgent(request.agentPreset))
     }
     let reusable: boolean
@@ -359,6 +370,7 @@ export class ApiSessionAgentController {
         throw new ApiSessionCwdConflict(sessionId, request.cwd, observed.header.cwd)
       }
       reusable = request.reusable(sessionId) && !observed.events.some(event => event.type === 'turn/start')
+      this.requireListed(request, reusable ? this.presetForObservation(observed) : undefined)
     }
     const composition = await this.composeAgent(request.agentPreset)
     if (!reusable) return this.createMinted(request.cwd, composition)
@@ -366,15 +378,15 @@ export class ApiSessionAgentController {
     try {
       return (await this.ctx.agents.resume({
         resumeSessionId: sessionId,
-        agentOptions: this.agentOptions(),
+        agentOptions: this.agentOptions(sessionId),
         setup: this.reuseSetup(composition),
       })).agent
     } catch (error: unknown) {
-      if (error instanceof ApiSessionStartedSinceObserved) return this.createMinted(request.cwd, composition)
+      if (error instanceof ApiSessionStartedSinceObserved) return this.mint(request, composition)
       if (!(error instanceof Error) || error.name !== 'SessionAlreadyOwnedError') throw error
       // Another resume in this process may hold the writer for the Agent it published.
       return this.ctx.agents.get(sessionId) === undefined
-        ? this.createMinted(request.cwd, composition)
+        ? this.mint(request, composition)
         : this.claim(sessionId, request)
     }
   }
@@ -419,6 +431,23 @@ export class ApiSessionAgentController {
     return boundary.openTurnStartSeq === null && boundary.lastTurn === 0
   }
 
+  /**
+   * Refuse a hidden preset that a listed-only caller names, unless the Session it reopens already records it.
+   * @param request - create request carrying the caller's preset and its listing rule.
+   * @param recorded - preset of the blank Session the request would reopen; undefined when it would create one.
+   * @throws `RemoteError` `agent-preset/not-found` from the roster when the preset is hidden.
+   */
+  private requireListed(request: ApiSessionCreateRequest, recorded: string | undefined): void {
+    if (request.listedPresetOnly !== true || request.agentPreset === undefined || request.agentPreset === recorded) return
+    this.ctx.get('agentPresets')?.requireListed(request.agentPreset)
+  }
+
+  /** Create a new Session instead of reusing the named one; a listed-only caller's hidden preset is refused first. */
+  private mint(request: ApiSessionCreateRequest, composition: ApiSessionComposition): Promise<Agent> {
+    this.requireListed(request, undefined)
+    return this.createMinted(request.cwd, composition)
+  }
+
   /** Without a roster, reuse cannot apply a named preset. */
   private assertPresetApplicable(sessionId: SessionId, requested: string | undefined): void {
     if (requested === undefined || this.ctx.get('agentPresets') !== undefined) return
@@ -441,7 +470,7 @@ export class ApiSessionAgentController {
     }
     return (await this.ctx.agents.create({
       sessionId,
-      agentOptions: this.agentOptions(),
+      agentOptions: this.agentOptions(sessionId),
       meta: {
         cwd,
         ...(composition.agentPreset === undefined ? {} : { agentPreset: composition.agentPreset }),
@@ -450,13 +479,27 @@ export class ApiSessionAgentController {
     })).agent
   }
 
-  private agentOptions(): AgentOptions {
+  /**
+   * Live route options for one Session's Agent. A Session that records no
+   * selection or request follows default changes. A locked Session answers its
+   * locked route instead, so consumers that read `agent.options` (compaction,
+   * tool-side model routing) use the same model as the Session's steps.
+   * @param sessionId - the Session whose Agent receives these options.
+   * @returns getters evaluated on every read.
+   */
+  private agentOptions(sessionId: SessionId): AgentOptions {
     const defaults = this.ctx.agentDefaultModel
-    // A Session that records no selection or request follows default changes.
+    const locked = (): Readonly<ModelRoute> | undefined => this.ctx.agents.get(sessionId)?.model.locked()
     return {
-      get provider() { return defaults.currentSelection().provider },
-      get model() { return defaults.currentSelection().model },
-      get reasoningEffort() { return defaults.currentSelection().reasoningEffort },
+      get provider() { return locked()?.provider ?? defaults.currentSelection().provider },
+      get model() { return locked()?.model ?? defaults.currentSelection().model },
+      get reasoningEffort() {
+        const route = locked()
+        const selection = defaults.currentSelection()
+        return route === undefined || (route.provider === selection.provider && route.model === selection.model)
+          ? selection.reasoningEffort
+          : undefined
+      },
     }
   }
 

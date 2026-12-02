@@ -1,6 +1,6 @@
 # @morancode/desktop-models
 
-MoRanCode Desktop의 모델 프로바이더(행 `moran-models`, Host 쪽)와 앱 레이어 `moran.patch.yml`을 담는다.
+MoRanCode Desktop의 모델 프로바이더(행 `moran-models`, Host 쪽), 계정 서비스 `moranAccount`, 앱 레이어 `moran.patch.yml`을 담는다.
 
 ## 하는 일
 
@@ -17,6 +17,15 @@ MoRanCode Desktop의 모델 프로바이더(행 `moran-models`, Host 쪽)와 앱
 
 - `<MORAN_HOME 또는 QWEN_HOME 또는 ~/.moran>/credentials.json`을 요청마다 읽는다. 토큰은 `authorization` 헤더에만 싣고 `process.env`·설정·로그·오류 글·세션 로그에 넣지 않는다. 서버 오류 글에 토큰이 들어 있으면 `[redacted]`로 지운다.
 - `DSH_HOME`이 `<MORAN_HOME>/accounts/<key>/dsh` 꼴이면 파일의 `publicUrl`·`username`으로 계산한 키와 대조한다. 다르면 부르지 않고 "앱을 다시 시작" 오류를 낸다. 그 꼴이 아니면(개발용 웹 Host) 대조를 건너뛴다.
+
+## 계정 서비스 `moranAccount`
+
+`moran-models` 행이 같은 fiber에 올리는 Cordis 서비스(Service Definition과 Provider: `src/account.ts`의 `MoranAccount`). 로그인 없이 연 실행에서는 레이어가 이 행을 끄므로 서비스가 없다. 소비자는 `ctx.get('moranAccount')`로 읽고, 없으면 계정이 없는 실행으로 다룬다.
+
+- `current(): Promise<MoranAccountSnapshot | undefined>`: `{ userId, username, name, role, organization, classroom }`. `role`은 `teacher`·`student`, `classroom`은 `{ id, name } | null`, 나머지 선택 필드는 없으면 `null`이다. 토큰·원점은 담지 않는다. 호출마다 `credentials.json`을 다시 읽는다. 로그인 정보가 없거나, 아이디나 두 역할 가운데 하나가 없거나, 계정별 `DSH_HOME`과 계정이 다르면 `undefined`다.
+- `fetch(path, init?): Promise<Response>`: 이번 실행 계정의 원점으로 요청을 보낸다. `path`는 `/`로 시작하는 같은 원점 경로여야 한다. 토큰은 `authorization` 헤더에만 싣고, 호출자가 준 `authorization`과 귀속 헤더는 덮어쓴다. 응답은 상태와 상관없이 돌려준다. 실패는 `MoranAccountError`(`HarnessError`)이고 코드는 `MORAN_SIGNED_OUT`·`MORAN_ACCOUNT_CHANGED`·`MORAN_INVALID_PATH`·`MORAN_NETWORK`다. 글에는 토큰을 넣지 않는다. `init.signal`로 취소하면 `fetch`의 취소 오류를 그대로 던진다.
+- 계정 전환은 앱 재시작으로만 일어나서 바뀜 알림은 없다. 실행 중 CLI가 다른 계정으로 로그인하면 `current()`는 `undefined`, `fetch`는 `MORAN_ACCOUNT_CHANGED`다.
+- `userId`·`classroom`은 데스크톱이 로그인할 때 `credentials.json`에 더하는 선택 필드다(`version` 1 그대로, CLI는 읽지 않는다). CLI가 다시 로그인해 파일을 새로 쓰면 빠지므로 `null`일 수 있다. 서버의 현재 반이 필요하면 `fetch('/api/cli/session')`으로 묻는다.
 
 ## 오류
 
@@ -48,6 +57,9 @@ MoRanCode Desktop의 모델 프로바이더(행 `moran-models`, Host 쪽)와 앱
 이 패키지는 모델이 읽는 글을 더하지 않는다. 런타임이 투영한 요청을 OpenAI chat 메시지로 옮길 뿐이다: 맨 앞 system 글은 첫 `system` 메시지 하나로 합치고, 중간의 system·developer 글은 `<system-reminder>` user 메시지로, 어시스턴트 추론은 `reasoning_content`로 돌려보낸다. 이 라우트는 입력을 `text`만 받는다고 알리므로 이미지는 런타임이 글자 자리표시로 바꾼다. 도구 선언은 늘 완전한 목록이다(`toolUpdate`를 알리지 않는다).
 
 ## Known Limitations and Deferred Work
+
+- `/api/cli/session`은 반 이름만 주어 `classroom.id`는 늘 `null`이다. 서버가 `classroom.id`를 보내면 데스크톱 로그인이 그대로 저장한다.
+- `classroom`·`userId`는 로그인 때 저장한 값이다. 실행 중 반이 바뀌거나 CLI가 파일을 다시 쓰면 다음 데스크톱 로그인까지 낡거나 빠진다.
 
 - vision 다리가 없다. 서버가 이미지를 받는 별칭을 주어도 이미지는 자리표시 글로 간다.
 - 402의 MoRan 문구(개인 한도·학교 크레딧)는 `QUOTA` 코드 때문에 채팅 UI가 고정 문구로 바꾼다. `shell.quota-notice` 슬롯을 맡는 클라이언트 플러그인(2단계 `moran-budget`)이 필요하다.

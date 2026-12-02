@@ -123,6 +123,20 @@ describe('approveEscalation', () => {
       .resolves.toBe(mode)
   })
 
+  it('a target above the Session ceiling fails without asking; one within it still asks', async () => {
+    const seen: unknown[] = []
+    const spy = ingredients({ approver: approver('allowed-once', r => seen.push(r)) })
+    const refused = approveEscalation(req({ requestedMode: 'danger-full-access', ceiling: 'workspace-write' }), spy)
+    await expect(refused).rejects.toMatchObject({
+      name: 'SandboxCeilingError', code: 'SANDBOX_CEILING_EXCEEDED', mode: 'danger-full-access', ceiling: 'workspace-write',
+    })
+    await expect(refused).rejects.toThrow(/no approval can lift it/)
+    expect(seen).toEqual([])
+    await expect(approveEscalation(req({ requestedMode: 'workspace-write', ceiling: 'workspace-write' }), spy))
+      .resolves.toBe('workspace-write')
+    expect(seen).toHaveLength(1)
+  })
+
   it('a narrower or unsupported target fails closed without asking', async () => {
     const seen: unknown[] = []
     const spy = ingredients({ approver: approver('allowed-once', r => seen.push(r)) })

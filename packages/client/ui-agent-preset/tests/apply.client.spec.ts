@@ -510,6 +510,10 @@ describe('ui-agent-preset apply', () => {
     const label = slots.entries('conversation.session.header.actions')[0]!
     expect(label.component).toBe(AgentPresetLabel)
     expect(label.options).toMatchObject({ id: 'agent-preset', order: -10 })
+    // Every surface resolves per-language preset copy through the active locale.
+    const resolvers = [chip, label, slots.entries('settings.section')[0]!]
+      .map(entry => entry.inject!()['resolveText'] as AgentPresetSeatInjected['resolveText'])
+    for (const resolveText of resolvers) expect(resolveText({ en: 'Lesson authoring', zz: 'x' })).toBe('Lesson authoring')
     await fiber.dispose()
     expect(slots.entries('conversation.hero.agentPreset')).toHaveLength(0)
     expect(slots.entries('conversation.session.header.actions')).toHaveLength(0)

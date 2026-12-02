@@ -21,9 +21,21 @@ import {
 // Type-only: pulls the ui-conversation SlotMap merge (the hero seat).
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { AgentPresetSeatState } from './seat-store.ts'
-import { presetDisplayText } from './locales.ts'
-import { requiresCodingTools } from './settings-store.ts'
+import { presetDisplayText, type PresetLocalizedText } from './locales.ts'
+import { isListed, requiresCodingTools } from './settings-store.ts'
 import css from './AgentPresetSeat.module.css'
+
+/* jscpd:ignore-start -- the same padlock is drawn in ui-permission-presets and desktop-model-picker;
+   it moves to a shared ui-primitives product icon once one is approved. */
+/** Padlock that replaces the chevron while a lesson fixes the Session's preset. */
+function LockGlyph() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round">
+      <rect x="3.5" y="7" width="9" height="6.5" rx="1.5" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
+    </svg>
+  )
+}
+/* jscpd:ignore-end */
 
 /** Registration-side business face for the hero chip. */
 export interface AgentPresetSeatInjected {
@@ -41,6 +53,8 @@ export interface AgentPresetSeatInjected {
   dismissRefusal: (error: AgentPresetSeatState['error']) => void
   /** Clear the one-shot introduce cue once the chip has played it. */
   introduced: () => void
+  /** Pick the active display language's entry from a preset's per-language copy. */
+  resolveText: (text: PresetLocalizedText) => string
 }
 
 /* Introduce timeline: the icon eases in first (the CSS animation shares this
@@ -79,7 +93,7 @@ export type AgentPresetSeatProps =
  * @returns The chip and any pending selection refusal, or null outside the main view.
  */
 export function AgentPresetSeat({
-  sessionId, useSessionRetainInfo, load, select, dismissRefusal, introduced, useAgentPresetSeat, useDeveloperTools, t,
+  sessionId, useSessionRetainInfo, load, select, dismissRefusal, introduced, resolveText, useAgentPresetSeat, useDeveloperTools, t,
 }: AgentPresetSeatProps) {
   const developerTools = useDeveloperTools(value => value)
   const state = useAgentPresetSeat(snapshot => snapshot)
@@ -103,7 +117,7 @@ export function AgentPresetSeat({
   }, [load])
 
   const options = useMemo(
-    () => state.options.filter(option => developerTools || !requiresCodingTools(option)),
+    () => state.options.filter(option => isListed(option) && (developerTools || !requiresCodingTools(option))),
     [state.options, developerTools],
   )
 
@@ -112,7 +126,7 @@ export function AgentPresetSeat({
   }, [developerTools, options.length])
 
   const chosen = state.options.find(option => option.id === state.current)
-  const chosenText = chosen === undefined ? undefined : presetDisplayText(chosen, t)
+  const chosenText = chosen === undefined ? undefined : presetDisplayText(chosen, t, resolveText)
   const label = chosenText?.name ?? state.current
   const ready = state.options.length > 0 && state.current !== ''
 
@@ -165,7 +179,7 @@ export function AgentPresetSeat({
         open={open && options.length > 0}
         onClose={() => { setOpen(false) }}
         items={options.map((option) => {
-          const text = presetDisplayText(option, t)
+          const text = presetDisplayText(option, t, resolveText)
           return {
             id: option.id,
             // Name and description together: the id alone never says what a
@@ -192,20 +206,23 @@ export function AgentPresetSeat({
             className={css.seat}
             aria-haspopup="menu"
             aria-expanded={open && options.length > 0}
-            title={(typeof state.error === 'object' ? state.error?.reason : state.error) ?? t('seatHint')}
-            disabled={state.busy || options.length === 0}
+            title={state.locked ? t('locked') : (typeof state.error === 'object' ? state.error?.reason : state.error) ?? t('seatHint')}
+            disabled={state.busy || options.length === 0 || state.locked}
+            data-pinned={state.locked ? '' : undefined}
             onClick={() => { setOpen(value => !value) }}
           >
             <IconAgentPresetOutlineRegular className={introducing ? `${css.seatIcon} ${css.introIcon}` : css.seatIcon} />
             <span className={css.seatLabel}>{shownLabel}</span>
-            <IconChevronDownOutlineRegular className={css.chevron} />
+            {state.locked
+              ? <span className={css.chevron} aria-hidden="true"><LockGlyph /></span>
+              : <IconChevronDownOutlineRegular className={css.chevron} />}
           </button>
         )}
       />}
       {toast !== null && (
         <Toast
           key={toast.seq}
-          text={t('switchRefused', { name: presetDisplayText(toast.error.preset, t).name, reason: toast.error.reason })}
+          text={t('switchRefused', { name: presetDisplayText(toast.error.preset, t, resolveText).name, reason: toast.error.reason })}
           icon={<IconWarningOutlineRegular />}
           holdMs={REFUSAL_HOLD_MS}
           // The composer card, which is the content column this chip sits

@@ -14,7 +14,7 @@ import type {} from '@deepseek-ai/dsh-tools'
 import type { AgentPresetDocument, AgentPresetRoster } from './types.ts'
 import { entryListProblem, type PresetDefinition } from './definition.ts'
 import type { AgentPreset, Config } from './preset.ts'
-import { agentPresetProjectionDefinition } from './session.ts'
+import { agentPresetLockProjectionDefinition, agentPresetProjectionDefinition } from './session.ts'
 import { auditRows, leakedServices, mountPreset, serviceForMount, type PresetMount } from './mount.ts'
 import { activeCompositionModules, definitionComposition, mountedCompositionRows, type AgentPresetComposition, type AgentPresetInspection } from './composition-inventory.ts'
 
@@ -58,6 +58,7 @@ export class AgentPresetRegistry extends TypertRemoteService {
     selectedDefault: z.string().volatile(),
   })
   private agentPresetProjectionHandle!: ProjectionHandle<string | null>
+  private agentPresetLockProjectionHandle!: ProjectionHandle<string | null>
   private readonly owner: Context
   private readonly definitions = new Map<string, Definition>()
   private readonly generations = new Map<ScopeKey, Generation>()
@@ -72,14 +73,36 @@ export class AgentPresetRegistry extends TypertRemoteService {
   protected async [Service.init](): Promise<void> {
     const ctx = this.owner
     this.agentPresetProjectionHandle = await ctx.sessionProjections.register(agentPresetProjectionDefinition)
+    this.agentPresetLockProjectionHandle = await ctx.sessionProjections.register(agentPresetLockProjectionDefinition)
     ctx.inject(['settings'], (child) => { child.effect(() => child.settings.configure({ auto: false }, ctx.fiber)) })
     ctx.on('session/event', (session, event) => {
       if (event.type === 'agent-preset/selected') ctx.emit('agent-preset/selected', session.id, event.data.agentPreset)
     })
   }
 
-  /** Default preset for a subsequently created session. */
-  get defaultId(): string { return this.config.selectedDefault.get() ?? this.config.default }
+  /** Default preset for a subsequently created session; a saved default naming a hidden preset yields the deployment default. */
+  get defaultId(): string {
+    const selected = this.config.selectedDefault.get()
+    return selected === undefined || this.isHidden(selected) ? this.config.default : selected
+  }
+
+  /**
+   * Refuse a hidden preset named by a Remote caller, as if it were not declared. Session
+   * creation calls this for a preset requested over the wire; Host callers skip it.
+   * @param agentPreset - requested preset identity.
+   * @throws `RemoteError` `agent-preset/not-found` (details list only listed presets) when the declaration is hidden.
+   */
+  requireListed(agentPreset: string): void {
+    if (!this.isHidden(agentPreset)) return
+    throw new RemoteError('agent-preset/not-found', `Unknown agent preset: ${agentPreset}`, {
+      agentPreset,
+      available: [...this.definitions.values()].filter(record => record.config.hidden !== true).map(record => record.config.id),
+    })
+  }
+
+  private isHidden(agentPreset: string): boolean {
+    return this.definitions.get(agentPreset)?.config.hidden === true
+  }
 
   /**
    * Read the preset recorded for a Session, including selections no longer in the roster.
@@ -197,7 +220,10 @@ export class AgentPresetRegistry extends TypertRemoteService {
         id: record.config.id,
         ...(record.config.name === undefined ? {} : { name: record.config.name }),
         ...(record.config.description === undefined ? {} : { description: record.config.description }),
+        ...(record.config.localizedName === undefined ? {} : { localizedName: record.config.localizedName }),
+        ...(record.config.localizedDescription === undefined ? {} : { localizedDescription: record.config.localizedDescription }),
         ...(record.config.order === undefined ? {} : { order: record.config.order }),
+        ...(record.config.hidden === true ? { hidden: true as const } : {}),
         ...(broken === undefined ? {} : { broken }),
       }
     }))
@@ -356,14 +382,24 @@ export class AgentPresetRegistry extends TypertRemoteService {
 
   /** Select a preset before a session starts its first turn. A Session whose
    * log records the preset and whose Agent runs its current revision keeps its
-   * composition; nothing is logged or announced.
+   * composition; nothing is logged or announced. A Remote call addressed to this
+   * registry cannot name a hidden preset unless the Session already records or is locked to it.
    * @param agent Target Agent.
    * @param agentPreset Requested identity.
    * @returns Committed preset identity.
+   * @throws `RemoteError` `agent-preset/locked` when the Session's preset lock names another
+   *   preset (details carry `locked`) or its conversation has started.
+   * @throws `RemoteError` `agent-preset/not-found` for a hidden preset named over the wire.
    */
   @Remote('select')
   async select(agent: Agent, agentPreset: string): Promise<string> {
+    const remote = this.ctx.invocation?.service === this.name
     const turn = (this.switches.get(agent.id) ?? Promise.resolve()).then(async () => {
+      const locked = this.lockedOf(agent.session)
+      if (remote && locked !== agentPreset && this.presetForSession(agent.session) !== agentPreset) this.requireListed(agentPreset)
+      if (locked !== undefined && locked !== agentPreset) {
+        throw new RemoteError('agent-preset/locked', `This session's preset is fixed to "${locked}"`, { sessionId: agent.id, agentPreset, locked })
+      }
       const boundary = this.owner.agents.turnBoundaryOf(agent.session)
       if (boundary.openTurnStartSeq !== null || boundary.lastTurn > 0) {
         throw new RemoteError('agent-preset/locked', 'This session has already started', { sessionId: agent.id, agentPreset })
@@ -380,6 +416,32 @@ export class AgentPresetRegistry extends TypertRemoteService {
     try { return await turn } finally {
       if (this.switches.get(agent.id) === guard) this.switches.delete(agent.id)
     }
+  }
+
+  /** Read a Session's preset lock.
+   * @param session Session whose log supplies the lock.
+   * @returns The locked preset id, or undefined when unlocked.
+   */
+  lockedOf(session: Session): string | undefined {
+    return this.agentPresetLockProjectionHandle.stateOf(session) ?? undefined
+  }
+
+  /** Set or lift a Session's preset lock. Setting a preset other than the
+   * one the Session records first selects it through {@link select} (so a
+   * blank Session is recomposed and a started one is rejected), then appends one `agent-preset/lock`
+   * event when the value changes. Lifting only appends. The caller records why
+   * the lock exists in its own Session events; the registry stores no other lock state.
+   * @param agent Target Agent.
+   * @param agentPreset Preset every later turn runs, or `null` to lift the lock.
+   * @returns after the lock is recorded.
+   * @throws `RemoteError` `agent-preset/locked` or `agent-preset/not-found` from the selection.
+   */
+  async lock(agent: Agent, agentPreset: string | null): Promise<void> {
+    if (agentPreset !== null && this.agentPresetProjectionHandle.stateOf(agent.session) !== agentPreset) {
+      await this.select(agent, agentPreset)
+    }
+    if ((this.lockedOf(agent.session) ?? null) === agentPreset) return
+    agent.session.append('agent-preset/lock', { agentPreset })
   }
 
   /** Read current registrations for cold transcript presentation.

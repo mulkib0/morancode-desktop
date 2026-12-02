@@ -13,6 +13,8 @@ MoRanCode Desktop 대화 입력창의 모델 선택기(41번 '다섯 모두')다
 - 글꼴은 CSS 변수 `--moran-picker-font` 하나로 바꾼다. 사용자 결정(2026-12-01): Fredoka Light. `desktop-theme`이 `'Fredoka', var(--dsw-font-family)`로 내보내 영문은 Fredoka, 한글은 앱 글꼴(KoPub)로 그린다. 변수가 없으면 앱 글꼴이다.
 - 점 그림 계산은 리브랜딩 시트 `template.html`의 `led`·`ball`·`paintPicker`를 옮긴 `src/client/dots.ts`다.
 
+- 선생님이 모델을 정한 대화(`modelSelection` 투영의 `locked`): 알약에 자물쇠를 달고 `title`을 "선생님이 정했어요"로 하며 판을 열지 않는다. `/model` 목록에는 잠긴 모델만 남기고 '모델 제공자 추가' 줄을 내지 않는다. Host가 다른 모델을 `session/model-locked`로 거부하므로 화면 쪽은 보여 주기만 한다.
+
 ## Model Experience
 
 모델 요청에 닿는 것은 없다. 고른 모델은 upstream과 같은 `session/selectModel`로 Host에 기록된다.
@@ -23,3 +25,4 @@ MoRanCode Desktop 대화 입력창의 모델 선택기(41번 '다섯 모두')다
 - MoRan 모델만 있는 판에는 검색칸이 없다(시안에 없고 MoRan 모델은 여섯 개 아래). 글자를 치면 그 글자로 시작하는 줄로 옮긴다. 검색칸이 있는 판에서는 글자가 검색어가 된다.
 - `moran-model-picker/open-settings`를 듣는 플러그인이 없으면, 대화가 열려 있는 화면에서는 '모델 제공자 추가'가 모델 탭을 열지 못하고 안내 문구만 보인다(빈 대화 화면과 첫 안내는 온보딩 단계로 열린다).
 - 다른 프로바이더의 모델은 단계 색과 머리의 하프톤 구 단계 없이 이름만 그린다.
+- 잠긴 대화에서는 판을 열지 않으므로 추론 강도도 알약에서 바꾸지 못한다(Host는 잠긴 모델의 강도 변경을 받는다).

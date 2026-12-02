@@ -168,6 +168,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     description: 'Registry of YAML-declared presets and the revisions live Agents retain.',
     methods: [
       {
+        signature: 'requireListed(agentPreset: string): void',
+        description: 'Refuse a hidden preset named by a Remote caller, as if it were not declared. Session creation calls this for a preset requested over the wire; Host callers skip it.',
+        parameters: [{ name: 'agentPreset', description: 'requested preset identity.' }],
+        throws: ['`RemoteError` `agent-preset/not-found` (details list only listed presets) when the declaration is hidden.'],
+      },
+      {
         signature: 'presetForSession(session: Session): string | null',
         description: 'Read the preset recorded for a Session, including selections no longer in the roster.',
         parameters: [{ name: 'session', description: 'Session whose committed preset selection is read.' }],
@@ -241,9 +247,23 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
       },
       {
         signature: '@Remote(\'select\') async select(agent: Agent, agentPreset: string): Promise<string>',
-        description: 'Select a preset before a session starts its first turn. A Session whose log records the preset and whose Agent runs its current revision keeps its composition; nothing is logged or announced.',
+        description: 'Select a preset before a session starts its first turn. A Session whose log records the preset and whose Agent runs its current revision keeps its composition; nothing is logged or announced. A Remote call addressed to this registry cannot name a hidden preset unless the Session already records or is locked to it.',
         parameters: [{ name: 'agent', description: 'Target Agent.' }, { name: 'agentPreset', description: 'Requested identity.' }],
         returns: 'Committed preset identity.',
+        throws: ['`RemoteError` `agent-preset/locked` when the Session\'s preset lock names another preset (details carry `locked`) or its conversation has started.', '`RemoteError` `agent-preset/not-found` for a hidden preset named over the wire.'],
+      },
+      {
+        signature: 'lockedOf(session: Session): string | undefined',
+        description: 'Read a Session\'s preset lock.',
+        parameters: [{ name: 'session', description: 'Session whose log supplies the lock.' }],
+        returns: 'The locked preset id, or undefined when unlocked.',
+      },
+      {
+        signature: 'async lock(agent: Agent, agentPreset: string | null): Promise<void>',
+        description: 'Set or lift a Session\'s preset lock. Setting a preset other than the one the Session records first selects it through select (so a blank Session is recomposed and a started one is rejected), then appends one `agent-preset/lock` event when the value changes. Lifting only appends. The caller records why the lock exists in its own Session events; the registry stores no other lock state.',
+        parameters: [{ name: 'agent', description: 'Target Agent.' }, { name: 'agentPreset', description: 'Preset every later turn runs, or `null` to lift the lock.' }],
+        returns: 'after the lock is recorded.',
+        throws: ['`RemoteError` `agent-preset/locked` or `agent-preset/not-found` from the selection.'],
       },
       {
         signature: 'async acquireScope(id?: string): Promise<{ key: ScopeKey } & AsyncDisposable>',
@@ -2425,6 +2445,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         signature: 'set(session: Session, name: string): void',
         description: 'Record a changed preset, then update each changed knob through its own setter. Selecting the effective preset again appends nothing.',
         parameters: [{ name: 'session', description: 'the session the switch belongs to.' }, { name: 'name', description: 'the preset to switch to; unknown names throw.' }],
+        throws: ['`SandboxCeilingError` (`SANDBOX_CEILING_EXCEEDED`) before appending anything when the preset\'s sandbox mode exceeds the session\'s `sandbox/ceiling`.'],
       },
     ],
   },
@@ -2791,10 +2812,10 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
       },
       {
         signature: 'resolve(request: SandboxPolicyRequest = {}): SandboxExecutionPolicy',
-        description: 'Resolve the complete policy for one capability call. An approved explicit mode outranks the session\'s last `sandbox/mode` event, which outranks the deployment default. A session cwd is its workspace-write boundary; the configured root is the fallback for agentless calls and sessions without a cwd. Configured extra roots and this Session\'s active registrations are snapshotted together; existing operations and processes keep their policy.',
+        description: 'Resolve the complete policy for one capability call. An approved explicit mode outranks the session\'s last `sandbox/mode` event, which outranks the deployment default. The session ceiling (last `sandbox/ceiling` event) narrows the standing mode silently and rejects a wider explicit mode, so an approved escalation, even under the `never` approval policy, cannot lift it. A session cwd is its workspace-write boundary; the configured root is the fallback for agentless calls and sessions without a cwd. Configured extra roots and this Session\'s active registrations are snapshotted together; existing operations and processes keep their policy.',
         parameters: [{ name: 'request', description: 'optional session and approved mode override.' }],
         returns: 'the fully resolved per-call mode and absolute workspace root.',
-        throws: ['`SandboxInvalidRootError` (`SANDBOX_INVALID_ROOT`) when the session\'s recorded cwd is relative or contains a NUL byte.'],
+        throws: ['`SandboxInvalidRootError` (`SANDBOX_INVALID_ROOT`) when the session\'s recorded cwd is relative or contains a NUL byte.', '`SandboxCeilingError` (`SANDBOX_CEILING_EXCEEDED`) when `request.mode` exceeds the session ceiling.'],
       },
       {
         signature: 'registerWritableRoot(session: Session, directory: string): () => void',
@@ -2808,6 +2829,17 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Read the session override without applying the deployment default.',
         parameters: [{ name: 'session', description: 'session whose log supplies the override.' }],
         returns: 'the last logged mode, or `undefined` without one.',
+      },
+      {
+        signature: 'ceilingOf(session: Session): SandboxMode | undefined',
+        description: 'Read the session ceiling: the widest mode any call in the session may use.',
+        parameters: [{ name: 'session', description: 'session whose log supplies the ceiling.' }],
+        returns: 'the last logged ceiling, or `undefined` when none is set or it was lifted.',
+      },
+      {
+        signature: 'setCeiling(session: Session, mode: SandboxMode | null): void',
+        description: 'THE write path for a session ceiling. Appends one `sandbox/ceiling` event only when the value changes. Setting a ceiling below the session\'s standing mode (its override, else the deployment default) also records a `sandbox/mode` switch to the ceiling, so the log and every reader of the mode fold agree with what executes. The caller records why the ceiling exists in its own session events; this service stores no other state.',
+        parameters: [{ name: 'session', description: 'session the ceiling belongs to.' }, { name: 'mode', description: 'the widest permitted mode, or `null` to lift the ceiling (the standing mode is not widened back).' }],
       },
     ],
   },
@@ -2920,10 +2952,17 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'authorized bounded Session search results.',
       },
       {
-        signature: '@Remote(\'create\') create(request: SessionCreateRequest): Promise<SessionCreateValue>',
+        signature: '@Remote(\'create\') async create(request: SessionCreateRequest): Promise<SessionCreateValue>',
         description: 'Create one ordinary Session for a new conversation, reusing the named blank Session while it is reusable.',
         parameters: [{ name: 'request', description: 'optional blank Session to reuse, location, and Agent preset.' }],
         returns: 'the created or reused Session identity and its preset when configured.',
+        throws: ['`RemoteError` `agent-preset/not-found` when a Remote caller names a hidden preset, unless the request reopens the named blank Session that already records it.'],
+      },
+      {
+        signature: 'registerPromptAdmission(policy: PromptAdmissionPolicy): () => Promise<void>',
+        description: 'Register a prompt admission policy for the calling plugin. Every later `session.prompt` (new content and empty continuations) passes it before attachment admission and again where the prompt enters the Agent inbox; a refusal fails the call with `session/prompt-refused` and records nothing.',
+        parameters: [{ name: 'policy', description: 'per-Session decision.' }],
+        returns: 'the effect disposer; unloading the calling plugin also removes the policy.',
       },
       {
         signature: '@Remote(\'selectModel\') selectModel(request: SessionSelectModelRequest): Promise<SessionSelectModelValue>',
@@ -5874,7 +5913,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'AgentPresetRow',
-    declaration: 'export interface AgentPresetRow {\n    readonly id: string;\n    readonly isDefault: boolean;\n    readonly name?: string;\n    readonly description?: string;\n    readonly broken?: string;\n}',
+    declaration: 'export interface AgentPresetRow {\n    readonly id: string;\n    readonly isDefault: boolean;\n    readonly name?: string;\n    readonly description?: string;\n    readonly localizedName?: PresetLocalizedText;\n    readonly localizedDescription?: PresetLocalizedText;\n    readonly hidden?: true;\n    readonly broken?: string;\n}',
   },
   {
     name: 'AgentResolver',
@@ -7761,6 +7800,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface MessageRoleMap {\n    system: SystemMessage;\n    developer: DeveloperMessage;\n    user: UserMessage;\n    assistant: AssistantMessage;\n    tool: ToolResultMessage;\n}',
   },
   {
+    name: 'MessageSource',
+    declaration: 'export type MessageSource = MessageSourceMap[keyof MessageSourceMap];',
+  },
+  {
     name: 'MessageSourceMap',
     declaration: 'export interface MessageSourceMap {\n    user: {\n        kind: \'user\';\n    };\n    model: ModelMessageSource;\n    tool: ToolMessageSource;\n    \'system-prompt\': SystemPromptMessageSource;\n}',
   },
@@ -8154,11 +8197,15 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'PresetDefinition',
-    declaration: 'export interface PresetDefinition {\n    readonly id: string;\n    readonly name?: string;\n    readonly description?: string;\n    readonly order?: number;\n    readonly plugins: readonly (Omit<EntryOptions, \'id\' | \'disabled\'> & {\n        id?: string;\n        disabled?: EntryOptions[\'disabled\'] | JsExpr;\n    })[];\n}',
+    declaration: 'export interface PresetDefinition {\n    readonly id: string;\n    readonly name?: string;\n    readonly description?: string;\n    readonly localizedName?: PresetLocalizedText;\n    readonly localizedDescription?: PresetLocalizedText;\n    readonly order?: number;\n    readonly hidden?: boolean;\n    readonly plugins: readonly (Omit<EntryOptions, \'id\' | \'disabled\'> & {\n        id?: string;\n        disabled?: EntryOptions[\'disabled\'] | JsExpr;\n    })[];\n}',
+  },
+  {
+    name: 'PresetLocalizedText',
+    declaration: 'export type PresetLocalizedText = {\n    readonly en: string;\n    readonly [locale: string]: string;\n};',
   },
   {
     name: 'PresetOption',
-    declaration: 'export interface PresetOption {\n    value: string;\n    name: string;\n    description?: string;\n}',
+    declaration: 'export interface PresetOption {\n    value: string;\n    name: string;\n    sandbox?: \'read-only\' | \'workspace-write\' | \'danger-full-access\';\n    description?: string;\n}',
   },
   {
     name: 'PresetSpec',
@@ -8233,6 +8280,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface ProjectionSnapshot {\n    asOfSeq: SessionSeqCursor;\n    values: Partial<SessionProjectionMap>;\n}',
   },
   {
+    name: 'PromptAdmissionPolicy',
+    declaration: 'export type PromptAdmissionPolicy = (request: PromptAdmissionRequest) => PromptRefusal | undefined;',
+  },
+  {
+    name: 'PromptAdmissionRequest',
+    declaration: 'export interface PromptAdmissionRequest {\n    readonly session: Session;\n    readonly source: MessageSource;\n}',
+  },
+  {
     name: 'PromptAssembly',
     declaration: 'export interface PromptAssembly extends PromptPresentation {\n    tools: ToolSchema[];\n}',
   },
@@ -8255,6 +8310,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'PromptPresentation',
     declaration: 'export interface PromptPresentation {\n    sections: AssembledSection[];\n    contexts: AssembledContext[];\n    variables: Record<string, string | undefined>;\n}',
+  },
+  {
+    name: 'PromptRefusal',
+    declaration: 'export interface PromptRefusal {\n    readonly reason: string;\n    readonly message: string;\n}',
   },
   {
     name: 'PromptSection',

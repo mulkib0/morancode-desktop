@@ -19,6 +19,7 @@
 import { HarnessError } from '@deepseek-ai/dsh-error'
 import { assertNever } from '@deepseek-ai/dsh-util-values'
 import { escalationDisplayReason } from './locales.ts'
+import { exceedsSandboxCeiling, SandboxCeilingError } from './ceiling.ts'
 import type { SandboxMode } from './index.ts'
 
 /**
@@ -193,12 +194,19 @@ export interface EscalationRequest {
   effectiveMode: SandboxMode
   /** The family's noun for the escalated action in user-facing texts (`command` for bash, `operation` for fs). */
   subject: string
+  /**
+   * The calling Session's sandbox ceiling (`sandboxPolicy.ceilingOf(session)`), or undefined when none is set.
+   * A wider requested mode fails before any approval prompt is shown.
+   */
+  ceiling?: SandboxMode | undefined
 }
 
 /**
  * Resolve a sandbox permission request before execution. Repeating the call's
  * effective mode returns it without approval. A strictly wider mode requires
- * approval and applies only to this call. Narrower or unsupported targets,
+ * approval and applies only to this call. A mode wider than `request.ceiling`
+ * throws `SandboxCeilingError` (`SANDBOX_CEILING_EXCEEDED`) without asking:
+ * no approval can lift a ceiling. Narrower or unsupported targets,
  * missing approval services or agents for widening, and non-grant outcomes
  * throw {@link SandboxEscalationError} before execution; a `cancelled`
  * outcome while `approval.signal` is aborted rethrows the signal's reason.
@@ -217,6 +225,10 @@ export async function approveEscalation<A, C>(request: EscalationRequest, approv
       `sandbox escalation to "${mode}" is not strictly wider than this call's current "${effectiveMode}" mode`,
       'SANDBOX_ESCALATION_INVALID_ARGUMENT',
     )
+  }
+  // The ceiling check precedes the prompt: an approval the executor would refuse must not be asked for.
+  if (request.ceiling !== undefined && exceedsSandboxCeiling(mode as SandboxMode, request.ceiling)) {
+    throw new SandboxCeilingError(mode as SandboxMode, request.ceiling, 'sandbox escalation to')
   }
   if (approval.approver === undefined) {
     throw new SandboxEscalationError(

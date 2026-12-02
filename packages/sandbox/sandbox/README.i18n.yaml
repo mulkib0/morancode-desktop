@@ -29,6 +29,9 @@
 /deepseek-ai-dsh-sandbox/use-this-package/denied-calls-and-escalation:
   en: 0572a2aa3208873f
   zh: 07e5d481a637a5af
+/deepseek-ai-dsh-sandbox/use-this-package/session-ceilings:
+  en: 1a56deda60fa4fc5
+  zh: 232c6ebae7a12b55
 /deepseek-ai-dsh-sandbox/use-this-package/fail-closed-behavior:
   en: b3d36b28566cadd4
   zh: 22cf905bf574865a
@@ -72,8 +75,11 @@
   en: 67c621ef55ec8320
   zh: ae4bb9162a49e9fb
 /deepseek-ai-dsh-sandbox/model-experience/escalation-request-and-outcome/what-the-model-sees:
-  en: c20128fa8f79c491
-  zh: 96173408d176b9e6
+  en: 0a0d60345a51005c
+  zh: ef5c675b17e5f06a
+/deepseek-ai-dsh-sandbox/model-experience/escalation-request-and-outcome/what-the-model-sees/ceiling-refusal:
+  en: b333a21c634ad5dc
+  zh: e6b1e84d61796d69
 /deepseek-ai-dsh-sandbox/model-experience/escalation-request-and-outcome/token-effect:
   en: 1a7b54d68b045beb
   zh: 5dc6e824110c8fd8

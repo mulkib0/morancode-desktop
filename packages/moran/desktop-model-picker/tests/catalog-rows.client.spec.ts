@@ -3,7 +3,7 @@ import type { ModelCatalog } from '@deepseek-ai/dsh-api-session-controller/types
 import { describe, expect, it, vi } from 'vitest'
 import { PickerCatalog, type CatalogReadResult } from '../src/client/catalog.ts'
 import { ballDots, bokehField, canLed, ledMatrix, sphereDots, sphereSpec } from '../src/client/dots.ts'
-import { buildView, filterView, matchRank, MORAN_PROVIDER, projectedSelection } from '../src/client/rows.ts'
+import { buildView, filterView, matchRank, MORAN_PROVIDER, projectedLock, projectedSelection } from '../src/client/rows.ts'
 
 const ALIASES = ['ultrafast', 'fast', 'basic', 'deep', 'superdeep'] as const
 const NAMES: Record<string, string> = { ultrafast: 'Ultrafast', fast: 'Fast', basic: 'Basic', deep: 'Deep', superdeep: 'SuperDeep' }
@@ -183,6 +183,17 @@ describe('filterView', () => {
     expect(matchRank('SuperDeep', 'deep')).toBe(1)
     expect(matchRank('SuperDeep', 'sdp')).toBe(2)
     expect(matchRank('SuperDeep', 'pds')).toBeUndefined()
+  })
+})
+
+describe('projectedLock', () => {
+  it('잠금이 온전할 때만 경로를 돌려준다', () => {
+    expect(projectedLock(undefined)).toBeUndefined()
+    expect(projectedLock({ next: null })).toBeUndefined()
+    expect(projectedLock({ locked: null })).toBeUndefined()
+    expect(projectedLock({ locked: { provider: 'moran' } })).toBeUndefined()
+    expect(projectedLock({ locked: { provider: 'moran', model: 1 } })).toBeUndefined()
+    expect(projectedLock({ locked: { provider: 'moran', model: 'deep' } })).toEqual({ provider: 'moran', model: 'deep' })
   })
 })
 

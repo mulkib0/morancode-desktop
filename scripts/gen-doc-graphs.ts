@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, relative, resolve } from 'node:path'
 import ts from 'typescript'
 import { projectCordisCatalog } from '@deepseek-ai/dsh-typert-generator'
-import { CORDIS_CATALOG_POLICY } from './gen-cordis-catalog.ts'
+import { CORDIS_CATALOG_POLICY, isForkPackageSource } from './gen-cordis-catalog.ts'
 import type { EventEntry, ServiceEntry } from '@deepseek-ai/dsh-typert-generator'
 import {
   collectPackageGraph,
@@ -1787,7 +1787,11 @@ function renderToolPipeline(): string {
 
 function renderDocs(): GraphDoc[] {
   const pkgs = collectPackageGraph(root, GROUP_ORDER, 'gen-doc-graphs')
-  const { model } = projectCordisCatalog(root, CORDIS_CATALOG_POLICY)
+  const { model: projected } = projectCordisCatalog(root, CORDIS_CATALOG_POLICY)
+  const model = {
+    services: projected.services.filter(entry => !isForkPackageSource(entry.source)),
+    events: projected.events.filter(entry => !isForkPackageSource(entry.source)),
+  }
   const docs: GraphDoc[] = [
     { rel: 'docs/capability-seams.md', content: renderCapabilitySeams(pkgs, model.services) },
     ...APP_EXAMPLES.map(example => ({ rel: example.rel, content: renderAppComposition(example) })),

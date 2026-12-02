@@ -101,3 +101,8 @@
       name: '@morancode/desktop-model-picker'
     - id: moran-ko
       name: '@morancode/desktop-ko'
+    - id: moran-literacy
+      name: '@morancode/literacy'
+    # 반 서비스 제공자(literacyClassroom). 서버 없이 한 컴퓨터에서 돌려 볼 때는 @morancode/literacy-local의 dev.patch.yml을 덧댄다.
+    - id: moran-literacy-classroom
+      name: '@morancode/literacy-moran-school'

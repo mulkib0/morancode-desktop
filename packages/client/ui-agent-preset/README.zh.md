@@ -39,6 +39,10 @@ kind: "package-reference"
 
 在桌面端，模式选择器中的直接选择切换到另一个内置 preset 时，可选的[产品埋点](../product-analytics/README.zh.md)服务会收到 `agent_preset_switch`：未绑定 Session 的选择在暂存给下一个 Session 时计入，已绑定空白 Session 的选择在 Host 应用后计入。事件携带按 preset id 映射的来源与目标类别（`cordis` 记为 `creator`；`ptc`、`minimal`、`standard` 保持原 id；其他 id 记为 `other`），以及选择时已知的代码工作工具设置。选择自定义目标、被拒绝的选择、Host 最终落在其他 preset 的选择、默认值修改及其空白 Session 同步均不报告；来源模式或代码工作工具设置未知时做出的选择同样不报告。不采集自定义 preset 的 id 和名称。
 
+当前 Session 的 `agentPresetLock` 投影指定某个预设时，首页芯片以锁形图标和 `locked` 标题显示该预设，丢弃已暂存的选择，且从不发送选择；Host 会以 `agent-preset/locked` 拒绝它。标记为 `hidden` 的名册行（课堂预设）不出现在首页菜单、设置名册和回退选择中，但仍保留为选项，因此会话标题标签和锁定芯片仍能显示 Session 运行的预设名称；Host 会拒绝通过 Remote 点名的隐藏预设。
+
+hero 芯片、Session header 标签与设置名册都通过当前显示语言（`ctx.locale.resolveText`）解析预设发布的 `localizedName` 与 `localizedDescription`，因此课程制作模式等插件预设会跟随界面语言；没有这两个字段的预设保持其普通 `name` 与 `description`，内置预设保持其词典文字。
+
 <a id="understand-the-implementation"></a>
 ## 理解实现
 

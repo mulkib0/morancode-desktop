@@ -14,7 +14,7 @@
 
 import { createSnapshotStore, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { ComposerBlock, ComposerBlocks } from '../contract/composer-blocks.ts'
+import type { ComposerBlock, ComposerBlocks, ComposerPlaceholders, ComposerRefusals } from '../contract/composer-blocks.ts'
 
 /** The per-session composer-block registry (one instance per plugin fiber). */
 export class ComposerBlockRegistry implements ComposerBlocks {
@@ -40,5 +40,51 @@ export class ComposerBlockRegistry implements ComposerBlocks {
   /** @inheritdoc */
   forget(sessionId: SessionId): void {
     this.stores.delete(sessionId)
+  }
+}
+
+/** The per-session composer-placeholder registry (one instance per plugin fiber). */
+export class ComposerPlaceholderRegistry implements ComposerPlaceholders {
+  private readonly stores = new Map<SessionId, SnapshotStore<string | undefined>>()
+
+  /** @inheritdoc */
+  set(sessionId: SessionId, text: string | undefined): void {
+    const store = this.storeFor(sessionId)
+    if (store.getSnapshot() !== text) store.set(text)
+  }
+
+  /** @inheritdoc */
+  storeFor(sessionId: SessionId): SnapshotStore<string | undefined> {
+    const existing = this.stores.get(sessionId)
+    if (existing !== undefined) return existing
+    const created = createSnapshotStore<string | undefined>(undefined)
+    this.stores.set(sessionId, created)
+    return created
+  }
+}
+
+/** The prompt-refusal claim registry (one instance per plugin fiber). */
+export class ComposerRefusalRegistry implements ComposerRefusals {
+  private readonly counts = new Map<string, number>()
+  /** @inheritdoc */
+  readonly claimed = createSnapshotStore<ReadonlySet<string>>(new Set())
+
+  /** @inheritdoc */
+  claim(reason: string): () => void {
+    this.counts.set(reason, (this.counts.get(reason) ?? 0) + 1)
+    this.publish()
+    let held = true
+    return () => {
+      if (!held) return
+      held = false
+      const left = (this.counts.get(reason) ?? 1) - 1
+      if (left === 0) this.counts.delete(reason)
+      else this.counts.set(reason, left)
+      this.publish()
+    }
+  }
+
+  private publish(): void {
+    this.claimed.set(new Set(this.counts.keys()))
   }
 }

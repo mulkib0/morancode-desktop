@@ -1,5 +1,6 @@
 /** Client-safe payloads and event declarations owned by the agent-preset domain. */
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { PresetLocalizedText } from './display.ts'
 
 
 /**
@@ -14,6 +15,15 @@ export interface AgentPresetRow {
   readonly name?: string
   /** One sentence on what this preset is for. */
   readonly description?: string
+  /** Name per display language (lowercase locale keys, English required); clients prefer it over `name`. */
+  readonly localizedName?: PresetLocalizedText
+  /** Description per display language; clients prefer it over `description`. */
+  readonly localizedDescription?: PresetLocalizedText
+  /**
+   * Present and true when the preset keeps itself out of selection: pickers omit it, and
+   * only a Session that already runs or is locked to it shows its name.
+   */
+  readonly hidden?: true
   /** Why this preset cannot compose a session; absent when it can. */
   readonly broken?: string
 }
@@ -42,8 +52,11 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'agent-preset/not-found': { readonly agentPreset: string; readonly available: readonly string[] }
     /** The id is unusable, already taken, or its composition cannot be installed. */
     'agent-preset/invalid': { readonly agentPreset: string; readonly reason: string }
-    /** The session's conversation has started, so its composition is fixed. */
-    'agent-preset/locked': { readonly sessionId: SessionId; readonly agentPreset: string }
+    /**
+     * The session's composition is fixed: its conversation has started, or its
+     * preset lock (`agent-preset/lock`) names another preset, given as `locked`.
+     */
+    'agent-preset/locked': { readonly sessionId: SessionId; readonly agentPreset: string; readonly locked?: string }
   }
 }
 
@@ -51,6 +64,8 @@ declare module '@deepseek-ai/dsh-session-projection/types' {
   interface SessionProjectionMap {
     /** Preset the Session runs, or null when the deployment composes none. */
     agentPreset: string | null
+    /** Preset the Session is locked to (last `agent-preset/lock`), or null when unlocked. */
+    agentPresetLock: string | null
   }
 }
 

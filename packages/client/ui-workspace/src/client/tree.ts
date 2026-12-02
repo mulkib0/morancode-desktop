@@ -284,7 +284,8 @@ function sectionMembers(
  * empty title for localization and does not match a directory-name title search.
  */
 function sessionTitle(session: SessionSummary): string {
-  return session.blank ? '' : (session.title?.trim() ?? '')
+  // A blank Session keeps a title a plugin stored before its first prompt; otherwise the row shows New Session.
+  return session.title?.trim() ?? ''
 }
 
 /** Build one group without projecting session lineage into presentation. */

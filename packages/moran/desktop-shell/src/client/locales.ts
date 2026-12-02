@@ -4,7 +4,8 @@
  * Neon Medium (work/p2-rail/copy-neon-1.md). The budget card badge and confirm keys follow the copy canon in ko and en;
  * its title and body omit the period and the cause because the gateway also returns 402 for other reasons, and came
  * from Neon Medium in every locale (work/p5-polish/copy-neon-1.md, user decision 2026-12-01). The More menu and account
- * settings keys came from Neon Medium in every locale (work/p6-restore-rail/copy-neon-1.md).
+ * settings keys came from Neon Medium in every locale (work/p6-restore-rail/copy-neon-1.md). `account.classroom` only joins
+ * the affiliation and the classroom name with the same separator as `account.affiliation`.
  */
 
 /** English baseline; every other locale mirrors its keys. */
@@ -28,6 +29,7 @@ export const en = {
   'account.role.teacher': 'Teacher',
   'account.role.student': 'Student',
   'account.affiliation': '{role} · {organization}',
+  'account.classroom': '{affiliation} · {classroom}',
   'account.switch.description': 'Sign in with a different moran.school account. Each account keeps its own work history.',
   'account.signOut.description': 'Signing out does not delete any data. You can sign in to this account again.',
   'account.signedOut.title': "You're not signed in",
@@ -69,6 +71,7 @@ export const zh: Record<MoranShellKey, string> = {
   'account.role.teacher': '教师',
   'account.role.student': '学生',
   'account.affiliation': '{role} · {organization}',
+  'account.classroom': '{affiliation} · {classroom}',
   'account.switch.description': '使用其他 moran.school 账号登录。各账号的工作记录分开保存。',
   'account.signOut.description': '退出登录不会删除任何数据，随时可以重新登录此账号。',
   'account.signedOut.title': '尚未登录',
@@ -107,6 +110,7 @@ export const ko: Record<MoranShellKey, string> = {
   'account.role.teacher': '교사',
   'account.role.student': '학생',
   'account.affiliation': '{role} · {organization}',
+  'account.classroom': '{affiliation} · {classroom}',
   'account.switch.description': '다른 moran.school 계정으로 로그인해요. 작업 기록은 계정마다 따로 보관돼요.',
   'account.signOut.description': '로그아웃해도 데이터는 지워지지 않아요. 같은 계정으로 다시 로그인할 수 있어요.',
   'account.signedOut.title': '로그인하지 않았어요',
@@ -145,6 +149,7 @@ export const ja: Record<MoranShellKey, string> = {
   'account.role.teacher': '教師',
   'account.role.student': '学生',
   'account.affiliation': '{role} · {organization}',
+  'account.classroom': '{affiliation} · {classroom}',
   'account.switch.description': '別の moran.school アカウントでサインインします。作業履歴はアカウントごとに保存されます。',
   'account.signOut.description': 'サインアウトしてもデータは削除されません。このアカウントにいつでも再サインインできます。',
   'account.signedOut.title': 'サインインしていません',
@@ -183,6 +188,7 @@ export const es: Record<MoranShellKey, string> = {
   'account.role.teacher': 'Docente',
   'account.role.student': 'Estudiante',
   'account.affiliation': '{role} · {organization}',
+  'account.classroom': '{affiliation} · {classroom}',
   'account.switch.description': 'Inicia sesión con otra cuenta de moran.school. Cada cuenta conserva su propio historial de trabajo.',
   'account.signOut.description': 'Cerrar sesión no elimina ningún dato. Puedes volver a iniciar sesión con esta cuenta.',
   'account.signedOut.title': 'No has iniciado sesión',
@@ -221,6 +227,7 @@ export const fr: Record<MoranShellKey, string> = {
   'account.role.teacher': 'Enseignant',
   'account.role.student': 'Élève',
   'account.affiliation': '{role} · {organization}',
+  'account.classroom': '{affiliation} · {classroom}',
   'account.switch.description': 'Connectez-vous avec un autre compte moran.school. Chaque compte conserve son propre historique de travail.',
   'account.signOut.description': 'Se déconnecter ne supprime aucune donnée. Vous pourrez vous reconnecter à ce compte.',
   'account.signedOut.title': "Vous n'êtes pas connecté",
@@ -259,6 +266,7 @@ export const de: Record<MoranShellKey, string> = {
   'account.role.teacher': 'Lehrkraft',
   'account.role.student': 'Schüler',
   'account.affiliation': '{role} · {organization}',
+  'account.classroom': '{affiliation} · {classroom}',
   'account.switch.description': 'Mit einem anderen moran.school-Konto anmelden. Jedes Konto behält seinen eigenen Arbeitsverlauf.',
   'account.signOut.description': 'Beim Abmelden werden keine Daten gelöscht. Sie können sich jederzeit wieder mit diesem Konto anmelden.',
   'account.signedOut.title': 'Nicht angemeldet',
@@ -297,6 +305,7 @@ export const ru: Record<MoranShellKey, string> = {
   'account.role.teacher': 'Учитель',
   'account.role.student': 'Ученик',
   'account.affiliation': '{role} · {organization}',
+  'account.classroom': '{affiliation} · {classroom}',
   'account.switch.description': 'Войдите с другим аккаунтом moran.school. История работы хранится отдельно для каждого аккаунта.',
   'account.signOut.description': 'Выход из аккаунта не удаляет данные. Вы сможете снова войти в этот аккаунт.',
   'account.signedOut.title': 'Вы не вошли в аккаунт',
@@ -335,6 +344,7 @@ export const pt: Record<MoranShellKey, string> = {
   'account.role.teacher': 'Professor',
   'account.role.student': 'Estudante',
   'account.affiliation': '{role} · {organization}',
+  'account.classroom': '{affiliation} · {classroom}',
   'account.switch.description': 'Entre com outra conta moran.school. Cada conta mantém seu próprio histórico de trabalho.',
   'account.signOut.description': 'Sair não apaga nenhum dado. Você pode entrar nesta conta novamente.',
   'account.signedOut.title': 'Você não está conectado',

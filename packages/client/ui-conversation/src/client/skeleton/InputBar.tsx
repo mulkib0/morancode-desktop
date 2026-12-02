@@ -49,6 +49,7 @@ export const InputBar = memo(function InputBar({
   retryFileUpload, registerFileIntake,
   toggleCommandMenu, stop, retry, t,
   renderSlot, useBusyEnter, useFileUploads, useNotices, useLexicon, useMenuLauncher, useStopShortcut, useInputHints,
+  useRefusalClaims,
   useAccess,
   useProjection, sessionId, variant, occurrence, disabled: inert = false, blocked,
   workspacePickerOpen = false, onRequestWorkspace,
@@ -59,6 +60,7 @@ export const InputBar = memo(function InputBar({
   const busyEnter = useBusyEnter(s => s)
   const stopKeys = useStopShortcut(keys => keys)
   const inputHints = useInputHints(hints => hints)
+  const refusalClaims = useRefusalClaims(claims => claims)
   // MoRan: 시안 36(받침대). 키 목록이 있으면 카드를 양옆 12px 좁혀 받침 위에 올린다.
   const pedestal = inputHints.length > 0
   // A page whose access snapshot excludes prompting, stopping, or uploading to this Session is offered
@@ -130,8 +132,9 @@ export const InputBar = memo(function InputBar({
   // an unresolved promptError deliberately re-announces it once — the failure
   // is still pending, and a transient banner is its only surface. Attachment
   // rejections show product copy keyed by the wire reason — whichever domain
-  // refused them. Writer contention has localized recovery guidance; other
-  // failures retain the diagnostic message and code.
+  // refused them. Writer contention has localized recovery guidance; a prompt
+  // refusal whose reason another plugin claimed is explained by that plugin;
+  // other failures retain the diagnostic message and code.
   useEffect(() => {
     if (promptError === null) return
     const { error } = promptError
@@ -139,10 +142,11 @@ export const InputBar = memo(function InputBar({
       showToast(t('error.sessionInUse'))
       return
     }
+    if (error.code === 'session/prompt-refused' && refusalClaims.has(error.details.reason)) return
     showToast(error.code === 'session/attachment-invalid' || error.code === 'subagent/attachment-invalid'
       ? attachmentErrorText(t, error.details.reason, imageLimits)
       : `${error.message} (${error.code})`)
-  }, [promptError, showToast, t, imageLimits])
+  }, [promptError, showToast, t, imageLimits, refusalClaims])
   useEffect(() => {
     if (notice?.level === 'error') showToast(notice.text)
   }, [notice, showToast])

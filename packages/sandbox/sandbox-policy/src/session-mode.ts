@@ -35,6 +35,15 @@ declare module '@deepseek-ai/dsh-session/types' {
       /** Marks an override seeded into a child at delegation. */
       source?: 'delegation'
     }
+    /**
+     * The session's sandbox ceiling was set or lifted — log-only like
+     * `sandbox/mode`. The LAST such event is the ceiling (folded by the
+     * `sandboxCeiling` projection unit); `null` lifts it. Written only through
+     * `ctx.sandboxPolicy.setCeiling()`, which records changes only.
+     */
+    'sandbox/ceiling': {
+      mode: SandboxMode | null
+    }
   }
 }
 
@@ -48,7 +57,8 @@ export const SANDBOX_MODES: readonly SandboxMode[] = ['read-only', 'workspace-wr
  * — consumers read the shared projection state.
  * @param session - the session the override belongs to.
  * @param mode - the mode every subsequent confined call in this session runs
- *   under (until the next switch).
+ *   under (until the next switch), narrowed to the session ceiling at
+ *   resolution; user-facing switches reject a wider mode before calling this.
  */
 export function setSandboxMode(session: Session, mode: SandboxMode): void {
   session.append('sandbox/mode', { mode })

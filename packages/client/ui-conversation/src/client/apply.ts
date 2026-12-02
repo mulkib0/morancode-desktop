@@ -30,7 +30,8 @@ import { formatFileMention } from '@deepseek-ai/dsh-file-reference/grammar'
 import { relativizeToCwd, workspaceTitleOf } from '@deepseek-ai/dsh-util-workspace-path'
 import { ConversationController, UnsupportedImageMediaTypeError, isImageMediaType } from './service.ts'
 import type { IConversation } from './service.ts'
-import { ComposerBlockRegistry } from './input/blocks.ts'
+import { ComposerBlockRegistry, ComposerPlaceholderRegistry, ComposerRefusalRegistry } from './input/blocks.ts'
+import { ConversationStartRegistry } from './conversation-starts.ts'
 import type { ComposerBlock } from './contract/composer-blocks.ts'
 import { InputHub } from './input/hub.ts'
 import { createComposerFileIntake } from './input/file-intake.ts'
@@ -82,6 +83,14 @@ const ABSENT_NOTICES = {
 }
 const ABSENT_BLOCK = {
   getSnapshot: (): ComposerBlock | undefined => undefined,
+  subscribe: () => () => {},
+}
+const ABSENT_PLACEHOLDER = {
+  getSnapshot: (): string | undefined => undefined,
+  subscribe: () => () => {},
+}
+const UNCLAIMED_START = {
+  getSnapshot: (): boolean => false,
   subscribe: () => () => {},
 }
 const EMPTY_LEXICON: ReadonlyMap<'/' | '@', readonly string[]> = new Map()
@@ -315,6 +324,12 @@ export function apply(ctx: Context, config: Config = Config({})): void {
 
   const inputHub = new InputHub(ctx, t)
   const composerBlocks = new ComposerBlockRegistry()
+  const conversationStarts = new ConversationStartRegistry()
+  const composerPlaceholders = new ComposerPlaceholderRegistry()
+  const composerRefusals = new ComposerRefusalRegistry()
+  const injectClaimedStart = (sessionId: SessionId | undefined) => ({
+    hooks: { claimedStart: sessionId === undefined ? UNCLAIMED_START : conversationStarts.storeFor(sessionId) },
+  })
 
   ctx.inject(['commandUi'], (scope) => {
     const commands = scope.get('commandUi') as FileCommandRegistry
@@ -352,6 +367,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
     children: {
       'conversation.header': { kind: 'single', scope: 'session-maybe' },
     },
+    inject: injectClaimedStart,
   }, ConversationRoot)
 
   const registerConversationContent = () => slots.registerFactory({
@@ -363,6 +379,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
       'conversation.composer': { kind: 'chain', scope: 'session' },
       'conversation.composer.bar': { kind: 'single', scope: 'session-maybe' },
       'conversation.input.dock': { kind: 'list', scope: 'session' },
+      'conversation.start.body': { kind: 'list', scope: 'session' },
       'conversation.hero.frame': { kind: 'hoc', scope: 'root' },
       'conversation.hero.brand.mark': { kind: 'single', scope: 'root' },
       'conversation.hero.workspace': { kind: 'single', scope: 'root' },
@@ -376,6 +393,8 @@ export function apply(ctx: Context, config: Config = Config({})): void {
     inject: (sessionId: SessionId | undefined): ConversationInjected => ({
       hooks: {
         composerBlock: sessionId === undefined ? ABSENT_BLOCK : composerBlocks.storeFor(sessionId),
+        composerPlaceholder: sessionId === undefined ? ABSENT_PLACEHOLDER : composerPlaceholders.storeFor(sessionId),
+        claimedStart: sessionId === undefined ? UNCLAIMED_START : conversationStarts.storeFor(sessionId),
       },
       selectWorkspace: workspaceId => workspaceNavigation.openWorkspace(workspaceId, (nextId) => {
         if (sessionId !== undefined && nextId !== sessionId) {
@@ -450,6 +469,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
       'conversation.header.leading': { kind: 'single', scope: 'root' },
       'conversation.session.header': { kind: 'single', scope: 'session' },
     },
+    inject: injectClaimedStart,
   }, ConversationHeader)
 
   const registerSessionHeader = () => slots.register({
@@ -460,6 +480,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
       'conversation.session.header.actions': { kind: 'list', scope: 'session' },
       'conversation.session.header.utilities': { kind: 'list', scope: 'session' },
       'conversation.session.header.corner': { kind: 'single', scope: 'session' },
+      'conversation.session.header.below': { kind: 'list', scope: 'session' },
       'conversation.session.header.views.actions': { kind: 'list', scope: 'root' },
     },
     store: conversationStore,
@@ -504,6 +525,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
           hooks: {
             stopShortcut,
             inputHints,
+            refusalClaims: composerRefusals.claimed,
             busyEnter: submissionPolicy.busyEnter,
             fileUploads: ABSENT_FILE_UPLOADS,
             notices: ABSENT_NOTICES,
@@ -586,6 +608,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
         hooks: {
           stopShortcut,
           inputHints,
+          refusalClaims: composerRefusals.claimed,
           busyEnter: submissionPolicy.busyEnter,
           fileUploads: conversation.fileUploads,
           notices: shell.notices,
@@ -613,6 +636,9 @@ export function apply(ctx: Context, config: Config = Config({})): void {
   ctx.plugin(ConversationController, {
     input: inputHub,
     blocks: composerBlocks,
+    starts: conversationStarts,
+    placeholders: composerPlaceholders,
+    refusals: composerRefusals,
     maxConcurrentFileUploads,
   })
   ctx.plugin(todoDockEntry)

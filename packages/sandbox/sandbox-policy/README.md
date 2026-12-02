@@ -62,6 +62,10 @@ Registration and disposal affect subsequent policy resolutions and the next mode
 
 A session's mode can be switched at runtime through a UI policy control or an explicit switch; the switch is recorded in the session log and takes effect on the session's next confined call. The switch survives restart through replay, and each session keeps its own mode — two sessions never see each other's state. A switched session keeps its immutable workspace cwd as the writable boundary.
 
+### Setting a session ceiling
+
+`ctx.sandboxPolicy.setCeiling(session, mode | null)` records the widest mode any call in the session may use as a `sandbox/ceiling` event; repeating the current value appends nothing and `null` lifts the ceiling. A standing mode wider than the new ceiling is also recorded as a `sandbox/mode` switch to the ceiling. From then on `resolve()` narrows a wider standing mode to the ceiling and throws `SandboxCeilingError` (`SANDBOX_CEILING_EXCEEDED`) for a wider explicit mode, and escalating tools pass `ceilingOf(session)` to `approveEscalation`, which refuses a wider request before any approval prompt. The service stores no other ceiling state: the caller records why the ceiling exists in its own Session events.
+
 ### Failures and recovery
 
 An invalid configured mode is rejected when the plugin loads, so a typo fails loud instead of silently changing policy. A session without a cwd, and agentless calls, fall back to the configured workspace root; a call with an approved explicit mode uses that mode for exactly that call.
@@ -161,6 +165,7 @@ These limits define the policy surface this package provides. They are current p
 - **Runtime grants are not persisted** — configured directories are shared across sessions; effect registrations belong to one live Session and must be renewed after restore or fork. Backend support is defined by [sandbox-local](../sandbox-local/README.md).
 - **File-effect modes only** — `SandboxMode` governs file effects; network and process policy are outside its vocabulary, so no knob here restricts them.
 - **Temporary areas are deliberately summarized** — enforcing backends grant different platform temporary areas, which are selected after policy resolution and therefore cannot be enumerated truthfully in the current context.
+- **Delegated children do not inherit the ceiling event** — a delegated child receives the parent's explicit `sandbox/mode` override (already narrowed when the ceiling was set) and the `never` approval policy, so it cannot escalate, but its log carries no `sandbox/ceiling`, and a later `sandbox/mode` switch inside the child is not narrowed. Copying the ceiling belongs to the delegated-policy capture in [dsh-subagent](../../subagent/subagent/README.md).
 
 Policy-context replacements must be counter-tested on denied-then-escalatable tasks to verify that the model still attempts the initial tool call. The [historical five-of-twelve zero-tool-call measurement](../../../.agents/notes/archived/feature/2026-07-06-sandbox.md) records the failure this check prevents.
 

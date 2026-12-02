@@ -14,7 +14,16 @@ import { chmodSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:
 import { dirname, join } from 'node:path'
 import { resolveMoranHome } from './config.ts'
 
-/** 원본과 같은 꼴. 토큰은 이 파일 밖으로 나가지 않는다(렌더러·로그·명령줄 금지). */
+/** `/session`이 준 학생의 반. 서버가 `id`를 주지 않으면 이름만 있다. */
+export interface MoranClassroom {
+  readonly id?: string
+  readonly name: string
+}
+
+/**
+ * 원본과 같은 꼴에 데스크톱이 더한 선택 필드(`userId`, `classroom`). 토큰은 이 파일 밖으로 나가지 않는다(렌더러·로그·명령줄 금지).
+ * `version`은 1 그대로다: CLI는 모르는 필드를 읽지 않고, CLI가 다시 로그인하며 파일을 새로 쓰면 두 필드가 빠진다.
+ */
 export interface MoranCredentials {
   readonly version: 1
   readonly token: string
@@ -25,6 +34,10 @@ export interface MoranCredentials {
   readonly name?: string
   /** `/session`이 준 학교 이름. */
   readonly organization?: string
+  /** `/session`의 `user.id`. 데스크톱이 로그인할 때만 쓴다. */
+  readonly userId?: string
+  /** `/session`의 `classroom`. 반에 든 학생일 때만 있다. 데스크톱이 로그인할 때만 쓴다. */
+  readonly classroom?: MoranClassroom
   readonly savedAt: string
 }
 
@@ -47,17 +60,40 @@ function isMoranCredentials(value: unknown): value is MoranCredentials {
 }
 
 /**
+ * 파일·서버에서 온 반 값을 고른다.
+ * @param value - `classroom` 원문.
+ * @returns 이름이 빈 글자가 아닌 반. `id`는 문자열이나 숫자일 때만 문자열로 둔다. 그 밖에는 undefined.
+ */
+export function moranClassroomOf(value: unknown): MoranClassroom | undefined {
+  if (typeof value !== 'object' || value === null) return undefined
+  const record = value as Record<string, unknown>
+  if (typeof record.name !== 'string' || record.name.trim() === '') return undefined
+  const id = typeof record.id === 'string' && record.id !== '' ? record.id
+    : typeof record.id === 'number' && Number.isFinite(record.id) ? String(record.id) : undefined
+  return { ...(id === undefined ? {} : { id }), name: record.name.trim() }
+}
+
+/**
  * 파일이 없거나, 읽을 수 없거나, 꼴이 맞지 않으면 undefined. 원본과 같이 던지지 않는다.
+ * 꼴이 맞지 않는 선택 필드 `userId`·`classroom`은 빼고 돌려준다.
  * @param filePath - `credentials.json` 경로.
  * @returns 저장된 로그인.
  */
 export function readMoranCredentials(filePath: string = moranCredentialsPath()): MoranCredentials | undefined {
+  let parsed: unknown
   try {
-    const parsed: unknown = JSON.parse(readFileSync(filePath, 'utf8'))
-    return isMoranCredentials(parsed) ? parsed : undefined
+    parsed = JSON.parse(readFileSync(filePath, 'utf8'))
   } catch (_unreadable: unknown) {
     // 없는 파일과 깨진 파일은 둘 다 "로그인 없음"이다.
     return undefined
+  }
+  if (!isMoranCredentials(parsed)) return undefined
+  const { userId, classroom, ...rest } = parsed
+  const checkedClassroom = moranClassroomOf(classroom)
+  return {
+    ...rest,
+    ...(typeof userId === 'string' && userId !== '' ? { userId } : {}),
+    ...(checkedClassroom === undefined ? {} : { classroom: checkedClassroom }),
   }
 }
 

@@ -85,12 +85,26 @@ export interface ModelSelection {
   reasoningEffort?: ReasoningEffortId
 }
 
+/** Provider and model without reasoning effort: the unit a model lock fixes. */
+export interface ModelRoute {
+  /** Registered provider route. */
+  provider: string
+  /** Provider-owned model id. */
+  model: string
+}
+
 /** Client view of the durable model-selection fold. */
 export interface ModelSelectionProjection {
   /** Selection used by the latest recorded model request. */
   readonly lastUsed: ModelSelection | null
-  /** Selection the next model step uses; null while the Agent's initial options supply the route. */
+  /**
+   * Selection the next model step uses; null while the Agent's initial options
+   * supply the route. Under a lock, a recorded selection with another route is
+   * replaced by the locked route.
+   */
   readonly next: ModelSelection | null
+  /** The route every model step of this Session uses (last `model/lock`); omitted when unlocked. */
+  readonly locked?: ModelRoute
 }
 
 declare module '@deepseek-ai/dsh-session-projection/types' {
@@ -119,5 +133,13 @@ declare module '@deepseek-ai/dsh-session/types' {
      * later selection. Log-only: it never enters derived model history.
      */
     'model/selection': ModelSelection
+    /**
+     * The Session's model lock was set or lifted. Log-only like
+     * `model/selection`. The LAST such event decides: a route fixes provider
+     * and model for every later step (reasoning effort stays selectable), and
+     * `null` lifts the lock. Written only through `agent.model.lock()`, which
+     * records changes only.
+     */
+    'model/lock': { route: ModelRoute | null }
   }
 }

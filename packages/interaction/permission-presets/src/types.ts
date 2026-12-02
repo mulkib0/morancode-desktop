@@ -15,6 +15,12 @@ export interface PresetOption {
   value: string
   /** The display label. */
   name: string
+  /**
+   * The sandbox mode the preset applies (the `dsh-sandbox` `SandboxMode`
+   * vocabulary); omitted for derived `custom`. Clients compare it with
+   * {@link PermissionSelection.ceiling} to disable presets the session cannot use.
+   */
+  sandbox?: 'read-only' | 'workspace-write' | 'danger-full-access'
   /** One user-facing sentence on what the value means; omitted when not configured. */
   description?: string
 }
@@ -36,6 +42,12 @@ export interface PermissionCatalog {
 export interface PermissionSelection {
   /** The effective current value: a configured preset key, `auto`, or `custom`. */
   currentValue: string
+  /**
+   * The session's sandbox ceiling (last `sandbox/ceiling` event), omitted when
+   * none is set. A preset whose `sandbox` is wider cannot be selected: the
+   * host rejects the switch with `SANDBOX_CEILING_EXCEEDED`.
+   */
+  ceiling?: 'read-only' | 'workspace-write' | 'danger-full-access'
 }
 
 declare module '@deepseek-ai/cordis' {

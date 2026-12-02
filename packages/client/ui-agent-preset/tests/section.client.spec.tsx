@@ -19,7 +19,7 @@ function view(partial: Partial<AgentPresetSectionState> = {}, startCreatorDraft?
     saving: false, rows: [{ id: 'standard', isDefault: true }, { id: 'mine', name: 'Mine', isDefault: false }],
     view: null, ...partial })
   const actions = { load: vi.fn(async () => {}), view: vi.fn(async () => {}), closeView: vi.fn(), makeDefault: vi.fn(async () => {}),
-    close: vi.fn() }
+    close: vi.fn(), resolveText: (text: { readonly en: string; readonly [locale: string]: string }) => text.ko ?? text.en }
   const props: AgentPresetSectionProps = { ...actions,
     ...(startCreatorDraft === undefined ? {} : { startCreatorDraft }),
     usePanelInfo: unusedHook, useSessions: unusedHook, useSessionStatus: unusedHook, useSessionRetainInfo: unusedHook,
@@ -75,6 +75,10 @@ it.each(['ptc', 'minimal'])('keeps a named custom %s override selectable with Co
   const actions = view({ rows: [{ id, name: 'My mode', isDefault: false }] }, undefined, undefined, false)
   fireEvent.click(screen.getByRole('button', { name: `${en.setDefault}: My mode` }))
   expect(actions.makeDefault).toHaveBeenCalledWith(id)
+})
+it('names a preset that publishes per-language copy in the display language', () => {
+  view({ rows: [{ id: 'mine', name: 'Mine', localizedName: { en: 'Mine', ko: '내 모드' }, isDefault: false }] })
+  expect(screen.getByRole('button', { name: `${en.setDefault}: 내 모드` })).toBeTruthy()
 })
 it('reads the roster once and sets a default from the card body', async () => {
   const actions = view()

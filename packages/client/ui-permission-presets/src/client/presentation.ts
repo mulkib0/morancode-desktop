@@ -1,3 +1,4 @@
+import type { PermissionSelection, PresetOption } from '@deepseek-ai/dsh-permission-presets/client'
 import { en } from './locales.ts'
 
 /** Machine value of the preset that requires an explicit GUI risk gate. */
@@ -51,4 +52,17 @@ export function displayPermissionPreset(
     return t?.(key) ?? DEFAULT_PRESET_LABELS[key]
   }
   return displayPresetName(name)
+}
+
+const SANDBOX_RANK = { 'read-only': 0, 'workspace-write': 1, 'danger-full-access': 2 } as const
+
+/**
+ * Whether a catalog preset is wider than the Session's sandbox ceiling; the
+ * Host rejects such a switch with `SANDBOX_CEILING_EXCEEDED`.
+ * @param option - catalog preset; one without a sandbox mode (derived `custom`) never exceeds.
+ * @param ceiling - the Session's `permissions` view ceiling, undefined when none is set.
+ * @returns true when the preset cannot be selected in this Session.
+ */
+export function exceedsCeiling(option: PresetOption, ceiling: PermissionSelection['ceiling']): boolean {
+  return ceiling !== undefined && option.sandbox !== undefined && SANDBOX_RANK[option.sandbox] > SANDBOX_RANK[ceiling]
 }

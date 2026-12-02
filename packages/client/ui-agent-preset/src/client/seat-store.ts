@@ -10,6 +10,10 @@
  *
  * The stage is forgotten once applied. The next new session starts from the
  * Host-effective default again.
+ *
+ * A current Session whose `agentPresetLock` projection names a preset (a
+ * lesson fixed it) shows that preset as locked: the stage is dropped and no
+ * selection is sent, because the Host rejects it with `agent-preset/locked`.
  */
 
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
@@ -18,7 +22,7 @@ import type {} from '@deepseek-ai/dsh-api-remotes/client'
 import type { SessionSummary } from '@deepseek-ai/dsh-api-session-controller/client'
 import { createSnapshotStore, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type {} from '@deepseek-ai/dsh-agent-preset-registry/types'
-import { presetOptions, readRoster } from './settings-store.ts'
+import { isListed, presetOptions, readRoster } from './settings-store.ts'
 import type { AgentPresetOption } from './settings-store.ts'
 
 /** Hero-chip snapshot. */
@@ -30,6 +34,8 @@ export interface AgentPresetSeatState {
   /** An error message; explicit selection failures also carry the preset for a Toast. */
   error: string | { readonly preset: AgentPresetOption; readonly reason: string } | null
   busy: boolean
+  /** The current Session's preset is fixed by `agentPreset.lock`; the chip shows it and cannot open. */
+  locked: boolean
   /**
    * One-shot cue that the chip should introduce itself (the creator-draft
    * entry staged the pick from another screen, so the user never touched the
@@ -39,7 +45,7 @@ export interface AgentPresetSeatState {
 }
 
 const INITIAL: AgentPresetSeatState = {
-  options: [], current: '', error: null, busy: false, introduce: false,
+  options: [], current: '', error: null, busy: false, locked: false, introduce: false,
 }
 
 /** Mutable one-shot preset choice shared across Provider-bound seat controllers. */
@@ -111,7 +117,7 @@ export class AgentPresetSeatController {
       return
     }
     const { presets } = roster.value
-    this.fallback = presets.find(preset => preset.isDefault)?.id ?? presets[0]?.id ?? ''
+    this.fallback = presets.find(preset => preset.isDefault)?.id ?? presets.find(isListed)?.id ?? ''
     const session = this.currentSession()
     this.set({
       options: presetOptions(presets),
@@ -138,7 +144,8 @@ export class AgentPresetSeatController {
    * @returns how the pick settled; a refusal carries its text.
    */
   async select(id: string): Promise<AgentPresetApplyOutcome> {
-    if (this.store.getSnapshot().busy) return UNCHANGED
+    const shown = this.store.getSnapshot()
+    if (shown.busy || shown.locked) return UNCHANGED
     this.stage(id)
     return await this.apply()
   }
@@ -214,8 +221,15 @@ export class AgentPresetSeatController {
    */
   async apply(): Promise<AgentPresetApplyOutcome> {
     if (this.store.getSnapshot().busy) return UNCHANGED
-    const staged = this.staged.id
     const session = this.currentSession()
+    const lock = lockOf(session)
+    if (lock !== undefined) {
+      this.clearStage()
+      this.set({ current: lock, locked: true, introduce: false })
+      return UNCHANGED
+    }
+    if (this.store.getSnapshot().locked) this.set({ locked: false })
+    const staged = this.staged.id
     if (staged === undefined) {
       const current = session === undefined ? this.fallback : presetOf(session) ?? ''
       const shown = this.store.getSnapshot()
@@ -260,6 +274,13 @@ export class AgentPresetSeatController {
       completion.resolve(undefined)
     }
   }
+}
+
+function lockOf(
+  session: Pick<SessionSummary, 'projectionValues'> | undefined,
+): string | undefined {
+  const value = session?.projectionValues?.agentPresetLock
+  return typeof value === 'string' ? value : undefined
 }
 
 function presetOf(

@@ -1,0 +1,555 @@
+/*
+ * 실시간 보기(시안 `#w10`). 시안의 .page-head · .stage-sum · .filters · .cx · .roster · .stu · .sdots · .excerpt · .hint-card · .opt를
+ * 앱 토큰으로 옮겼다. 시안 색 중 앱 토큰에 짝이 없는 것(강조 · 노란 칸 · 영역 1)은 --lit-*로 이 화면에서만 정한다.
+ */
+
+.root {
+  --lit-accent: #b7465a;
+  --lit-accent-strong: #8e2a3e;
+  --lit-tile: #f6f1f2;
+  --lit-fill: #ebeef2;
+  --lit-on: #ffffff;
+  --lit-ok: #1f7a4d;
+  --lit-warn: #8a5a00;
+  --lit-warn-bg: #fbf3df;
+  --lit-d1: #0f4d92;
+  --lit-d1-bg: #e6eef7;
+  color: var(--dsw-alias-label-primary);
+}
+
+:global(body[data-ds-dark-theme]) .root {
+  --lit-accent: #eb7d94;
+  --lit-accent-strong: #f6a4b3;
+  --lit-tile: #453840;
+  --lit-fill: #40434a;
+  --lit-on: #0f1115;
+  --lit-ok: #4fc08a;
+  --lit-warn: #e2b04a;
+  --lit-warn-bg: #403d35;
+  --lit-d1: #9cc0f2;
+  --lit-d1-bg: #24324a;
+}
+
+.frame {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  background: var(--dsw-alias-bg-base);
+}
+
+.page {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  padding: 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.head h3 {
+  margin: 0 auto 0 0;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.pill {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  background: var(--lit-fill);
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  white-space: nowrap;
+  flex: none;
+}
+
+.pill.rose {
+  background: var(--lit-accent);
+  color: var(--lit-on);
+  font-weight: 500;
+}
+
+.pillButton {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-right: -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.pillButton:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.applied {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.stageSum {
+  display: grid;
+  grid-template-columns: repeat(var(--lit-stages, 4), minmax(0, 1fr));
+  gap: 8px;
+}
+
+.stageSum > div {
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--dsw-alias-card-fill);
+}
+
+.stageSum b {
+  font-size: 20px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.stageSum small {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12.5px;
+}
+
+@media (max-width: 760px) {
+  .stageSum { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.filters {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.cx {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 14px;
+  border: 1px solid var(--dsw-alias-border-l3);
+  font: inherit;
+  font-size: 12.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  background: var(--dsw-alias-bg-base);
+  color: inherit;
+  cursor: pointer;
+}
+
+.cx[aria-pressed='true'] {
+  background: var(--lit-tile);
+  border-color: var(--lit-accent);
+  color: var(--lit-accent-strong);
+}
+
+.roster {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 8px;
+}
+
+.stu {
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 12px;
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  color: inherit;
+  background: var(--dsw-alias-bg-base);
+  min-width: 0;
+  cursor: pointer;
+}
+
+.stu:hover {
+  border-color: var(--dsw-alias-border-l3);
+}
+
+.stu.flag {
+  border-color: color-mix(in srgb, var(--lit-warn) 55%, transparent);
+  background: var(--lit-warn-bg);
+}
+
+.stu[aria-pressed='true'] {
+  border-color: var(--lit-accent);
+  box-shadow: 0 0 0 2px var(--lit-tile);
+}
+
+.stu.off {
+  opacity: .55;
+}
+
+.stuTop {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.stuTop .n {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  width: 18px;
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.stuTop .name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stuTop svg {
+  color: var(--lit-warn);
+  flex: none;
+}
+
+.sdots {
+  display: grid;
+  grid-template-columns: repeat(var(--lit-stages, 4), 1fr);
+  gap: 3px;
+}
+
+.sdots i {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--lit-fill);
+}
+
+.sdots i.done { background: var(--lit-ok); }
+.sdots i.now { background: var(--lit-accent); }
+
+.stu small {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.notice {
+  margin: 0;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* 학생 한 명: 시안에서는 앱 오른쪽 판이다. 오른쪽 판은 대화 화면에만 서므로 같은 꼴의 칸을 이 화면 오른쪽에 둔다. */
+.side {
+  width: min(460px, 44%);
+  flex: none;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-base);
+}
+
+.tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--dsw-alias-border-l2);
+}
+
+.tab {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.tab[aria-selected='true'] {
+  background: var(--lit-fill);
+  color: var(--dsw-alias-label-primary);
+}
+
+.tabs .close {
+  margin-left: auto;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--dsw-alias-label-secondary);
+  flex-wrap: wrap;
+}
+
+.pTitle b {
+  font-weight: 500;
+  color: var(--dsw-alias-label-primary);
+  font-size: 14px;
+}
+
+.rowWrap {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.boxH {
+  font-size: 12.5px;
+  color: var(--dsw-alias-label-secondary);
+  padding-bottom: 2px;
+}
+
+.excerpt {
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 12px;
+  background: var(--dsw-alias-card-fill);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.excerpt .u {
+  align-self: flex-end;
+  background: var(--lit-fill);
+  border-radius: 12px;
+  padding: 6px 10px;
+  max-width: 90%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.excerpt .a {
+  color: var(--dsw-alias-label-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.excerpt .act {
+  align-self: center;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+}
+
+.more {
+  align-self: flex-start;
+}
+
+.milestones {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.milestones li {
+  display: flex;
+  gap: 10px;
+  list-style: none;
+}
+
+.milestones ul {
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.milestones time {
+  color: var(--dsw-alias-label-tertiary);
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+
+.foot {
+  border-top: 1px solid var(--dsw-alias-border-l2);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.foot textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 64px;
+  resize: vertical;
+  border: 1px solid var(--dsw-alias-border-l3);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 13px;
+  color: inherit;
+  background: var(--dsw-alias-bg-base);
+}
+
+.footRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.paused {
+  display: inline-flex;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.footEnd {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.footRow .count {
+  margin-right: auto;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.error {
+  margin: 0;
+  color: var(--dsw-alias-state-error-primary);
+  font-size: 12.5px;
+}
+
+.hintCard {
+  align-self: stretch;
+  border-radius: 14px;
+  padding: 12px 14px;
+  background: var(--lit-d1-bg);
+  color: var(--dsw-alias-label-primary);
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 13.5px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.hintCard svg {
+  color: var(--lit-d1);
+  margin-top: 3px;
+  flex: none;
+}
+
+.hintCard b {
+  color: var(--lit-d1);
+  font-weight: 500;
+  display: block;
+  font-size: 12.5px;
+}
+
+/* 대화 전체 창: 길어지면 창 안에서 넘긴다. */
+.transcript {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: min(60vh, 560px);
+  overflow-y: auto;
+}
+
+/* 시안 .dialog 너비. 앱 Modal 기본(380px)은 선택지 설명이 접힌다. */
+.dialog {
+  width: min(520px, calc(100vw - 32px));
+}
+
+.opts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.opt {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 2px 10px;
+  align-items: start;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  cursor: pointer;
+}
+
+.opt:has(input:checked) {
+  border-color: var(--lit-accent);
+  background: var(--lit-tile);
+}
+
+.opt:has(input:disabled) {
+  opacity: .55;
+  cursor: default;
+}
+
+.opt input {
+  margin: 3px 0 0;
+  accent-color: var(--lit-accent);
+}
+
+.opt .desc {
+  grid-column: 2;
+  font-size: 12.5px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.opt select {
+  grid-column: 2;
+  justify-self: start;
+  margin-top: 4px;
+  height: 28px;
+  border: 1px solid var(--dsw-alias-border-l3);
+  border-radius: 8px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 12.5px;
+  color: inherit;
+  background: var(--dsw-alias-bg-base);
+}

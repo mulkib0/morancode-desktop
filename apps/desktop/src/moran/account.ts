@@ -7,8 +7,8 @@ import { join } from 'node:path'
 import type { MoranCredentials } from './credentials.ts'
 import { moranAccountKey } from './device-flow.ts'
 
-/** 알파에서 앱을 열 수 있는 역할. */
-export const MORAN_ALLOWED_ROLES: readonly NonNullable<MoranCredentials['role']>[] = ['teacher']
+/** 앱을 열 수 있는 역할. 그 밖의 값(파일에 적힌 다른 글자 포함)은 `role-denied`다. */
+export const MORAN_ALLOWED_ROLES: readonly NonNullable<MoranCredentials['role']>[] = ['teacher', 'student']
 
 /** 렌더러가 받는 계정 정보. 토큰과 원점은 넣지 않는다. */
 export interface MoranAccountInfo {
@@ -16,6 +16,8 @@ export interface MoranAccountInfo {
   readonly role: 'teacher' | 'student'
   readonly username: string
   readonly organization: string | null
+  /** 학생이 든 반의 이름. 반이 없거나 CLI가 파일을 다시 써 빠졌으면 null이다. */
+  readonly classroom: string | null
 }
 
 /** 앱을 열 수 있는 계정. */
@@ -55,6 +57,7 @@ export function decideMoranStartup(credentials: MoranCredentials | undefined, lo
         role: credentials.role,
         username,
         organization: credentials.organization ?? null,
+        classroom: credentials.classroom?.name ?? null,
       },
     },
   }

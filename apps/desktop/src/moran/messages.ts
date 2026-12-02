@@ -4,6 +4,7 @@
  * 정본에 없는 몇 줄(로그인 주소 라벨, 배지)은 옛 01 정본 화면 `v01-welcome-*.dc.html`의 글자를 따랐고,
  * 로그인 정보 삭제 실패 문구와 그 영어, 로그인 주소 라벨 영어는 Gemini 4 Neon Medium에게 받았다(work/p1-shell/copy-neon-shell.md).
  * 로그인 없이 시작하기(`local*`)와 로컬 모드의 로그인 확인(`signIn*`)도 Neon Medium에게 받았다(work/p6-restore-shell/copy-neon-1.md).
+ * 학생 로그인을 연 뒤의 `teacherOnly`·`denied*`(제목·배지·본문)도 Neon Medium에게 받았다(ai-literacy/work/A0-account/copy-neon-1.md).
  */
 
 import type { MoranWelcomeMessages } from '../welcome-api.ts'
@@ -54,12 +55,12 @@ const ko: MoranMessages = {
   welcome: {
     windowTitle: 'MoRanCode',
     brand: 'MoRanCode',
-    // 로그인 없이 API 키로도 열리므로 '교사 전용'은 로그인 안내(deniedBadge, 아래 줄)에만 남긴다.
+    // 로그인 없이 API 키로도 열리므로 역할 안내는 로그인 안내(deniedBadge, 아래 줄)에만 남긴다.
     badge: '알파',
     title: 'MoRanCode Desktop에 오신 것을 환영해요',
     subtitle: '수업과 업무를 돕는 AI 작업 도구예요',
     signIn: 'MoRan 계정으로 로그인',
-    teacherOnly: '지금은 교사 계정으로만 로그인할 수 있어요. 학생 계정은 나중에 열릴 예정이에요.',
+    teacherOnly: '교사 계정과 moran.school 학생 반 계정으로 로그인할 수 있어요.',
     cliHelp: 'moran CLI로 이미 로그인했다면 바로 열려요.',
     waitingTitle: '브라우저에서 로그인을 완료하세요',
     codeLabel: '기기 코드',
@@ -72,9 +73,9 @@ const ko: MoranMessages = {
     copied: '복사했어요',
     copyFailed: '복사하지 못했어요. 다시 시도하세요.',
     cancel: '취소',
-    deniedBadge: '교사 전용',
-    deniedTitle: '교사 계정으로만 로그인할 수 있어요',
-    deniedBody: '지금은 1단계 알파 기간이라 교사 계정만 들어올 수 있어요. 학생 계정은 나중에 열려요.',
+    deniedBadge: '교사·학생 전용',
+    deniedTitle: '교사·학생 계정으로만 로그인할 수 있어요',
+    deniedBody: 'MoRanCode Desktop은 교사·학생 계정만 쓸 수 있어요. 다른 계정으로 다시 로그인해 주세요.',
     deniedAction: '다른 계정으로 로그인',
     expiredBadge: '시간 초과',
     expiredTitle: '로그인 시간이 지났어요',
@@ -130,7 +131,7 @@ const en: MoranMessages = {
     title: 'Welcome to MoRanCode Desktop',
     subtitle: 'Your AI workspace for teaching and school work',
     signIn: 'Sign in with MoRan',
-    teacherOnly: 'Only teacher accounts can sign in right now. Student accounts will open later.',
+    teacherOnly: 'Teacher accounts and moran.school student class accounts can sign in.',
     cliHelp: 'If you already signed in with the moran CLI, the app opens right away.',
     waitingTitle: 'Complete sign in in your browser',
     codeLabel: 'Device code',
@@ -143,9 +144,9 @@ const en: MoranMessages = {
     copied: 'Copied',
     copyFailed: 'Could not copy. Try again.',
     cancel: 'Cancel',
-    deniedBadge: 'Teachers only',
-    deniedTitle: 'Teacher accounts only',
-    deniedBody: 'This alpha release is for teacher accounts only. Student accounts will open later.',
+    deniedBadge: 'Teachers and students only',
+    deniedTitle: 'Teacher and student accounts only',
+    deniedBody: 'MoRanCode Desktop is only available for teacher and student accounts. Try signing in with another account.',
     deniedAction: 'Sign in with another account',
     expiredBadge: 'Timed out',
     expiredTitle: 'Sign in timed out',

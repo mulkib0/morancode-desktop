@@ -1,0 +1,128 @@
+/* 스튜디오 '시험' · '점검' 탭과 시험 대화의 답 짚기 카드(시안 .list · .li · .chk · .ask-card). */
+
+.list {
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 14px;
+  background: var(--dsw-alias-bg-base);
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--dsw-alias-border-l2);
+  min-width: 0;
+  font-size: 13.5px;
+}
+
+.li:first-child { border-top: 0; }
+.li > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.li small { color: var(--dsw-alias-label-secondary); font-size: 12.5px; }
+.li[data-current="true"] { background: var(--dsw-alias-card-fill-hover); }
+
+.form { display: flex; flex-direction: column; gap: 8px; }
+
+.box {
+  font: inherit;
+  font-size: 13.5px;
+  padding: 8px 10px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 10px;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+}
+
+.box:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: -1px; }
+
+.actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.end { justify-content: flex-end; }
+
+.chk { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+
+.item {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 2px 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  font-size: 13.5px;
+}
+
+.item > svg { margin-top: 2px; color: var(--dsw-alias-state-success-primary); }
+.item small { grid-column: 2; color: var(--dsw-alias-label-secondary); font-size: 12.5px; }
+.item .actions { grid-column: 2; padding-top: 6px; }
+
+.item[data-kind="warn"] {
+  border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 50%, transparent);
+  background: var(--dsw-alias-state-warn-tertiary);
+}
+
+.item[data-kind="warn"] > svg { color: var(--dsw-alias-state-warn-label); }
+.item[data-kind="warn"] .actions > button { background: var(--dsw-alias-bg-base); }
+.item[data-kind="info"] > svg { color: var(--dsw-alias-label-tertiary); }
+
+.status { flex: 1; min-width: 0; }
+
+.card {
+  align-self: stretch;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--dsw-alias-bg-base);
+  margin-top: 8px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  background: var(--dsw-alias-card-fill-hover);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.head[data-tone="err"] {
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, var(--dsw-alias-bg-base));
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.cardBody { padding: 14px; display: flex; flex-direction: column; gap: 12px; font-size: 13.5px; }
+.cardBody p { margin: 0; line-height: 1.65; }
+.cardBody .note { color: var(--dsw-alias-label-secondary); }
+.kept { display: inline-flex; gap: 6px; align-items: center; color: var(--dsw-alias-state-success-primary); }
+
+/* 답 짚기 단추: ui-message-feedback의 좋아요 단추와 같은 크기 · 색. */
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(28px + var(--dsh-content-font-delta, 0px));
+  height: calc(28px + var(--dsh-content-font-delta, 0px));
+  padding: 6px;
+  border: none;
+  border-radius: var(--dsw-radius-sm);
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary);
+  cursor: pointer;
+}
+
+.action svg {
+  width: calc(15px + var(--dsh-content-font-delta, 0px));
+  height: calc(15px + var(--dsh-content-font-delta, 0px));
+}
+
+@media (hover: hover) {
+  .action:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-secondary); }
+}
+
+.action:disabled { cursor: default; opacity: .4; }
+.action[aria-pressed="true"] { color: var(--dsw-alias-state-error-primary); }

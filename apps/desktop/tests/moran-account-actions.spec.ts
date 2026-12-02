@@ -39,7 +39,7 @@ function setup(stored: string | undefined, response = 0, local: { mode?: boolean
     assertSender: () => undefined,
     show,
     messages: () => moranMessages('ko').shell,
-    account: () => local.mode === true ? null : { name: null, role: 'teacher' as const, username: 'teacher1', organization: null },
+    account: () => local.mode === true ? null : { name: null, role: 'teacher' as const, username: 'teacher1', organization: null, classroom: null },
     localMode: () => local.mode === true,
     restart,
     appVersion: '1.0.51',

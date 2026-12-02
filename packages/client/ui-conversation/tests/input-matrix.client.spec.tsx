@@ -92,6 +92,7 @@ function mountBar(shell: SessionInputShell, over?: { running?: boolean; disabled
     retry: undefined,
     useStopShortcut: bindSnapshotSelector(createSnapshotStore<readonly string[]>([])),
     useInputHints: bindSnapshotSelector(createSnapshotStore<readonly ComposerInputHint[]>([])),
+    useRefusalClaims: bindSnapshotSelector(createSnapshotStore<ReadonlySet<string>>(new Set())),
     useNotices: bindSnapshotSelector(shell.notices),
     useLexicon: bindSnapshotSelector(shell.lexicon),
     useMenuLauncher: bindSnapshotSelector(createSnapshotStore<string | null>(null)),

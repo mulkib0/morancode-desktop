@@ -5,7 +5,6 @@
  * @module @morancode/desktop-models/adapter
  */
 
-import { join } from 'node:path'
 import { APP_IDENTITY, attributionHeaders, LlmAdapter, LlmError } from '@deepseek-ai/dsh-llm'
 import type {
   GenerateOptions, LlmModelInfo, LlmProviderInfo, LlmResolvedModelInfo, PreparedAdapterCall, StreamChunk,
@@ -15,7 +14,7 @@ import {
   parseSessionAliases,
 } from './aliases.ts'
 import type { MoranAlias } from './aliases.ts'
-import { accountKeyOfDshHome, moranAccountKey, readMoranCredentials } from './credentials.ts'
+import { readAccountCredentials } from './credentials.ts'
 import type { MoranCredentials } from './credentials.ts'
 import { gatewayError, MESSAGES, transportError } from './errors.ts'
 import { sseData, toStreamChunks } from './stream.ts'
@@ -56,8 +55,12 @@ interface Failure {
   readonly at: number
 }
 
-/** 게이트웨이로 가는 요청의 머리. 사용자 에이전트는 DSH 귀속 헤더에 앱 이름을 꼬리로 붙인다. */
-function requestHeaders(token: string): Record<string, string> {
+/**
+ * MoRan 서버로 가는 요청의 머리. 사용자 에이전트는 DSH 귀속 헤더에 앱 이름을 꼬리로 붙인다. 계정 서비스의 `fetch`도 쓴다.
+ * @param token - 이번 요청의 토큰.
+ * @returns 귀속 헤더와 `authorization`.
+ */
+export function requestHeaders(token: string): Record<string, string> {
   return {
     ...attributionHeaders({ product: APP_IDENTITY.product, version: APP_IDENTITY.version, url: APP_IDENTITY.url, suffix: 'MoRanCode-Desktop' }),
     authorization: `Bearer ${token}`,
@@ -167,14 +170,12 @@ export class MoranAdapter extends LlmAdapter {
    * @throws {LlmError} `ACCOUNT_SIGN_IN_REQUIRED`가 아니라 `ACCOUNT_TOKEN_INVALID`로 낸다(UI가 DeepSeek 고정 문구로 바꾸지 않는 코드).
    */
   private async credentials(): Promise<MoranCredentials> {
-    const credentials = await readMoranCredentials(join(this.options.moranHome, 'credentials.json'))
-    if (credentials === undefined) throw new LlmError(MESSAGES.signedOut, 'ACCOUNT_TOKEN_INVALID')
-    const homeKey = accountKeyOfDshHome(this.options.dshHome)
-    if (homeKey !== undefined
-      && (credentials.username === undefined || moranAccountKey(credentials.publicUrl, credentials.username) !== homeKey)) {
-      throw new LlmError(MESSAGES.accountChanged, 'ACCOUNT_TOKEN_INVALID')
+    const read = await readAccountCredentials(this.options.moranHome, this.options.dshHome)
+    switch (read.kind) {
+      case 'ok': return read.credentials
+      case 'signed-out': throw new LlmError(MESSAGES.signedOut, 'ACCOUNT_TOKEN_INVALID')
+      case 'account-changed': throw new LlmError(MESSAGES.accountChanged, 'ACCOUNT_TOKEN_INVALID')
     }
-    return credentials
   }
 
   private async fetchSession(): Promise<readonly MoranAlias[]> {

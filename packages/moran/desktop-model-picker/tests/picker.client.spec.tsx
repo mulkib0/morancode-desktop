@@ -77,6 +77,8 @@ interface Setup {
   outcome?: SelectOutcome
   locked?: boolean
   next?: ModelSelection | null
+  /** 투영의 모델 잠금(선생님이 정한 모델). */
+  pinned?: { provider: string; model: string }
 }
 
 async function setup(options: Setup = {}) {
@@ -85,7 +87,9 @@ async function setup(options: Setup = {}) {
   const read = vi.fn(options.read ?? (async (): Promise<CatalogReadResult> => ({ ok: true, value: catalogOf(ids, def) })))
   const catalog = new PickerCatalog(read)
   await catalog.load()
-  const projection = new Projection({ lastUsed: null, next: options.next ?? null })
+  const projection = new Projection({
+    lastUsed: null, next: options.next ?? null, ...options.pinned === undefined ? {} : { locked: options.pinned },
+  })
   const select = vi.fn(async (selection: ModelSelection): Promise<SelectOutcome> => {
     const outcome = 'outcome' in options ? options.outcome : { ok: true as const }
     if (outcome?.ok === true) projection.set({ lastUsed: null, next: selection })
@@ -123,6 +127,30 @@ const panel = () => screen.getByRole('dialog')
 const options = () => within(panel()).getAllByRole('option')
 
 describe('ModelPicker', () => {
+  it('선생님이 정한 모델은 알약을 잠그고 자물쇠·안내를 보이며 판을 열지 않는다', async () => {
+    const b = await setup({ next: { provider: 'moran', model: 'deep' }, pinned: { provider: 'moran', model: 'deep' } })
+    const pill = b.pill() as HTMLButtonElement
+    expect(pill.disabled).toBe(true)
+    expect(pill.title).toBe(ko.locked)
+    expect(pill.hasAttribute('data-pinned')).toBe(true)
+    expect(pill.querySelector('rect')).not.toBeNull()
+    fireEvent.click(pill)
+    fireEvent.keyDown(pill, { key: 'ArrowDown' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(b.select).not.toHaveBeenCalled()
+  })
+
+  it('잠금이 오면 열린 판을 닫고, 풀리면 다시 열 수 있다', async () => {
+    const b = await setup({ next: { provider: 'moran', model: 'deep' } })
+    fireEvent.click(b.pill())
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    act(() => { b.projection.set({ lastUsed: null, next: { provider: 'moran', model: 'deep' }, locked: { provider: 'moran', model: 'deep' } }) })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    act(() => { b.projection.set({ lastUsed: null, next: { provider: 'moran', model: 'deep' } }) })
+    expect((b.pill() as HTMLButtonElement).disabled).toBe(false)
+    expect(b.pill().querySelector('rect')).toBeNull()
+  })
+
   it('알약은 지금 모델 이름·단계·마침표를 보이고 스크린 리더 이름을 준다', async () => {
     const b = await setup()
     const pill = b.pill()

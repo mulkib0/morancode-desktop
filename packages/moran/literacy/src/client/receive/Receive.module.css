@@ -1,0 +1,16 @@
+/* 수업 추가 확인 창(시안 #w6 2단계): 머리 없는 창 안에 머리 · 본문 · 단추 줄을 직접 둔다. */
+.sheet {
+  padding: 22px 24px 0;
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 아이콘을 이름 · 메타 두 줄 높이의 가운데에. */
+.head {
+  align-items: center;
+}

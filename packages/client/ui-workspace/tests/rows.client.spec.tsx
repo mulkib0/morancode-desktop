@@ -896,11 +896,25 @@ describe('workspace browser rows', () => {
     expect(screen.queryByRole('button', { name: /工作区/ })).toBeNull()
   })
 
+  it('labels a blank row by its stored title when a plugin named it, and New Session otherwise', () => {
+    const node: SessionNode = {
+      id: sid('s-named-blank'), title: '1차시 · 예측과 검증', blank: true, running: false,
+      runningSubagentCount: 0, completed: false, updatedAt: 0, pinned: false, archived: false,
+    }
+    const view = render(<SessionNodeItem node={node} currentId={undefined} now={0} onOpen={vi.fn()} t={t} />)
+    expect(screen.getByRole('treeitem').textContent).toContain('1차시 · 예측과 검증')
+    expect(screen.queryByText('新会话')).toBeNull()
+    view.rerender(<SessionNodeItem node={{ ...node, title: '' }} currentId={undefined} now={0} onOpen={vi.fn()} t={t} />)
+    expect(screen.getByRole('treeitem').textContent).toContain('新会话')
+    view.rerender(<SessionNodeItem node={{ ...node, title: '', blank: false }} currentId={undefined} now={0} onOpen={vi.fn()} t={t} />)
+    expect(screen.getByRole('treeitem').textContent).toContain('未命名')
+  })
+
   it('blank New Session rows carry no menu, no time label, and no hover-card time', () => {
     vi.useFakeTimers()
     try {
       const node: SessionNode = {
-        id: sid('s-blank'), title: 'ignored', blank: true, running: false,
+        id: sid('s-blank'), title: '', blank: true, running: false,
         runningSubagentCount: 0, completed: false, updatedAt: 0, pinned: false, archived: false,
       }
       const rendered = vi.fn()
@@ -951,7 +965,7 @@ describe('workspace browser rows', () => {
     })
 
     it('shows the directory on a blank New Session card', () => {
-      hoverCard({ ...located, blank: true })
+      hoverCard({ ...located, blank: true, title: '' })
       expect(screen.getAllByText('新会话')).toHaveLength(2)
       expect(screen.getByText('~/project')).toBeTruthy()
     })
@@ -1328,7 +1342,7 @@ describe('workspace browser rows', () => {
     expect(onOpen).toHaveBeenCalledWith(node.id)
 
     // A blank placeholder has no content to rename: double-click is inert.
-    view.rerender(<SessionNodeItem node={{ ...node, blank: true }} currentId={undefined} now={0}
+    view.rerender(<SessionNodeItem node={{ ...node, blank: true, title: '' }} currentId={undefined} now={0}
       onOpen={onOpen} onRenameRequest={onRenameRequest} t={t} />)
     realDoubleClick(screen.getByText('新会话'))
     expect(onRenameRequest).toHaveBeenCalledOnce()

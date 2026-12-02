@@ -178,6 +178,7 @@
     { "path": "./packages/moran/desktop-ko" },
     { "path": "./packages/moran/desktop-model-picker" },
     { "path": "./packages/moran/desktop-shell" },
-    { "path": "./packages/moran/desktop-theme" }
+    { "path": "./packages/moran/desktop-theme" },
+    { "path": "./packages/moran/literacy/tsconfig.client.json" }
   ]
 }

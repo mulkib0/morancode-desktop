@@ -56,7 +56,7 @@ function RowStub(): null {
 }
 
 /** `window.moran` double; `account` decides the sign-in state the bridge reports. */
-function bridge(account: () => Promise<{ name: string | null; role: 'teacher' | 'student'; username: string; organization: string | null } | null>) {
+function bridge(account: () => Promise<{ name: string | null; role: 'teacher' | 'student'; username: string; organization: string | null; classroom: string | null } | null>) {
   return {
     account: vi.fn(account),
     signIn: vi.fn(async () => 'restarting' as const),
@@ -67,7 +67,7 @@ function bridge(account: () => Promise<{ name: string | null; role: 'teacher' | 
   }
 }
 
-const TEACHER = { name: '모란 선생님', role: 'teacher' as const, username: 'moran', organization: null }
+const TEACHER = { name: '모란 선생님', role: 'teacher' as const, username: 'moran', organization: null, classroom: null }
 
 const owners = new Set<Fiber>()
 afterEach(async () => {

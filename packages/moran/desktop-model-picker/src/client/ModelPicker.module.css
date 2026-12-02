@@ -57,6 +57,12 @@
   opacity: 0.5;
 }
 
+/* 선생님이 정한 모델: 이름은 그대로 읽히고 커서만 고를 수 없음을 알린다. */
+.pill[data-pinned] {
+  cursor: not-allowed;
+  opacity: 1;
+}
+
 .pill[data-muted] {
   color: var(--dsw-alias-label-secondary);
 }

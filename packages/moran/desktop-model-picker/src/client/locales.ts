@@ -24,6 +24,7 @@ export const en = {
   'provider.add': 'Add model provider',
   'provider.hint': 'Open Settings and go to Models to add a model provider.',
   'search.clear': 'Clear search',
+  'locked': 'Set by your teacher',
 }
 
 /** Dictionary keys of the `moran-model-picker` namespace. */
@@ -49,6 +50,7 @@ export const zh: Record<ModelPickerKey, string> = {
   'provider.add': '添加模型提供商',
   'provider.hint': '请前往“设置”中的“模型”添加模型提供商。',
   'search.clear': '清除搜索',
+  'locked': '老师已为你设好',
 }
 
 /** Korean. */
@@ -71,6 +73,7 @@ export const ko: Record<ModelPickerKey, string> = {
   'provider.add': '모델 제공자 추가',
   'provider.hint': '설정의 모델 탭에서 모델 제공자를 추가하세요.',
   'search.clear': '검색어 지우기',
+  'locked': '선생님이 정했어요',
 }
 
 /** Japanese (Gemini 4 Neon Medium, .review/orchestration/desktop-app/work/p3-integrate-2/copy-neon-1.md). */
@@ -93,6 +96,7 @@ export const ja: Record<ModelPickerKey, string> = {
   'provider.add': 'モデルプロバイダーを追加',
   'provider.hint': '設定の「モデル」タブからモデルプロバイダーを追加してください。',
   'search.clear': '検索をクリア',
+  'locked': '先生が設定しました',
 }
 
 /** Spanish (Gemini 4 Neon Medium, .review/orchestration/desktop-app/work/p3-integrate-2/copy-neon-1.md). */
@@ -115,6 +119,7 @@ export const es: Record<ModelPickerKey, string> = {
   'provider.add': 'Agregar proveedor de modelo',
   'provider.hint': 'Abre Configuración y ve a Modelos para agregar un proveedor de modelo.',
   'search.clear': 'Borrar búsqueda',
+  'locked': 'Lo configuró tu profe',
 }
 
 /** French (Gemini 4 Neon Medium, .review/orchestration/desktop-app/work/p3-integrate-2/copy-neon-1.md). */
@@ -137,6 +142,7 @@ export const fr: Record<ModelPickerKey, string> = {
   'provider.add': 'Ajouter un fournisseur de modèles',
   'provider.hint': 'Ouvrez Paramètres, puis accédez à Modèles pour ajouter un fournisseur de modèles.',
   'search.clear': 'Effacer la recherche',
+  'locked': 'Choisi par ton prof',
 }
 
 /** German (Gemini 4 Neon Medium, .review/orchestration/desktop-app/work/p3-integrate-2/copy-neon-1.md). */
@@ -159,6 +165,7 @@ export const de: Record<ModelPickerKey, string> = {
   'provider.add': 'Modellanbieter hinzufügen',
   'provider.hint': 'Öffnen Sie die Einstellungen und wechseln Sie zu „Modelle“, um einen Modellanbieter hinzuzufügen.',
   'search.clear': 'Suche leeren',
+  'locked': 'Von deiner Lehrkraft festgelegt',
 }
 
 /** Russian (Gemini 4 Neon Medium, .review/orchestration/desktop-app/work/p3-integrate-2/copy-neon-1.md). */
@@ -181,6 +188,7 @@ export const ru: Record<ModelPickerKey, string> = {
   'provider.add': 'Добавить поставщика моделей',
   'provider.hint': 'Откройте «Настройки» и перейдите в раздел «Модели», чтобы добавить поставщика моделей.',
   'search.clear': 'Очистить поиск',
+  'locked': 'Настроил учитель',
 }
 
 /** Portuguese (Brazil) (Gemini 4 Neon Medium, .review/orchestration/desktop-app/work/p3-integrate-2/copy-neon-1.md). */
@@ -203,4 +211,5 @@ export const pt: Record<ModelPickerKey, string> = {
   'provider.add': 'Adicionar provedor de modelo',
   'provider.hint': 'Abra Configurações e acesse Modelos para adicionar um provedor de modelo.',
   'search.clear': 'Limpar pesquisa',
+  'locked': 'Definido pelo seu professor',
 }

@@ -239,8 +239,24 @@ interface Model {
    * always recorded. Callers own model availability and capability validation.
    * The append uses the Session's existing persistence and failure guarantees.
    * @param selection - complete provider, model, and optional explicit effort.
+   * @throws `ModelLockedError` (`MODEL_LOCKED`) before appending when the
+   *   Session is locked to another provider or model; effort-only changes pass.
    */
   select(selection: Readonly<ModelSelection>): void
+  /**
+   * Read the Session's model lock.
+   * @returns a detached locked route, or undefined when unlocked.
+   */
+  locked(): Readonly<ModelRoute> | undefined
+  /**
+   * Set or lift the Session's model lock by appending one `model/lock` event
+   * when the value changes. From then on {@link current} answers the locked
+   * route (keeping a recorded effort for that same route) and {@link select}
+   * rejects other routes. The caller records why the lock exists in its own
+   * Session events; the Agent stores no other lock state.
+   * @param route - the provider and model every later step uses, or `null` to lift the lock.
+   */
+  lock(route: Readonly<ModelRoute> | null): void
 
 }
 ```
@@ -268,6 +284,8 @@ interface ModelSelectionProjectionState {
   readonly lastUsed: ModelSelection | null
   /** Later recorded selection not yet used by a matching model request. */
   readonly pending: ModelSelection | null
+  /** Route fixed by the last `model/lock` event, or null when unlocked. */
+  readonly locked: ModelRoute | null
 }
 ```
 
@@ -276,8 +294,14 @@ interface ModelSelectionProjectionState {
 interface ModelSelectionProjection {
   /** Selection used by the latest recorded model request. */
   readonly lastUsed: ModelSelection | null
-  /** Selection the next model step uses; null while the Agent's initial options supply the route. */
+  /**
+   * Selection the next model step uses; null while the Agent's initial options
+   * supply the route. Under a lock, a recorded selection with another route is
+   * replaced by the locked route.
+   */
   readonly next: ModelSelection | null
+  /** The route every model step of this Session uses (last `model/lock`); omitted when unlocked. */
+  readonly locked?: ModelRoute
 }
 ```
 
@@ -592,6 +616,14 @@ Registry of YAML-declared presets and the revisions live Agents retain.
 
 ```ts cordis-catalog
 /**
+ * Refuse a hidden preset named by a Remote caller, as if it were not declared. Session
+ * creation calls this for a preset requested over the wire; Host callers skip it.
+ * @param agentPreset - requested preset identity.
+ * @throws `RemoteError` `agent-preset/not-found` (details list only listed presets) when the declaration is hidden.
+ */
+requireListed(agentPreset: string): void
+
+/**
  * Read the preset recorded for a Session, including selections no longer in the roster.
  * @param session - Session whose committed preset selection is read.
  * @returns the recorded preset, or null when none was selected.
@@ -668,12 +700,34 @@ async recompose(ctx: Context, id: string): Promise<AgentPreset>
 
 /** Select a preset before a session starts its first turn. A Session whose
  * log records the preset and whose Agent runs its current revision keeps its
- * composition; nothing is logged or announced.
+ * composition; nothing is logged or announced. A Remote call addressed to this
+ * registry cannot name a hidden preset unless the Session already records or is locked to it.
  * @param agent Target Agent.
  * @param agentPreset Requested identity.
  * @returns Committed preset identity.
+ * @throws `RemoteError` `agent-preset/locked` when the Session's preset lock names another
+ *   preset (details carry `locked`) or its conversation has started.
+ * @throws `RemoteError` `agent-preset/not-found` for a hidden preset named over the wire.
  */
 @Remote('select') async select(agent: Agent, agentPreset: string): Promise<string>
+
+/** Read a Session's preset lock.
+ * @param session Session whose log supplies the lock.
+ * @returns The locked preset id, or undefined when unlocked.
+ */
+lockedOf(session: Session): string | undefined
+
+/** Set or lift a Session's preset lock. Setting a preset other than the
+ * one the Session records first selects it through {@link select} (so a
+ * blank Session is recomposed and a started one is rejected), then appends one `agent-preset/lock`
+ * event when the value changes. Lifting only appends. The caller records why
+ * the lock exists in its own Session events; the registry stores no other lock state.
+ * @param agent Target Agent.
+ * @param agentPreset Preset every later turn runs, or `null` to lift the lock.
+ * @returns after the lock is recorded.
+ * @throws `RemoteError` `agent-preset/locked` or `agent-preset/not-found` from the selection.
+ */
+async lock(agent: Agent, agentPreset: string | null): Promise<void>
 
 /** Read current registrations for cold transcript presentation.
  * @param id Preset identity or the default.

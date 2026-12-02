@@ -1,0 +1,801 @@
+/* 수업 대화 화면. 시안 `#w7`~`#w9`의 .stagebar · .stg · .act · .act-head · .act-body · .resolved-line · .cmp · .chips · .cx ·
+   .field · .box · .ask-actions · .claim · .vd · .seg · .who2 · .crit · .tl · .did · .p-title · .pill을 앱 토큰으로 옮겼다.
+   상태 색(맞음 · 틀림 · 출처 확인)과 활동 머리 색은 시안 값을 이 파일의 변수로 둔다. */
+
+.root {
+  --lit-tile: #f6f1f2;
+  --lit-accent: #b7465a;
+  --lit-accent-strong: #8e2a3e;
+  --lit-on: #ffffff;
+  --lit-ok: #1f7a4d;
+  --lit-ok-bg: #edf7f1;
+  --lit-warn: #8a5a00;
+  --lit-err: #c43a31;
+  --lit-err-bg: #fbeeed;
+  --lit-d1: #0f4d92;
+  --lit-d1-bg: #e6eef7;
+  --lit-d2: #2f6e37;
+  --lit-d2-bg: #ddf3de;
+  --lit-d3: #0f6b66;
+  --lit-d3-bg: #dcf2ef;
+  --lit-d4: #8a3f86;
+  --lit-d4-bg: #f3e6f1;
+  color: var(--dsw-alias-label-primary);
+  font-size: 14px;
+}
+
+:global(body[data-ds-dark-theme]) .root {
+  --lit-tile: #453840;
+  --lit-accent: #eb7d94;
+  --lit-accent-strong: #f6a4b3;
+  --lit-on: #0f1115;
+  --lit-ok: #4fc08a;
+  --lit-ok-bg: #2e3f3d;
+  --lit-warn: #e2b04a;
+  --lit-err: #f0786e;
+  --lit-err-bg: #46302f;
+  --lit-d1: #9cc0f2;
+  --lit-d1-bg: #24324a;
+  --lit-d2: #8fd49a;
+  --lit-d2-bg: #25382a;
+  --lit-d3: #7fd3cc;
+  --lit-d3-bg: #213a39;
+  --lit-d4: #dfa3da;
+  --lit-d4-bg: #3c2a3b;
+}
+
+.dock {
+  display: flex;
+  flex-direction: column;
+  /* 시안처럼 대화 글 단과 같은 폭(ui-conversation 변수). 대화 배치의 띠 칸은 판 전체 폭이다. */
+  box-sizing: border-box;
+  width: min(calc(100% - 2 * var(--dsh-composer-side-clearance, 0px)), var(--dsh-chat-content-width, 100%));
+  margin: 0 auto;
+  padding: 6px 0;
+}
+
+/* 첫 말 전 본문 맨 위 칸: 대화 머리 바로 아래에서 본문과 함께 흐른다(폭은 ui-conversation 시작 본문이 정한다). */
+.lead {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 0 8px;
+}
+
+/* 생각 단계 */
+.stagebar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stg {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  border: 1px dashed var(--dsw-alias-border-l3);
+  color: var(--dsw-alias-label-secondary);
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.stg.done,
+.stg.cur {
+  border: 0;
+  padding: 0 9px;
+  color: var(--lit-on);
+  font-weight: 500;
+}
+
+.stg.done { background: var(--lit-ok); }
+.stg.cur { background: var(--lit-accent); }
+
+.sep {
+  color: var(--dsw-alias-label-tertiary);
+  display: inline-flex;
+}
+
+/* 대화 머리 아래 줄의 단계 표시줄(시안 .stagebar: 제목 줄 아래, 좁으면 줄을 바꾼다). */
+.headerStages {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 4px 0 2px 4px;
+}
+
+/* 첫 말 뒤 대화 흐름 끝 칸: 마지막 답 아래에서 본문과 함께 흐른다(폭은 대화 글 단). */
+.end {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 0 8px;
+}
+
+/* 활동 카드 */
+.act {
+  border: 1px solid var(--dsw-alias-border-l3);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--dsw-alias-bg-base);
+}
+
+.actHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  background: var(--lit-tile);
+  color: var(--lit-accent-strong);
+  font-size: 13px;
+  flex-wrap: wrap;
+  margin: 0;
+  font-weight: 400;
+}
+
+.grow { flex: 1; min-width: 0; }
+
+.actBody {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.intro {
+  margin: 0;
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+
+.dtag {
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.d1 { background: var(--lit-d1-bg); color: var(--lit-d1); }
+.d2 { background: var(--lit-d2-bg); color: var(--lit-d2); }
+.d3 { background: var(--lit-d3-bg); color: var(--lit-d3); }
+.d4 { background: var(--lit-d4-bg); color: var(--lit-d4); }
+
+.resolved {
+  font-size: 13px;
+  color: var(--dsw-alias-label-secondary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.field > .label,
+.field > legend {
+  color: var(--dsw-alias-label-secondary);
+  padding: 0;
+}
+
+.box {
+  min-height: 36px;
+  /* 시안의 글 칸은 내용 높이다: 빈 칸은 한 줄, 쓰는 만큼 늘어난다. */
+  field-sizing: content;
+  max-height: 240px;
+  border-radius: 10px;
+  border: 1px solid var(--dsw-alias-border-l3);
+  padding: 8px 12px;
+  background: var(--dsw-alias-bg-base);
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.6;
+  resize: vertical;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.box:focus-visible {
+  outline: 2px solid var(--lit-accent);
+  outline-offset: 1px;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.error {
+  margin-right: auto;
+  font-size: 12.5px;
+  color: var(--lit-err);
+}
+
+/* 잠금 틈에 보낸 말을 Host가 거부했을 때 입력창 바로 위 한 줄 */
+.refused {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--lit-warn);
+}
+
+.hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--dsw-alias-label-tertiary);
+  line-height: 1.6;
+}
+
+/* 나란히 놓기 */
+.cmp {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@container (max-width: 520px) {
+  .cmp { grid-template-columns: minmax(0, 1fr); }
+}
+
+.cmp > div {
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: var(--dsw-alias-card-fill);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+
+.cmpHead {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.cmpText {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.q {
+  font-family: var(--dsw-font-mono);
+  font-size: 12.5px;
+  background: var(--dsw-alias-bg-layer-2);
+  border-radius: 8px;
+  padding: 6px 8px;
+  overflow-wrap: anywhere;
+}
+
+.add {
+  background: var(--lit-ok-bg);
+  color: var(--lit-ok);
+  border-radius: 4px;
+  padding: 0 3px;
+}
+
+.answer { color: var(--dsw-alias-label-secondary); }
+
+.chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.cx {
+  min-height: 28px;
+  padding: 3px 10px;
+  border-radius: 14px;
+  border: 1px solid var(--dsw-alias-border-l3);
+  font: inherit;
+  font-size: 12.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--dsw-alias-bg-base);
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+  max-width: 100%;
+}
+
+/* 칩 글은 한 줄로 줄인다(전체 글은 title). AI 답 문장 하나가 칩 하나라 줄바꿈하면 카드가 입력창 위 띠를 넘친다. */
+.cxText {
+  max-width: 22em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cx[aria-pressed='true'] {
+  background: var(--lit-tile);
+  border-color: var(--lit-accent);
+  color: var(--lit-accent-strong);
+}
+
+.cx:focus-visible,
+.segBtn:focus-visible,
+.claim:focus-visible {
+  outline: 2px solid var(--lit-accent);
+  outline-offset: 1px;
+}
+
+/* 판정 · 나 · 함께 · AI */
+.seg {
+  display: inline-flex;
+  /* 시안 --fill2: 밝음에서는 배경 층 토큰이 모두 흰색이라 글자색을 옅게 섞어 트랙을 보이게 한다. */
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 6%, transparent);
+  border-radius: 10px;
+  padding: 2px;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+
+.segBtn {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--dsw-alias-label-secondary);
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.segBtn[aria-pressed='true'] {
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  box-shadow: 0 0 0 1px var(--dsw-alias-border-l2);
+}
+
+.vd {
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  border: 1px dashed var(--dsw-alias-border-l3);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.vd.supported,
+.vd.wrong,
+.vd.checkSource {
+  border: 0;
+  padding: 0 8px;
+  color: var(--lit-on);
+  font-weight: 500;
+}
+
+.vd.supported { background: var(--lit-ok); }
+.vd.wrong { background: var(--lit-err); }
+.vd.checkSource { background: var(--lit-warn); }
+
+.rowWrap {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* 주장 */
+.claims {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.claim {
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--dsw-alias-bg-base);
+}
+
+.claim.sel {
+  border-color: var(--lit-accent);
+  background: var(--lit-tile);
+}
+
+/* 검증 탭의 주장 요약 카드(단추). 카드 테두리 · 배경은 .claim 것을 그대로 쓴다. */
+.claimButton {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.claimTop {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.claimNo {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 13px;
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.claimText {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.6;
+}
+
+.claimFoot {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.sourceRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px;
+  gap: 8px;
+}
+
+.select {
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--dsw-alias-border-l3);
+  background: var(--dsw-alias-bg-base);
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  padding: 0 8px;
+  min-width: 0;
+}
+
+/* 맡길 일 */
+.who {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.who > div {
+  padding: 7px 10px;
+  border-top: 1px solid var(--dsw-alias-border-l2);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.who > div:nth-child(-n + 2) { border-top: 0; }
+
+.inline {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13.5px;
+  padding: 0 2px;
+}
+
+.inline:focus-visible {
+  outline: 2px solid var(--lit-accent);
+  border-radius: 6px;
+}
+
+/* 완료 기준 */
+.crit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.critItem {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  font-size: 13.5px;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.critItem.met { color: var(--lit-ok); }
+
+.critItem.unmet {
+  border-color: color-mix(in srgb, var(--lit-err) 45%, transparent);
+  background: var(--lit-err-bg);
+  color: var(--lit-err);
+}
+
+.critText {
+  color: var(--dsw-alias-label-primary);
+  min-width: 0;
+}
+
+.critNo {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 첫 화면(시작 전): 시안 #w6 3단계의 가운데 제목 · 두 줄 활동 줄 · 가운데 시작 단추 */
+.start {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0 4px;
+}
+
+.startHello {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 4px;
+  font-size: 24px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-primary);
+}
+
+.startList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(420px, 100%);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.startRow {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  gap: 2px 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 12px;
+  background: var(--dsw-alias-bg-base);
+  font-size: 13.5px;
+}
+
+.startNo {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: var(--dsw-alias-card-fill);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  color: var(--dsw-alias-label-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.startNote {
+  grid-column: 2 / 4;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12.5px;
+}
+
+.start > .actions {
+  justify-content: center;
+}
+
+/* 오른쪽 판 */
+.pane {
+  height: 100%;
+  overflow-y: auto;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-sizing: border-box;
+  background: var(--dsw-alias-bg-base);
+}
+
+.pTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--dsw-alias-label-secondary);
+  flex-wrap: wrap;
+  margin: 0;
+  font-weight: 400;
+}
+
+.pTitle b {
+  font-weight: 500;
+  color: var(--dsw-alias-label-primary);
+  font-size: 14px;
+}
+
+.tl {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tlItem {
+  display: grid;
+  grid-template-columns: 44px 14px minmax(0, 1fr);
+  gap: 0 10px;
+  font-size: 13px;
+}
+
+.tlItem time {
+  color: var(--dsw-alias-label-tertiary);
+  font-family: var(--dsw-font-mono);
+  font-size: 12px;
+  padding-top: 2px;
+}
+
+.dot {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.dot::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lit-accent);
+  margin-top: 6px;
+  z-index: 1;
+}
+
+.dot::after {
+  content: '';
+  position: absolute;
+  top: 14px;
+  bottom: -6px;
+  width: 1px;
+  background: var(--dsw-alias-border-l3);
+}
+
+.tlItem:last-child .dot::after { display: none; }
+
+.tx {
+  padding-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tx small {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12.5px;
+}
+
+.pill {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  background: var(--dsw-alias-bg-layer-2);
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.did {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.didItem {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  gap: 2px 8px;
+  padding: 9px 0;
+  border-top: 1px solid var(--dsw-alias-border-l2);
+  font-size: 13.5px;
+  align-items: start;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.didItem:first-child { border-top: 0; }
+
+.didText {
+  color: var(--dsw-alias-label-primary);
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.didItem small {
+  grid-column: 2;
+  font-size: 12.5px;
+  font-family: var(--dsw-font-mono);
+  overflow-wrap: anywhere;
+}
+
+.didTime {
+  font-size: 12px;
+  color: var(--dsw-alias-label-tertiary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 대화 머리 칩 */
+.see {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-primary);
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  white-space: nowrap;
+  flex: none;
+  cursor: default;
+}

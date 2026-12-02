@@ -104,7 +104,8 @@ export type {
   SessionInputResolver, SubmitAttachment, SubmitOutcome,
 } from './contract/input.ts'
 export type { ArbitrateKey, ArbitrateOutcome, DraftInput, DraftQuote, DraftReference, DraftSnapshot, ReferenceInsert, TokenSpan } from './contract/draft-editor.ts'
-export type { ComposerBlock, ComposerBlocks } from './contract/composer-blocks.ts'
+export type { ComposerBlock, ComposerBlocks, ComposerPlaceholders } from './contract/composer-blocks.ts'
+export type { ConversationStarts } from './contract/conversation-starts.ts'
 
 declare module '@deepseek-ai/cordis' {
   interface Context {

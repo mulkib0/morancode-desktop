@@ -390,7 +390,7 @@ export type ChatFlowSlotProps =
 /** Full Chat view props. */
 export type ChatViewSlotProps =
   PropsRuntime<'conversation.view'>
-  & PropsRenderSlots<'conversation.chat.flow' | 'conversation.chat.text-interaction' | 'conversation.chat.markdown.fence'>
+  & PropsRenderSlots<'conversation.chat.flow' | 'conversation.chat.text-interaction' | 'conversation.chat.markdown.fence' | 'conversation.chat.end'>
   & PropsStore<ChatStore>
   & InjectFace<ChatViewInjected>
   & PropsLocale<'chat'>
@@ -440,6 +440,15 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
       hookContext: ChatFlowHookContext
       inject: ChatFlowInjected
     }
+    /**
+     * Ordered entries after the whole Chat flow: after the last Chat row, the
+     * running status, and pending input echoes, inside the scroll column and
+     * above the Turn spacer. They scroll with the transcript, and the room that
+     * lifts the latest Turn counts them as content. Entries render in ascending
+     * `order`; each entry decides when it has content and owns its spacing,
+     * because the slot adds no element and no flow gap.
+     */
+    'conversation.chat.end': { kind: 'list'; scope: 'session' }
     /**
      * Final Chat node renderer, keyed by `ChatNodeKind`. The component receives
      * the typed node, shared Chat actions, and Turn-data hook. Reusing a key

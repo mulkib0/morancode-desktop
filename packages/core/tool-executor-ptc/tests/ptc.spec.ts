@@ -2660,6 +2660,24 @@ describe('PTC standing file policy and sandbox outcomes', () => {
     } finally { await ctx.fiber.dispose() }
   })
 
+  it('fails an agentless escalation closed before resolving a ceiling or starting a program', async () => {
+    const { ctx } = await setup({ runtime: false })
+    try {
+      await ctx.plugin(SessionProjections)
+      await ctx.plugin(SandboxPolicy, { mode: 'read-only', workspaceRoot: process.cwd() })
+      await ctx.plugin(ConfinedFakeRuntime)
+      const result = await executeCall(ctx, {
+        signal: testToolSignal,
+        callId: ToolCallId('call-agentless-escalation'),
+        name: RUN_CODE_NAME,
+        arguments: { code: 'return 1', description: 'Write generated source', sandbox_permissions: 'workspace-write', justification: 'Write generated source' },
+      })
+      expect(result.isError).toBe(true)
+      expect(JSON.stringify(result.content)).toContain('no approval service is composed')
+      expect((ctx.ptcRuntime as ConfinedFakeRuntime).lastRequest).toBeUndefined()
+    } finally { await ctx.fiber.dispose() }
+  })
+
   it('preserves partial enforcement and observed denial in successful output', async () => {
     const { ctx, runtime } = await setup()
     try {
@@ -2809,6 +2827,38 @@ describe('per-program execution controls', () => {
       expect(runtime.lastRequest).toBeUndefined()
       expect(session.snapshotEvents().filter(event => event.type === 'approval/decided').map(event => event.data)).toMatchObject([{ outcome }])
     } finally { await ctx.fiber.dispose() }
+  })
+
+  it('refuses an escalation above the Session sandbox ceiling without an approval prompt or a program', async () => {
+    const { ctx, runtime, session, execute } = await controlledSetup()
+    const ask = vi.fn(() => Promise.resolve<ApprovalOutcome>('allowed-once'))
+    ctx.on('approval/request', ask)
+    try {
+      ctx.sandboxPolicy.setCeiling(session, 'read-only')
+      const result = await execute({ sandbox_permissions: 'workspace-write', justification: 'Write generated source' })
+      expect(result.isError).toBe(true)
+      expect(result.error?.info).toEqual({ name: 'SandboxCeilingError', code: 'SANDBOX_CEILING_EXCEEDED' })
+      expect(ask).not.toHaveBeenCalled()
+      expect(runtime.lastRequest).toBeUndefined()
+      expect(session.snapshotEvents().map(event => event.type)).not.toContain('approval/asked')
+    } finally { await ctx.fiber.dispose() }
+  })
+
+  it('re-resolves an approved mode through the policy owner, refusing a ceiling set while the prompt was open', async () => {
+    const { ctx, runtime, session, execute } = await controlledSetup()
+    const asked = Promise.withResolvers<undefined>()
+    const answer = Promise.withResolvers<ApprovalOutcome>()
+    ctx.on('approval/request', () => { asked.resolve(undefined); return answer.promise })
+    const result = execute({ sandbox_permissions: 'workspace-write', justification: 'Write generated source' })
+    try {
+      await asked.promise
+      ctx.sandboxPolicy.setCeiling(session, 'read-only')
+      answer.resolve('allowed-once')
+      const settled = await result
+      expect(settled.isError).toBe(true)
+      expect(settled.error?.info).toEqual({ name: 'SandboxCeilingError', code: 'SANDBOX_CEILING_EXCEEDED' })
+      expect(runtime.lastRequest).toBeUndefined()
+    } finally { answer.resolve('cancelled'); await result; await ctx.fiber.dispose() }
   })
 
   it('reuses the standing owner when sandbox_permissions repeats the current mode', async () => {

@@ -1,11 +1,12 @@
 /**
  * MoRanCode Desktop 모델 프로바이더. `moran` 라우트에 MoRan 게이트웨이 어댑터를 올리고,
- * 첫 목록을 받으면 기본 모델을 한 번 `moran`으로 저장한다.
+ * 첫 목록을 받으면 기본 모델을 한 번 `moran`으로 저장한다. 같은 자격 증명으로 계정 서비스 `moranAccount`도 올린다.
  * @module @morancode/desktop-models
  */
 import type {} from '@deepseek-ai/dsh-agent-default-model'
 import type { Context } from '@deepseek-ai/cordis'
 import { fileURLToPath } from 'node:url'
+import { MoranAccount } from './account.ts'
 import { defaultAlias, listedAliases } from './aliases.ts'
 import { MORAN_PROVIDER, MoranAdapter } from './adapter.ts'
 import { resolveMoranHome } from './credentials.ts'
@@ -24,17 +25,22 @@ const REFRESH_INTERVAL_MS = 300_000
 const LOG_TAG = '[moran-models]'
 
 
+export { MoranAccount, MoranAccountError } from './account.ts'
+export type { MoranAccountClassroom, MoranAccountErrorCode, MoranAccountOptions, MoranAccountSnapshot } from './account.ts'
+
 /**
- * `moran` 라우트를 올린다.
- * @param ctx - Host 플러그인 컨텍스트. 등록과 타이머는 이 fiber와 함께 풀린다.
+ * `moran` 라우트와 계정 서비스 `moranAccount`를 올린다.
+ * @param ctx - Host 플러그인 컨텍스트. 등록·서비스·타이머는 이 fiber와 함께 풀린다.
  */
 export function apply(ctx: Context): void {
   const env = process.env
+  const moranHome = resolveMoranHome(env)
   const fixture = fixtureModeAllowed(env, fileURLToPath(import.meta.url))
   if (env.MORAN_MODELS_FIXTURE === '1' && !fixture) console.warn(LOG_TAG, 'MORAN_MODELS_FIXTURE is ignored outside a development checkout')
+  ctx.plugin(MoranAccount, { moranHome, dshHome: env.DSH_HOME })
   let defaultChecked = false
   const adapter = new MoranAdapter({
-    moranHome: resolveMoranHome(env),
+    moranHome,
     dshHome: env.DSH_HOME,
     fixture,
     catalogTtlMs: CATALOG_TTL_MS,
@@ -68,6 +74,7 @@ async function saveDefaultOnce(ctx: Context, listed: readonly string[]): Promise
   if (defaults === undefined) return
   if (defaults.currentSelection().provider === MORAN_PROVIDER) return
   const model = defaultAlias(listedAliases(listed.map(alias => ({ alias, label: alias }))))
+  /* v8 ignore next -- onModelsChanged passes a non-empty picker list, so a default alias always exists */
   if (model === undefined) return
   try {
     await defaults.saveSelection({ provider: MORAN_PROVIDER, model: model.alias })

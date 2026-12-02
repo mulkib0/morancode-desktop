@@ -32,6 +32,15 @@ const permissionGlyphs = new Map<string, ReactNode>([
   [AUTO_REVIEW, <PermissionIconAutoReviewRegular />],
 ])
 
+/** Padlock that replaces the chevron while a sandbox ceiling fixes the Session's permission. */
+function LockGlyph() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round">
+      <rect x="3.5" y="7" width="9" height="6.5" rx="1.5" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
+    </svg>
+  )
+}
+
 /** Glyph for a permission option value; host-configured names outside the design set get none. */
 function permissionGlyph(value: string): ReactNode | undefined {
   return permissionGlyphs.get(value)
@@ -84,13 +93,17 @@ export function PermissionSelect({
   const [confirmation, setConfirmation] = useState<string | null>(null)
   const [acknowledged, setAcknowledged] = useState(false)
 
+  // A sandbox ceiling (a lesson set by the teacher) fixes the chip: the Host
+  // rejects wider presets, and the design keeps the chip unclickable.
+  const pinned = selection?.ceiling !== undefined
+
   useEffect(() => {
-    if (!locked && selection !== undefined && catalog !== null
+    if (!locked && !pinned && selection !== undefined && catalog !== null
       && (confirmation === null || catalog.options.some(option => option.value === confirmation))) return
     setOpen(false)
     setAcknowledged(false)
     setConfirmation(null)
-  }, [catalog, confirmation, locked, selection])
+  }, [catalog, confirmation, locked, pinned, selection])
 
   if (selection === undefined || catalog === null) return null
 
@@ -176,8 +189,9 @@ export function PermissionSelect({
             type="button"
             className={css.trigger}
             aria-label={t('mode', { name: currentLabel })}
-            title={current === undefined ? undefined : optionDescription(current, t)}
-            disabled={locked || busy}
+            title={pinned ? t('locked') : current === undefined ? undefined : optionDescription(current, t)}
+            disabled={locked || busy || pinned}
+            data-pinned={pinned ? '' : undefined}
             onClick={() => { setOpen(!open) }}
           >
             {permissionGlyph(currentValue) !== undefined && (
@@ -185,7 +199,7 @@ export function PermissionSelect({
             )}
             <span className={css.triggerLabel}>{currentLabel}</span>
             <span className={clsx(css.chevron, open && css.chevronOpen)} aria-hidden>
-              <IconChevronDownOutlineRegular />
+              {pinned ? <LockGlyph /> : <IconChevronDownOutlineRegular />}
             </span>
           </button>
         }

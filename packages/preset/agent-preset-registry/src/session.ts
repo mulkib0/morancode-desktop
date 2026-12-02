@@ -28,6 +28,13 @@ declare module '@deepseek-ai/dsh-session/types' {
      * "Restoring child composition").
      */
     'agent-preset/selected': { agentPreset: string }
+    /**
+     * The session's preset lock was set or lifted. Log-only. The LAST such
+     * event decides: a preset id fixes the composition, so selecting any other
+     * preset is rejected even before the first turn; `null` lifts the lock.
+     * Written only through `ctx.agentPresets.lock()`, which records changes only.
+     */
+    'agent-preset/lock': { agentPreset: string | null }
   }
 }
 
@@ -44,3 +51,13 @@ export const agentPresetProjectionDefinition = {
   wire: { viewSchema: agentPresetSchema, view: state => state },
   stateVersion: 1,
 } satisfies ProjectionDefinition<'agentPreset', string | null>
+
+/** The Session's preset lock, advanced by lock events; null when unlocked. */
+export const agentPresetLockProjectionDefinition = {
+  key: 'agentPresetLock',
+  stateSchema: agentPresetSchema,
+  init: () => null,
+  apply: (state, event) => event.type === 'agent-preset/lock' ? event.data.agentPreset : state,
+  wire: { viewSchema: agentPresetSchema, view: state => state },
+  stateVersion: 1,
+} satisfies ProjectionDefinition<'agentPresetLock', string | null>

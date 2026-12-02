@@ -51,9 +51,10 @@ type RowRenderSlots = PropsRenderSlots<
   | 'sidebar.session.row.hover'
 >['renderSlot']
 
-/** Row display title: blank rows show the localized New Session label. */
+/** Row display title: blank rows without a stored title show the localized New Session label. */
 function displayTitle(node: SessionNode, t: RowTranslate): string {
-  return node.blank ? t('session.new') : (node.title || t('session.untitled'))
+  if (node.title !== '') return node.title
+  return node.blank ? t('session.new') : t('session.untitled')
 }
 
 /* Overflow this small hides no meaningful tail; scrolling for it reads as an

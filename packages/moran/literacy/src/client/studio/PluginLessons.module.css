@@ -1,0 +1,18 @@
+/* 플러그인 화면 'AI 리터러시' 쪽 수업 플러그인 줄. 시안 `.plug-sub .li`: 줄 사이 점선, 줄 글자 13.5px · 보조 글자 12.5px. */
+.rows { display: flex; flex-direction: column; }
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 0;
+  border-top: 1px dashed var(--dsw-alias-border-l2);
+  font-size: 13.5px;
+}
+
+.row:first-child { border-top: 0; }
+
+.row > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+
+.row small { color: var(--dsw-alias-label-secondary); font-size: 12.5px; }

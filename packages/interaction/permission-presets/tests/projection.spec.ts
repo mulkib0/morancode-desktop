@@ -209,3 +209,55 @@ it('keeps its own instance off the generated Settings pages', () => omitsGenerat
   await harness({ ctx, withPermission: false })
   return ctx.plugin(PermissionPresetService, {})
 }))
+
+describe('sandbox ceiling', () => {
+  it('publishes the ceiling and rejects a wider preset from /permission and set()', async () => {
+    const { ctx, session } = await harness()
+    session.append('sandbox/ceiling', { mode: 'workspace-write' })
+    expect(ctx.sessionProjections.snapshot(session).values.permissions)
+      .toEqual({ currentValue: 'workspace-write', ceiling: 'workspace-write' })
+    const before = session.snapshotEvents().length
+    expect(() => { ctx.permissionPresets.set(session, 'danger-full-access') })
+      .toThrow(expect.objectContaining({ code: 'SANDBOX_CEILING_EXCEEDED', mode: 'danger-full-access', ceiling: 'workspace-write' }))
+    expect(session.snapshotEvents()).toHaveLength(before)
+    const { agent } = await agentFor(ctx, session)
+    const execution = await ctx.commands.execute(agent, '/permission danger-full-access', [], new AbortController().signal)
+    expect(execution?.result?.kind).toBe('error')
+    expect(JSON.stringify(execution?.result)).toContain('exceeds this session\'s sandbox ceiling \\"workspace-write\\"')
+    expect(ctx.permissionPresets.current(session)).toBe('workspace-write')
+    // A preset within the ceiling still switches; lifting the ceiling removes it from the view.
+    session.append('sandbox/ceiling', { mode: null })
+    expect(ctx.sessionProjections.snapshot(session).values.permissions).toEqual({ currentValue: 'workspace-write' })
+    ctx.permissionPresets.set(session, 'danger-full-access')
+    expect(ctx.permissionPresets.current(session)).toBe('danger-full-access')
+  })
+
+  it('rethrows non-ceiling failures from the command handler', async () => {
+    const { ctx, session } = await harness()
+    const { agent } = await agentFor(ctx, session)
+    vi.spyOn(ctx.approval, 'setPolicy').mockImplementation(() => { throw new Error('approval store failed') })
+    await expect(ctx.commands.execute(agent, '/permission danger-full-access', [], new AbortController().signal))
+      .rejects.toThrow('approval store failed')
+  })
+
+  it('derives the clamped preset when a direct knob write exceeds the ceiling', async () => {
+    const { ctx, session } = await harness()
+    session.append('sandbox/ceiling', { mode: 'workspace-write' })
+    session.append('sandbox/mode', { mode: 'danger-full-access' })
+    expect(ctx.permissionPresets.current(session)).toBe('workspace-write')
+  })
+
+  it('clamps the initial permission of a log that already carries a ceiling', async () => {
+    const ctx = new Context()
+    const { session: fresh } = await harness({ ctx, withPermission: false })
+    const { agent } = await ctx.agents.create({ sessionId: SessionId('perm-ceiling-partial') })
+    const partial = agent.session
+    fresh.append('sandbox/ceiling', { mode: 'workspace-write' })
+    partial.append('approval/policy', { policy: 'ask' })
+    partial.append('sandbox/ceiling', { mode: 'read-only' })
+    await ctx.plugin(PermissionPresetService, { defaultPreset: 'danger-full-access' })
+    const modeOf = (session: Session) => session.snapshotEvents().findLast(event => event.type === 'sandbox/mode')?.data
+    expect(modeOf(fresh)).toEqual({ mode: 'workspace-write' })
+    expect(modeOf(partial)).toEqual({ mode: 'read-only' })
+  })
+})

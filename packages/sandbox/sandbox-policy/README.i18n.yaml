@@ -29,6 +29,9 @@
 /deepseek-ai-dsh-sandbox-policy/use-this-package/switching-a-session-s-mode:
   en: 957d72691e470e5c
   zh: c22a3a750af0e4a3
+/deepseek-ai-dsh-sandbox-policy/use-this-package/setting-a-session-ceiling:
+  en: 8bb21bd189f0f1e7
+  zh: 851f445f8d19ccfe
 /deepseek-ai-dsh-sandbox-policy/use-this-package/failures-and-recovery:
   en: 9cef5f64a050f468
   zh: 5dc42c148b2c902d
@@ -78,8 +81,8 @@
   en: a16a657e0e5145fb
   zh: 4b19263a728990dc
 /deepseek-ai-dsh-sandbox-policy/known-limitations-and-deferred-work:
-  en: 8582027d60300aaf
-  zh: c30cfcebf8a63e99
+  en: 2b514dff5fa3c6e0
+  zh: e6d84ed70dc567cc
 /deepseek-ai-dsh-sandbox-policy/known-limitations-and-deferred-work/dev-note:
   en: e67f633dc6fe7773
   zh: 3bb0c20c93f16f98
