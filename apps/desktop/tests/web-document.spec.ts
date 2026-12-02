@@ -21,6 +21,8 @@ it('serves the Web entry and assets without starting or contacting a Host', asyn
   const response = await serveWebDocument(new Request('dsh-app://app/'), root)
   const html = await response.text()
   expect(html.indexOf('Promise.withResolvers()')).toBeLessThan(html.indexOf('assets/entry.js'))
+  // MoRan: 부팅 오버레이 줄이 닿기 전에는 upstream 부팅 카드를 숨긴다.
+  expect(html).toContain('<style>body:not(:has(.moran-boot)) [data-dsh-boot]{visibility:hidden}</style>')
   expect(await (await serveWebDocument(new Request('dsh-app://app/assets/entry.js'), root)).text()).toContain('entryLoaded')
   expect(fetch).not.toHaveBeenCalled()
   expect((await serveWebDocument(new Request('dsh-app://app/%2e%2e%2fprivate'), root)).status).toBe(403)

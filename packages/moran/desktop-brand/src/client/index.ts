@@ -3,7 +3,8 @@
  * ui-brand-official and ui-conversation filled upstream, hides the home whale
  * frame layer, draws the logo tile in the chat running status, shows the app
  * version in General settings, and styles the first-run alpha notice
- * (`welcome-notice-style.ts`).
+ * (`welcome-notice-style.ts`). The running-status tile's drawing CSS
+ * (`mark-drawing.ts`) is shared with the Host's boot-screen rows.
  */
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 // Type-only: pulls the locale plugin's Context merge (ctx.locale) the settings row's `locale` option resolves through.
@@ -23,6 +24,7 @@ import appVersion from 'moran:app-version'
 import { HeroFramePassThrough, MoranBrandMark, MoranBrandName, MoranHeroMark } from './Brand.tsx'
 import type { MoranVersionInjected } from './contract.ts'
 import { MoranAppVersionRow } from './SettingsRows.tsx'
+import { MARK_DRAWING_CSS } from './mark-drawing.ts'
 import { MoranRunningMark } from './RunningMark.tsx'
 import { WELCOME_NOTICE_CSS } from './welcome-notice-style.ts'
 
@@ -33,17 +35,20 @@ const SHADOW = -10
 export const inject = ['slots', 'locale']
 
 /**
- * Register the brand occupants, the running-status tile, the whale-hiding layer, the settings version row, and the first-run notice style.
+ * Register the brand occupants, the running-status tile and its drawing style, the whale-hiding layer,
+ * the settings version row, and the first-run notice style.
  * @param ctx - Client root context.
  */
 export function apply(ctx: ClientContext): void {
-  ctx.effect(() => {
-    const style = document.createElement('style')
-    style.setAttribute('data-plugin-css', '@morancode/desktop-brand/welcome-notice')
-    style.textContent = WELCOME_NOTICE_CSS
-    document.head.append(style)
-    return () => { style.remove() }
-  }, 'moran-brand: first-run notice style')
+  for (const [name, text] of [['welcome-notice', WELCOME_NOTICE_CSS], ['mark-drawing', MARK_DRAWING_CSS]] as const) {
+    ctx.effect(() => {
+      const style = document.createElement('style')
+      style.setAttribute('data-plugin-css', `@morancode/desktop-brand/${name}`)
+      style.textContent = text
+      document.head.append(style)
+      return () => { style.remove() }
+    }, `moran-brand: ${name} style`)
+  }
   ctx.slots.inject('sidebar.brand.mark', () =>
     ctx.slots.inject('sidebar.brand.name', function* () {
       yield ctx.slots.register({ name: 'sidebar.brand.mark' }, MoranBrandMark)
