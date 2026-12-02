@@ -1,0 +1,8 @@
+version: 1
+scenario: literacy-lesson
+profile: web
+composition: web-literacy
+recording: live
+header:
+  class: web-literacy
+  pin: true
