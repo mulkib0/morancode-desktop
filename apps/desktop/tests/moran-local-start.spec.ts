@@ -66,7 +66,6 @@ describe('시작 판정', () => {
 
   it('계정이 없거나 쓸 수 없고 표시가 있으면 로컬 모드다', () => {
     expect(decideMoranStartup(undefined, true)).toEqual({ kind: 'local' })
-    expect(decideMoranStartup({ ...teacher, role: 'student' }, true)).toEqual({ kind: 'local' })
     expect(decideMoranStartup({ ...teacher, username: ' ' }, true)).toEqual({ kind: 'local' })
     const { role: _role, ...withoutRole } = teacher
     expect(decideMoranStartup(withoutRole, true)).toEqual({ kind: 'local' })
@@ -74,7 +73,7 @@ describe('시작 판정', () => {
 
   it('둘 다 없으면 환영 창이다', () => {
     expect(decideMoranStartup(undefined, false)).toEqual({ kind: 'sign-in', reason: 'missing' })
-    expect(decideMoranStartup({ ...teacher, role: 'student' })).toEqual({ kind: 'sign-in', reason: 'role-denied' })
+    expect(decideMoranStartup({ ...teacher, role: 'student' }, false)).toMatchObject({ kind: 'ready', account: { info: { role: 'student' } } })
   })
 })
 

@@ -59,6 +59,10 @@ Switching to Auto first runs its synchronous admission check; every preset switc
 
 Clients render selectable entries from the process catalog: configured presets in table order followed by Auto while its integration is live. They join that snapshot with the Session's current value; an unmatched `custom` value may label the current control but never appears as a selectable catalog row. Auto's identity and knob bundle, Full access sandbox with the `ask` approval policy, are fixed inside this service; a recorded Auto selection also matches the `never` policy that delegated children pin. The shipped client locale dictionaries own Auto's label and description, while configured presets retain Host-supplied presentation. Callers cannot publish another preset through a generic contribution API, and they can switch away from `custom` but cannot select or persist a named custom preset through this service.
 
+### Sandbox ceiling
+
+A Session's `sandbox/ceiling` (written by `ctx.sandboxPolicy.setCeiling`) limits the presets: `set()`, `/permission <preset>`, and the composer chip reject a preset whose sandbox mode is wider with `SandboxCeilingError` before appending anything, and `/permission` returns that text as an error result. Initial pinning narrows the default preset's mode to the ceiling instead of failing the Session. The `permissions` view carries `ceiling` and each catalog option carries its `sandbox` mode, so clients can hide or lock presets the Session cannot use.
+
 ### Session defaults
 
 The `permission` settings namespace holds `defaultPreset` for future sessions and accepts configured presets only. Agent creation reads it, applies it to the Session's sandbox mode and approval policy, and records the applied preset as a `permission/preset` selection. Later settings changes never alter an existing session. A resumed seed, including an explicitly empty one marked by `session/end-seed`, preserves its effective permission and receives only missing durable facts rather than the latest user default; a persisted `auto` identity requires the live Auto registration and its admission before publication.

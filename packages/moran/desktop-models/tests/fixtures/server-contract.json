@@ -1,5 +1,5 @@
 {
-  "source": "morancode/packages/cli/src/moran/server-contract.fixtures.json (copied; fixtureToken dropped)",
+  "source": "morancode/packages/cli/src/moran/server-contract.fixtures.json (copied; fixtureToken dropped); session_200_student_classroom written from moran app/api/cli/session/route.ts (2026-12-01)",
   "responses": {
     "session_200": {
       "request": {
@@ -108,6 +108,61 @@
           "remaining_usd": 5,
           "usage_url": "http://localhost:5031/account/morancode"
         },
+        "policy_digest": "927ccec7ebb3eba7b535cc279bb6227470cccba9f2a2ce7ff52f8fd696bd8ffc"
+      }
+    },
+    "session_200_student_classroom": {
+      "request": {
+        "method": "GET",
+        "path": "/api/cli/session"
+      },
+      "status": 200,
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "user": {
+          "id": "5b0a3f8e-2c4d-4e1a-9f6b-7d8c9e0a1b2c",
+          "username": "e2e_student1",
+          "role": "student"
+        },
+        "organization": {
+          "name": "모란중학교"
+        },
+        "classroom": {
+          "name": "2학년 3반"
+        },
+        "harness": {
+          "title": "AI 리터러시 1차시",
+          "helpLevel": null
+        },
+        "token": {
+          "kind": "device"
+        },
+        "aliases": [
+          {
+            "alias": "basic",
+            "label": "기본"
+          },
+          {
+            "alias": "ultrafast",
+            "label": "빠름"
+          },
+          {
+            "alias": "fast",
+            "label": "보조",
+            "purpose": "aux"
+          }
+        ],
+        "vision_alias": null,
+        "budget": {
+          "period": "2026-12",
+          "budget_usd": 5,
+          "spent_usd": 0,
+          "remaining_usd": 5,
+          "usage_url": "http://localhost:5031/account/morancode"
+        },
+        "budget_source": "own",
         "policy_digest": "927ccec7ebb3eba7b535cc279bb6227470cccba9f2a2ce7ff52f8fd696bd8ffc"
       }
     },

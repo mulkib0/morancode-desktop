@@ -340,6 +340,19 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@deepseek-ai/dsh-mcp-manager` | yes | MCP server manager: a settings-driven fleet of mcp-client instances with runtime status, restart, and probe |
 | `@deepseek-ai/dsh-mcp-resources` | no | Scoped MCP resource discovery and reading through shared model tools |
 
+## moran
+
+| Package | Config | Description |
+|---|---|---|
+| `@morancode/desktop-brand` | no | MoRanCode Desktop: sidebar and home brand, settings version row |
+| `@morancode/desktop-ko` | no | MoRanCode Desktop: Korean language pack for the Web UI |
+| `@morancode/desktop-model-picker` | no | MoRanCode Desktop: composer model picker replacing ui-model-selection |
+| `@morancode/desktop-models` | no | MoRanCode Desktop: MoRan gateway LLM adapter and the app-owned profile layer (moran.patch.yml) |
+| `@morancode/desktop-shell` | no | MoRanCode Desktop: sidebar slot owner replacing ui-sidebar |
+| `@morancode/desktop-theme` | no | MoRanCode Desktop: theme token overrides and the KoPub and Fredoka font faces |
+| `@morancode/literacy-local` | yes | MoRanCode Desktop: file-backed AI literacy classroom provider for development, tests, and serverless teacher-to-student runs on one computer |
+| `@morancode/literacy-moran-school` | yes | MoRanCode Desktop: moran.school HTTP provider of the AI literacy classroom service |
+
 ## plan
 
 | Package | Config | Description |

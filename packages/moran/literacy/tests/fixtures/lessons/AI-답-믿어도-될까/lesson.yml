@@ -1,0 +1,13 @@
+name: AI 답, 믿어도 될까?
+grade: 2학년
+subject: 정보
+sessions: 2
+parts:
+  - 예측과 검증
+minutes: 90
+domains:
+  - d1
+  - d2
+version: "1.0"
+author: 김하늘 선생님
+template: verify-answer

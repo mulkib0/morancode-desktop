@@ -51,14 +51,47 @@ describe('credentials.json', () => {
     expect(statSync(path).mode & 0o777).toBe(0o600)
   })
 
+  it.skipIf(process.platform === 'win32')('leaves file modes to Windows', () => {
+    const path = moranCredentialsPath(tempHome())
+    writeMoranCredentials({ token: 'a', publicUrl: 'https://www.moran.school' }, path)
+    chmodSync(path, 0o644)
+    const platform = Object.getOwnPropertyDescriptor(process, 'platform')
+    Object.defineProperty(process, 'platform', { value: 'win32' })
+    try {
+      writeMoranCredentials({ token: 'b', publicUrl: 'https://www.moran.school' }, path)
+    } finally {
+      if (platform !== undefined) Object.defineProperty(process, 'platform', platform)
+    }
+    expect(statSync(path).mode & 0o777).toBe(0o644)
+  })
+
   it('reads a missing, broken or incomplete file as no sign-in', () => {
     const path = moranCredentialsPath(tempHome())
     expect(readMoranCredentials(path)).toBeUndefined()
     writeMoranCredentials({ token: 'a', publicUrl: 'https://www.moran.school' }, path)
-    for (const body of ['not json', '{"version":2,"token":"a","publicUrl":"x"}', '{"version":1,"token":"  ","publicUrl":"x"}', '{"version":1,"token":"a"}']) {
+    for (const body of ['not json', 'null', '"text"', '{"version":2,"token":"a","publicUrl":"x"}', '{"version":1,"token":"  ","publicUrl":"x"}', '{"version":1,"token":"a"}']) {
       writeFileSync(path, body)
       expect(readMoranCredentials(path)).toBeUndefined()
     }
+  })
+
+  it('keeps the desktop-only user id and classroom and drops malformed ones, still in version 1', () => {
+    const path = moranCredentialsPath(tempHome())
+    const written = writeMoranCredentials({ token: 'a', publicUrl: 'https://www.moran.school', username: 'student1', role: 'student',
+      userId: 'u-1', classroom: { id: '42', name: '2학년 3반' } }, path, new Date('2026-12-01T00:00:00.000Z'))
+    expect(written).toMatchObject({ version: 1, userId: 'u-1', classroom: { id: '42', name: '2학년 3반' } })
+    expect(readMoranCredentials(path)).toEqual(written)
+    const base = { version: 1, token: 'a', publicUrl: 'https://www.moran.school', savedAt: '2026-12-01T00:00:00.000Z' }
+    for (const extra of [{ userId: '' }, { userId: 7 }, { classroom: '2학년 3반' }, { classroom: { name: '  ' } }, { classroom: null }]) {
+      writeFileSync(path, JSON.stringify({ ...base, ...extra }))
+      expect(readMoranCredentials(path)).toEqual(base)
+    }
+    writeFileSync(path, JSON.stringify({ ...base, classroom: { id: 9, name: ' 1반 ' } }))
+    expect(readMoranCredentials(path)?.classroom).toEqual({ id: '9', name: '1반' })
+    writeFileSync(path, JSON.stringify({ ...base, classroom: { id: Number.POSITIVE_INFINITY, name: '1반' } }).replace('null', '1e999'))
+    expect(readMoranCredentials(path)?.classroom).toEqual({ name: '1반' })
+    writeFileSync(path, JSON.stringify({ ...base, classroom: { id: '', name: '1반' } }))
+    expect(readMoranCredentials(path)?.classroom).toEqual({ name: '1반' })
   })
 
   it('clears the file and tolerates a missing one', () => {
@@ -110,7 +143,13 @@ describe('account key', () => {
 describe('startup decision', () => {
   it('opens the app for a stored teacher without reaching the network', () => {
     expect(decideMoranStartup(teacher)).toEqual({ kind: 'ready', account: { publicUrl: 'https://www.moran.school',
-      info: { name: '모란 선생님', role: 'teacher', username: 'teacher1', organization: '모란중학교' } } })
+      info: { name: '모란 선생님', role: 'teacher', username: 'teacher1', organization: '모란중학교', classroom: null } } })
+  })
+
+  it('opens the app for a stored student with the classroom name', () => {
+    expect(decideMoranStartup({ ...teacher, username: 'student1', role: 'student', classroom: { name: '2학년 3반' } })).toEqual({
+      kind: 'ready', account: { publicUrl: 'https://www.moran.school',
+        info: { name: '모란 선생님', role: 'student', username: 'student1', organization: '모란중학교', classroom: '2학년 3반' } } })
   })
 
   it('fills absent name and school with null', () => {
@@ -118,13 +157,16 @@ describe('startup decision', () => {
     expect(decideMoranStartup(bare)).toMatchObject({ kind: 'ready', account: { info: { name: null, organization: null } } })
   })
 
-  it('sends a missing file, a missing username, an old file without role and a student to the welcome window', () => {
+  it('sends a missing file, a missing username, an old file without role and any other role to the welcome window', () => {
     const { role: _role, ...withoutRole } = teacher
     const { username: _username, ...withoutUsername } = teacher
     expect(decideMoranStartup(undefined)).toEqual({ kind: 'sign-in', reason: 'missing' })
     expect(decideMoranStartup(withoutUsername)).toEqual({ kind: 'sign-in', reason: 'no-username' })
     expect(decideMoranStartup({ ...teacher, username: '  ' })).toEqual({ kind: 'sign-in', reason: 'no-username' })
     expect(decideMoranStartup(withoutRole)).toEqual({ kind: 'sign-in', reason: 'no-role' })
-    expect(decideMoranStartup({ ...teacher, role: 'student' })).toEqual({ kind: 'sign-in', reason: 'role-denied' })
+    const path = moranCredentialsPath(tempHome())
+    writeMoranCredentials({ token: 'a', publicUrl: 'https://www.moran.school', username: 'admin1' }, path)
+    writeFileSync(path, readFileSync(path, 'utf8').replace('"username"', '"role": "admin", "username"'))
+    expect(decideMoranStartup(readMoranCredentials(path))).toEqual({ kind: 'sign-in', reason: 'role-denied' })
   })
 })

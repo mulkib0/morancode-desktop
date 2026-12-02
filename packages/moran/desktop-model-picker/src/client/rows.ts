@@ -161,3 +161,17 @@ export function projectedSelection(value: unknown): ModelSelection | null | unde
   const effort = 'reasoningEffort' in next && typeof next.reasoningEffort === 'string' ? next.reasoningEffort : undefined
   return { provider, model, ...effort === undefined ? {} : { reasoningEffort: effort } }
 }
+
+/**
+ * `modelSelection` 투영 값에서 모델 잠금(`locked`)을 읽는다. 잠긴 대화는 Host가 다른 모델을
+ * `session/model-locked`로 거부하므로 알약을 잠그고 `/model`에는 잠긴 모델만 남긴다.
+ * @param value - 투영 값(형식을 믿지 않는다).
+ * @returns 잠긴 프로바이더와 모델, 잠기지 않았으면 undefined.
+ */
+export function projectedLock(value: unknown): { provider: string; model: string } | undefined {
+  if (typeof value !== 'object' || value === null || !('locked' in value)) return undefined
+  const locked = value.locked
+  if (typeof locked !== 'object' || locked === null || !('provider' in locked) || !('model' in locked)) return undefined
+  const { provider, model } = locked
+  return typeof provider === 'string' && typeof model === 'string' ? { provider, model } : undefined
+}

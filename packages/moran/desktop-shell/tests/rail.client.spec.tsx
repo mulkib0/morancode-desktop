@@ -21,7 +21,7 @@ function t(key: MoranShellKey, params?: Record<string, string>): string {
   return ko[key].replace(/\{(\w+)\}/g, (_m, name: string) => params?.[name] ?? '')
 }
 
-const ACCOUNT: MoranAccountInfo = { name: '모란 선생님', role: 'teacher', username: 'moran', organization: null }
+const ACCOUNT: MoranAccountInfo = { name: '모란 선생님', role: 'teacher', username: 'moran', organization: null, classroom: null }
 
 interface Options {
   collapsed?: boolean
@@ -343,7 +343,7 @@ describe('MoranSidebar status and account', () => {
   })
 
   it('falls back to the user id for the avatar initial', () => {
-    setup({ account: { kind: 'account', account: { name: null, role: 'student', username: 'kim', organization: null } } })
+    setup({ account: { kind: 'account', account: { name: null, role: 'student', username: 'kim', organization: null, classroom: null } } })
     expect(screen.getByRole('button', { name: '계정 메뉴' }).textContent).toBe('k')
   })
 

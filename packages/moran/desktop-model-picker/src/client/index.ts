@@ -35,7 +35,7 @@ import {
   guideFirstRun, MODELS_SECTION, OPEN_SETTINGS_EVENT, PROVIDER_STEP_ID, ProviderSettingsDoor, ProviderSettingsStep, readLocalMode,
   type ProviderSettingsStepInjected,
 } from './provider-settings.ts'
-import { buildView, projectedSelection } from './rows.ts'
+import { buildView, projectedLock, projectedSelection } from './rows.ts'
 import { CATALOG_SIGNALS, MODEL_SEAT_CHILDREN } from './seat.ts'
 import { de, en, es, fr, ja, ko, pt, ru, zh } from './locales.ts'
 
@@ -138,10 +138,16 @@ export function apply(ctx: ClientContext): void {
         options: async (session) => {
           await catalog.load()
           const state = catalog.getSnapshot()
-          const recorded = projectedSelection(sessions.binding(session.sessionId)?.session.projections.faceOf('modelSelection').getSnapshot())
+          const projection = sessions.binding(session.sessionId)?.session.projections.faceOf('modelSelection').getSnapshot()
+          const recorded = projectedSelection(projection)
           const current = recorded ?? state.value?.default ?? null
           const view = buildView(state.value, current)
-          const rows: SelectOption[] = view.rows.map(row => ({
+          // 선생님이 모델을 정한 대화에는 그 모델만 남긴다(Host가 다른 모델을 거부한다).
+          const lock = projectedLock(projection)
+          const offered = lock === undefined
+            ? view.rows
+            : view.rows.filter(row => row.selection.provider === lock.provider && row.selection.model === lock.model)
+          const rows: SelectOption[] = offered.map(row => ({
             id: row.key,
             label: row.model.name,
             ...row.model.description === undefined ? {} : { detail: row.model.description },
@@ -154,7 +160,7 @@ export function apply(ctx: ClientContext): void {
           if (state.status === 'error' && state.error !== null && view.rows.length === 0) {
             throw new Error(t('error.load'))
           }
-          if (rows.length === 0 && providerSettings.getSnapshot()) rows.push({ id: ADD_PROVIDER_OPTION, label: t('provider.add') })
+          if (rows.length === 0 && lock === undefined && providerSettings.getSnapshot()) rows.push({ id: ADD_PROVIDER_OPTION, label: t('provider.add') })
           return rows
         },
         onSelect: async (option, session) => {

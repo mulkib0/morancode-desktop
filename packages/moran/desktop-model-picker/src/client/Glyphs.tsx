@@ -27,6 +27,18 @@ export function ModelCommandIcon({ size = 16, className }: { size?: number | und
 }
 
 /**
+ * 자물쇠(선생님이 모델을 정한 대화의 알약).
+ * @returns 장식 SVG.
+ */
+export function LockGlyph() {
+  return (
+    <svg className={css.glyph} width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3.5" y="7" width="9" height="6.5" rx="1.5" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
+    </svg>
+  )
+}
+
+/**
  * 더하기 표시(목록 아래 '모델 제공자 추가' 줄).
  * @returns 장식 SVG.
  */

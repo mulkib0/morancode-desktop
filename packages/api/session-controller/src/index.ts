@@ -21,6 +21,7 @@ import {
   type ApiSessionAgentResult,
 } from './agent.ts'
 import { SessionCommandController, hasPromptContent } from './commands.ts'
+import type { PromptAdmissionPolicy } from './prompt-admission.ts'
 import { SessionControlController } from './control.ts'
 import { HistoryController } from './history/controller.ts'
 import { StateController } from './state/controller.ts'
@@ -70,6 +71,7 @@ export type * from './types.ts'
 export { ApiSessionNotFound } from './agent.ts'
 export { SessionFileReferences } from './file-references.ts'
 export { SessionSkillCatalog } from './skill-catalog.ts'
+export type { PromptAdmissionPolicy, PromptAdmissionRequest, PromptRefusal } from './prompt-admission.ts'
 
 declare module '@deepseek-ai/cordis' {
   interface Context {
@@ -302,10 +304,25 @@ export class SessionController extends TypertRemoteService {
    * Create one ordinary Session for a new conversation, reusing the named blank Session while it is reusable.
    * @param request - optional blank Session to reuse, location, and Agent preset.
    * @returns the created or reused Session identity and its preset when configured.
+   * @throws `RemoteError` `agent-preset/not-found` when a Remote caller names a hidden preset, unless the request
+   *   reopens the named blank Session that already records it.
    */
   @Remote('create')
-  create(request: SessionCreateRequest): Promise<SessionCreateValue> {
-    return this.commands.create(request)
+  async create(request: SessionCreateRequest): Promise<SessionCreateValue> {
+    // A preset named over the wire must be listed; Host callers (a lesson runtime) compose hidden ones.
+    return await this.commands.create(request, { listedPresetOnly: this.ctx.invocation?.service === this.name })
+  }
+
+  /**
+   * Register a prompt admission policy for the calling plugin. Every later `session.prompt`
+   * (new content and empty continuations) passes it before attachment admission and again
+   * where the prompt enters the Agent inbox; a refusal fails the call with
+   * `session/prompt-refused` and records nothing.
+   * @param policy - per-Session decision.
+   * @returns the effect disposer; unloading the calling plugin also removes the policy.
+   */
+  registerPromptAdmission(policy: PromptAdmissionPolicy): () => Promise<void> {
+    return this.ctx.effect(() => this.commands.admission.add(policy), 'session-controller: prompt admission')
   }
 
   /**

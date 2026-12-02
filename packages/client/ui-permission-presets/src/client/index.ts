@@ -44,7 +44,7 @@ import {
   accessEn, accessJa, accessEs, accessFr, accessDe, accessRu, accessPt, accessZh, en, ja, es, fr, de, ru, pt, PERMISSION_ACCESS_NS, zh,
 } from './locales.ts'
 import {
-  AUTO_REVIEW_PRESET, displayPermissionPreset, FULL_ACCESS_PRESET,
+  AUTO_REVIEW_PRESET, displayPermissionPreset, exceedsCeiling, FULL_ACCESS_PRESET,
 } from './presentation.ts'
 import { PermissionPresetSettingsController } from './settings-store.ts'
 
@@ -74,13 +74,17 @@ function selectionOf(session: SessionFace | undefined): PermissionSelection | un
   return session?.projections.faceOf('permissions').getSnapshot() as PermissionSelection | undefined
 }
 
-/** Join the process catalog with one Session's current value. */
+/**
+ * Join the process catalog with one Session's current value. Presets wider
+ * than the Session's sandbox ceiling are left out: the Host would reject them.
+ */
 function optionsOf(
   catalog: PermissionCatalog,
-  currentValue: string,
+  { currentValue, ceiling }: PermissionSelection,
   t: TranslateNS<typeof PERMISSION_ACCESS_NS>,
 ): SelectOption[] {
   return catalog.options
+    .filter(option => !exceedsCeiling(option, ceiling))
     .map(option => ({
       id: option.value,
       label: option.value === AUTO_REVIEW_PRESET
@@ -194,7 +198,7 @@ export function apply(ctx: ClientContext): void {
       options: async (session) => {
         const selection = selectionOf(sessionFor(session))
         if (selection === undefined) throw new Error('permission presets are not available on this host')
-        return optionsOf(await catalog.load(), selection.currentValue, t)
+        return optionsOf(await catalog.load(), selection, t)
       },
       onSelect: (option, session) => submit(session.sessionId, option.id).then(() => undefined),
     },

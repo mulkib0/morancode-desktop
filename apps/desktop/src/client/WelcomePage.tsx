@@ -1,5 +1,5 @@
 /** Desktop welcome presentation; account and credential operations stay in the preload. */
-// MoRan: DeepSeek 로그인·API 키·건너뛰기 대신 MoRan 기기 로그인(기기 코드, 링크 복사, 교사 전용 거절)을 그린다.
+// MoRan: DeepSeek 로그인·API 키·건너뛰기 대신 MoRan 기기 로그인(기기 코드, 링크 복사, 교사 · 학생이 아닌 계정 거절)을 그린다.
 // MoRan: 두 번째 단추 'API 키로 시작'은 로그인 없이 연다(api.skip). 키는 여기서 받지 않고 작업 창의 설정 › 모델 탭에서 넣는다.
 // 배치(왼쪽 회색 띠 208 + 흰 판 392)는 리브랜딩 시트의 제안이고 모양은 renderer/welcome.css 끝의 MoRan 블록에 모았다.
 import { useEffect, useRef, useState } from 'react'
@@ -140,7 +140,7 @@ export function Welcome({ api }: { api: WelcomeApi }) {
   const title = localStarting ? t.localOpening : waiting ? t.waitingTitle : denied ? t.deniedTitle : phase === 'expired' ? t.expiredTitle
     : phase === 'failed' ? t.failedTitle : phase === 'initializing' ? t.opening : t.completing
   const description = denied ? t.deniedBody : phase === 'expired' ? t.expiredBody : phase === 'failed' ? t.failedBody : ''
-  // 거절 화면은 왼쪽 띠의 '교사 전용' 배지와 겹치므로 배지를 따로 달지 않는다.
+  // 거절 화면은 왼쪽 띠의 로그인 대상 안내(`teacherOnly`: 교사 · 학생 계정)와 겹치므로 배지를 따로 달지 않는다.
   const badge = phase === 'expired' ? t.expiredBadge : ''
   const heading = page === 'entry' ? 'welcome-heading' : 'auth-status'
 

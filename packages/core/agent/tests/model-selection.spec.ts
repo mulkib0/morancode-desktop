@@ -108,7 +108,7 @@ describe('Session model selection', () => {
     const restoredModel = new AgentModel(() => projection.stateOf(restored), restored, {})
     expect(restoredModel.current()).toEqual(selected)
     h.header(selected)
-    expect(h.state()).toEqual({ lastUsed: selected, pending: null })
+    expect(h.state()).toEqual({ lastUsed: selected, pending: null, locked: null })
     expect(h.current()).toEqual(selected)
     const state = h.state()
     h.header(selected)
@@ -120,7 +120,7 @@ describe('Session model selection', () => {
     const selected = { provider: 'beta', model: 'b1' }
     h.record(selected)
     h.header({ ...selected, reasoningEffort: ReasoningEffortId('high') }, { reasoningEffort: true })
-    expect(h.state()).toEqual({ lastUsed: selected, pending: null })
+    expect(h.state()).toEqual({ lastUsed: selected, pending: null, locked: null })
     expect(h.current()).toEqual(selected)
     expect(h.ctx.sessionProjections.snapshot(h.session).values.modelSelection).toEqual({ lastUsed: selected, next: selected })
     h.header({ ...selected, reasoningEffort: ReasoningEffortId('low') })
@@ -196,5 +196,57 @@ describe('installModelSelection()', () => {
     await expect(preStep(h.agent, selected, { messages: [], offered: [], step: 2 })).resolves.toMatchObject({
       messages: [expectedNotice('a0', 'a1')],
     })
+  })
+})
+
+describe('model lock', () => {
+  it('records only lock changes, fixes the route, and lifts with null', async () => {
+    const { agent, session, current, record, header, ctx } = await harness()
+    const lockEvents = () => session.snapshotEvents().filter(event => event.type === 'model/lock')
+    agent.model.lock(null)
+    expect(lockEvents()).toHaveLength(0)
+    expect(agent.model.locked()).toBeUndefined()
+    agent.model.lock({ provider: 'beta', model: 'b1' })
+    agent.model.lock({ provider: 'beta', model: 'b1' })
+    expect(lockEvents()).toHaveLength(1)
+    expect(agent.model.locked()).toEqual({ provider: 'beta', model: 'b1' })
+    // The lock outranks the options fallback and an earlier recorded route.
+    expect(current()).toEqual({ provider: 'beta', model: 'b1' })
+    expect(ctx.sessionProjections.snapshot(session).values.modelSelection)
+      .toEqual({ lastUsed: null, next: { provider: 'beta', model: 'b1' }, locked: { provider: 'beta', model: 'b1' } })
+    // Effort-only changes on the locked route pass; another route is rejected before appending.
+    record({ provider: 'beta', model: 'b1', reasoningEffort: ReasoningEffortId('high') })
+    expect(current()).toEqual({ provider: 'beta', model: 'b1', reasoningEffort: 'high' })
+    const before = session.snapshotEvents().length
+    expect(() => { record({ provider: 'alpha', model: 'a0' }) })
+      .toThrow(expect.objectContaining({ code: 'MODEL_LOCKED', requested: { provider: 'alpha', model: 'a0' }, locked: { provider: 'beta', model: 'b1' } }))
+    expect(() => { record({ provider: 'beta', model: 'b2' }) }).toThrow(/locked to "beta\/b1"/)
+    expect(session.snapshotEvents()).toHaveLength(before)
+    // A request header on another route (a direct log write) does not lift the lock.
+    header({ provider: 'gamma', model: 'g0' })
+    expect(current()).toEqual({ provider: 'beta', model: 'b1', reasoningEffort: 'high' })
+    session.append('model/selection', { provider: 'gamma', model: 'g0' })
+    expect(current()).toEqual({ provider: 'beta', model: 'b1' })
+    // Moving the lock replaces it; lifting restores the recorded choice.
+    agent.model.lock({ provider: 'beta', model: 'b2' })
+    expect(agent.model.locked()).toEqual({ provider: 'beta', model: 'b2' })
+    agent.model.lock(null)
+    expect(agent.model.locked()).toBeUndefined()
+    expect(current()).toEqual({ provider: 'gamma', model: 'g0' })
+    expect(ctx.sessionProjections.snapshot(session).values.modelSelection).not.toHaveProperty('locked')
+    agent.model.lock(null)
+    expect(lockEvents()).toHaveLength(3)
+  })
+
+  it('keeps the fold state reference on an unchanged lock event', async () => {
+    const { session, state } = await harness()
+    session.append('model/lock', { route: null })
+    const unlocked = state()
+    session.append('model/lock', { route: null })
+    expect(state()).toBe(unlocked)
+    session.append('model/lock', { route: { provider: 'beta', model: 'b1' } })
+    const locked = state()
+    session.append('model/lock', { route: { provider: 'beta', model: 'b1' } })
+    expect(state()).toBe(locked)
   })
 })

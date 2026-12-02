@@ -219,6 +219,11 @@ export function ConversationSessionHeader({
           {renderSlot('conversation.session.header.corner', {})}
         </div>
       </div>
+      {!hideChrome && (
+        <div className={css.headerBelow} data-conversation-header-below="">
+          {renderSlot('conversation.session.header.below', {})}
+        </div>
+      )}
       {showTabs && (
         // data-conversation-tabs: marks the tab strip, which the window-chrome
         // geometry and the browser coverage lane anchor on.

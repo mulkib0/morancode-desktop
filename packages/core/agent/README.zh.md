@@ -53,6 +53,10 @@ await handle.dispose()   // stops the loop, unregisters, removes the session, un
 
 要启用作用域内的切换提示，在 Agent setup 中调用 `dsh-agent` 的 `installModelSelection(agentCtx)`。作用域拥有监听器，并在释放时移除它。
 
+### 锁定模型
+
+`agent.model.lock(route | null)` 在值变化时追加一条 `model/lock` 事件，固定此后每个步骤使用的 provider 与模型；`null` 解除锁定。锁定期间，`current()` 返回锁定路由（保留该路由已记录的推理强度），`select()` 在追加之前对其他 provider 或模型抛出 `ModelLockedError`（`MODEL_LOCKED`），只改推理强度仍可通过。`locked()` 读取锁定，`modelSelection` 视图以 `locked` 字段携带它。调用方在自己的 Session 事件中记录锁定原因。
+
 ### 驱动 agent 的对话
 
 句柄的方法把带标识的 user 角色消息路由进 agent 的收件箱。`followup()` 排队一条普通的下一个轮次提示词并唤醒驱动器；`steer()` 提交下一步输入并唤醒它；`inject()` 添加面向模型的上下文但不唤醒驱动器，因此它落在下一个被接纳的步骤中。`cancel(cause)` 中止当前活动，并在未设置 `keepInbox` 时清除待处理工作；`whenIdle()` 会在整个 agent 达到完全停稳后完成。取消期间的队列写入失败仍会中止当前工作，并把错误传给调用方。
@@ -207,6 +211,7 @@ await handle.agent.whenIdle()
 - **创建监听器共享初始化生命周期。** `agent/created` 监听器不得等待 `agent.whenIdle()` 或自身所有者的 dispose：这些操作要等待创建完成。所需的异步工具与提示词安装完成后，监听器才可返回。
 - **`cancel()` 默认清空收件箱**：它会中止正在处理的轮次以及排队和 steering 工作；`cancel(cause, { keepInbox: true })` 只中止轮次并保留待处理项，且不存在让轮次继续运行、只中止步骤的操作。
 - **每条附加 `UserMessage` 恰好携带一个 `MessageSource`**：多个插件合并到一条消息上的贡献会归入同一来源，因此该消息无法列出多个生产者。
+- **配置路由与模型锁定冲突**——由配置驱动的 `agent-loop` agent 和 `bundle/headless` 在恢复时调用 `agent.model.select(configured)`，因此由配置了其他模型的 Agent 恢复已锁定的 Session 会以 `MODEL_LOCKED` 失败。Desktop 会话控制器则从其 Agent 选项返回锁定路由。委派子会话不继承 `model/lock`。
 
 <a id="dev-note"></a>
 ### 开发备注

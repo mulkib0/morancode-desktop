@@ -253,6 +253,23 @@ describe('ui-permission browser plugin', () => {
       .rejects.toThrow(/not available on this host/)
   })
 
+  it('leaves presets wider than the Session sandbox ceiling out of /permission', async () => {
+    const b = await bench()
+    b.setCatalog({
+      ...CATALOG,
+      options: CATALOG.options.map(option => option.value === 'auto'
+        ? { ...option, sandbox: 'danger-full-access' as const }
+        : { ...option, sandbox: option.value as 'read-only' | 'workspace-write' | 'danger-full-access' }),
+    })
+    const proj = { sessionId: sid('s1') }
+    b.values.set(sid('s1'), { currentValue: 'workspace-write', ceiling: 'workspace-write' })
+    const options = await b.popup().options(proj, new AbortController().signal)
+    expect(options.map(option => option.id)).toEqual(['read-only', 'workspace-write'])
+    b.values.set(sid('s1'), { currentValue: 'read-only', ceiling: 'read-only' })
+    const narrowest = await b.popup().options(proj, new AbortController().signal)
+    expect(narrowest.map(option => option.id)).toEqual(['read-only'])
+  })
+
   it('keeps the picker available after a failed catalog read and recovers on the next open', async () => {
     const b = await bench()
     const c = b.decoration()!

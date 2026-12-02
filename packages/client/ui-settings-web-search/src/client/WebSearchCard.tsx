@@ -51,12 +51,14 @@ function providerLabel(t: T, option: WebProviderOption): string {
 /**
  * Render the page's one-liner or its settings form, as the Plugins page asks.
  * @param props - the view asked for, locale copy, the form snapshot, and its actions.
- * @returns the one-liner, or the form.
+ * @returns the one-liner, nothing for the value phrase, or the form.
  */
 export function WebSearchCard(props: WebSearchCardProps) {
   const { t } = props
   const state = props.useWebSearchCard(snapshot => snapshot)
   if (props.view === 'summary') return t('description')
+  // Provider choices read badly as one phrase; the card shows its one-liner alone.
+  if (props.view === 'value') return null
   const disabled = !state.writable || state.saving
   const menuDisabled = disabled || state.selectionBlocked
   const { search, fetch } = state

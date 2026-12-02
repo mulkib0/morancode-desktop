@@ -8,10 +8,23 @@ import Loader from '@deepseek-ai/cordis-plugin-loader'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import AgentPresets from '../src/index.ts'
 import type { Context } from '@deepseek-ai/cordis'
+import type { PeerId, RemoteInvocation } from '@deepseek-ai/dsh-typert-protocol'
 
 const contexts: Context[] = []
 afterEach(async () => { for (const ctx of contexts.splice(0)) await ctx.fiber.dispose() })
 async function setup() { const ctx = await harness(); contexts.push(ctx); return ctx }
+
+/** A Context carrying the invocation a Gateway binds while dispatching `<service>` `<method>`. */
+function remoteCall(ctx: Context, service: string, method: string): Context {
+  const invocation: RemoteInvocation = {
+    request: { namespace: service, method, args: {} },
+    service,
+    peer: { id: 'preset-peer' as PeerId, ctx, principal: { kind: 'owner' }, interactions: 'answer', signal: new AbortController().signal, dispose: async () => {} },
+    signal: new AbortController().signal,
+    uplink: <In>(): AsyncIterable<In> => ({ [Symbol.asyncIterator]: () => ({ next: async () => ({ done: true, value: undefined }) }) }),
+  }
+  return ctx.extend({ invocation })
+}
 
 describe('declarative preset revisions', () => {
   it('eagerly scopes tool and prompt registrations and shares one revision across Agents', async () => {
@@ -111,6 +124,58 @@ describe('declarative preset revisions', () => {
     expect(ctx.sessionProjections.checkpoint(agent.session).agentPreset?.val).toBe('minimal')
     agent.session.append('turn/start', { turn: 1 })
     await expect(ctx.agentPresets.select(agent, 'standard')).rejects.toThrow('already started')
+  })
+
+  it('locks a blank session to a preset and rejects other presets before the first turn', async () => {
+    const ctx = await setup()
+    await declare(ctx, contribution('standard'))
+    await declare(ctx, contribution('minimal'))
+    const agent = await agentOn(ctx, 'lock')
+    const lockEvents = () => agent.session.snapshotEvents().filter(event => event.type === 'agent-preset/lock')
+    await ctx.agentPresets.lock(agent, null)
+    expect(lockEvents()).toHaveLength(0)
+    await ctx.agentPresets.lock(agent, 'minimal')
+    await ctx.agentPresets.lock(agent, 'minimal')
+    expect(lockEvents()).toHaveLength(1)
+    expect(ctx.agentPresets.lockedOf(agent.session)).toBe('minimal')
+    expect(ctx.sessionProjections.snapshot(agent.session).values).toMatchObject({ agentPreset: 'minimal', agentPresetLock: 'minimal' })
+    await expect(ctx.agentPresets.select(agent, 'standard')).rejects.toMatchObject({
+      code: 'agent-preset/locked', details: { agentPreset: 'standard', locked: 'minimal' },
+    })
+    expect(await ctx.agentPresets.select(agent, 'minimal')).toBe('minimal')
+    await expect(ctx.agentPresets.lock(agent, 'standard')).rejects.toMatchObject({ code: 'agent-preset/locked' })
+    // A started session keeps its lock; relocking the preset it runs needs no selection.
+    agent.session.append('turn/start', { turn: 1 })
+    await ctx.agentPresets.lock(agent, null)
+    expect(ctx.agentPresets.lockedOf(agent.session)).toBeUndefined()
+    await ctx.agentPresets.lock(agent, 'minimal')
+    expect(ctx.agentPresets.lockedOf(agent.session)).toBe('minimal')
+    expect(lockEvents()).toHaveLength(3)
+  })
+
+  it('marks a hidden preset in the roster and refuses it by id over the wire unless the Session runs or is locked to it', async () => {
+    const ctx = await setup()
+    await declare(ctx, contribution('standard'))
+    const localizedName = { en: 'Lesson', ko: '수업' }
+    const localizedDescription = { en: 'One lesson', ko: '수업 하나' }
+    await declare(ctx, { ...contribution('lesson'), name: 'Lesson', localizedName, localizedDescription, hidden: true })
+    expect((await ctx.agentPresets.remoteExportList()).presets).toEqual([
+      { id: 'lesson', name: 'Lesson', localizedName, localizedDescription, hidden: true, isDefault: false },
+      { id: 'standard', isDefault: true },
+    ])
+    const agent = await agentOn(ctx, 'hidden')
+    const remote = remoteCall(ctx, 'agentPresets', 'select').agentPresets
+    await expect(remote.select(agent, 'lesson')).rejects.toMatchObject({
+      code: 'agent-preset/not-found', details: { agentPreset: 'lesson', available: ['standard'] },
+    })
+    expect(ctx.agentPresets.presetForSession(agent.session)).toBeNull()
+    // An invocation addressed to another service (a lesson runtime opening its Session) is a Host caller.
+    expect(await remoteCall(ctx, 'lessonRuntime', 'startLessonSession').agentPresets.select(agent, 'lesson')).toBe('lesson')
+    expect(await remote.select(agent, 'lesson')).toBe('lesson')
+    const locked = await agentOn(ctx, 'hidden-locked')
+    await ctx.agentPresets.lock(locked, 'lesson')
+    expect(await remote.select(locked, 'lesson')).toBe('lesson')
+    expect(() => { ctx.agentPresets.requireListed('standard') }).not.toThrow()
   })
 
   it('inventories active and disabled child entries and declared display metadata', async () => {
@@ -226,6 +291,15 @@ it('resolves the saved default over the deployment default, and drops a removed 
   await live.update({ selectedDefault: 'minimal' })
   expect(ctx.agentPresets.defaultId).toBe('minimal')
   await live.replace({ default: 'standard' })
+  expect(ctx.agentPresets.defaultId).toBe('standard')
+})
+
+it('falls back to the deployment default when the saved default names a hidden preset', async () => {
+  const ctx = await harness({ live: true })
+  contexts.push(ctx)
+  const live = liveRegistries.get(ctx)!
+  await declare(ctx, { ...contribution('lesson'), hidden: true })
+  await live.update({ selectedDefault: 'lesson' })
   expect(ctx.agentPresets.defaultId).toBe('standard')
 })
 

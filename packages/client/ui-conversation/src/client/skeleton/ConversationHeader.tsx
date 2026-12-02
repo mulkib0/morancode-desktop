@@ -9,11 +9,13 @@ import css from './ConversationRoot.module.css'
  * @param props - Optional Session sources and authorized header slots.
  * @returns The persistent header with any selected Session's title and views.
  */
-export function ConversationHeader({ sessionId, useSession, useConversation, renderSlot }: ConversationHeaderProps) {
+export function ConversationHeader({ sessionId, useSession, useConversation, useClaimedStart, renderSlot }: ConversationHeaderProps) {
   const session = useSession(s => s)
   const conversation = useConversation(s => s)
+  // A claimed start shows the Session header before the first message.
+  const claimedStart = useClaimedStart(claimed => claimed)
   const blank = session === undefined || conversation === undefined
-    || (session.blank && conversationPhase(session, conversation) === 'blank')
+    || (!claimedStart && session.blank && conversationPhase(session, conversation) === 'blank')
   return (
     <header className={clsx(css.header, blank && css.headerBlank)} data-window-drag>
       <div className={css.headerLeading} data-conversation-header-leading="">

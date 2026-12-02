@@ -18,8 +18,17 @@
   en: bbff250eba0f1b89
   zh: b20a47f82d8ab6e0
 /deepseek-ai-dsh-agent-preset-registry/use-this-package/minimal-configuration:
-  en: cd28d9b4f46c46a8
-  zh: 4921d853f98469fe
+  en: dbc2314beb7ce0df
+  zh: b572ade7307ba8ea
+/deepseek-ai-dsh-agent-preset-registry/use-this-package/locking-a-preset:
+  en: aabaea6c4ef6005b
+  zh: 0bdd6a25167aaef0
+/deepseek-ai-dsh-agent-preset-registry/use-this-package/hidden-presets:
+  en: af4315071fb664a7
+  zh: 1bccdbbe10f06ede
+/deepseek-ai-dsh-agent-preset-registry/use-this-package/per-language-display-copy:
+  en: 5fd8e1554c1072c2
+  zh: 2e708e94eca413bf
 /deepseek-ai-dsh-agent-preset-registry/understand-the-implementation:
   en: 32c8a5c63022e275
   zh: 1d53e28b0d7375da
@@ -42,8 +51,8 @@
   en: 5e043b0b4ee03719
   zh: a929e47776e209e0
 /deepseek-ai-dsh-agent-preset-registry/known-limitations-and-deferred-work:
-  en: 8a32adf5c133fca3
-  zh: a066085a05e9b103
+  en: 76a729c977c8af34
+  zh: d93aec4253883da3
 /deepseek-ai-dsh-agent-preset-registry/known-limitations-and-deferred-work/dev-note:
   en: e67f633dc6fe7773
   zh: 8ec3e73528ddb1a6

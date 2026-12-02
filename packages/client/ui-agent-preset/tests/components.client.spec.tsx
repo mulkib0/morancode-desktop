@@ -35,11 +35,15 @@ const SEAT_READY: AgentPresetSeatState = {
     { id: 'mine' },
   ],
   busy: false,
+  locked: false,
   error: null,
   introduce: false,
 }
 
 const useSessionRetainInfo = <Selected,>(selector: (value: undefined) => Selected): Selected => selector(undefined)
+
+/** A Korean display language: per-language copy resolves to its `ko` entry. */
+const korean = (text: { readonly en: string; readonly [locale: string]: string }): string => text.ko ?? text.en
 
 /** The runtime's own `{name}` substitution, so a test reads the shown text. */
 function translate(key: keyof typeof en, params?: Record<string, unknown>): string {
@@ -58,7 +62,7 @@ function renderSeat(
   const store = createSnapshotStore<AgentPresetSeatState>({ ...SEAT_READY, ...state })
   const developerTools = createSnapshotStore(enabled)
   const actions = {
-    load: vi.fn(() => Promise.resolve()), select: vi.fn(select), introduced: vi.fn(),
+    load: vi.fn(() => Promise.resolve()), select: vi.fn(select), introduced: vi.fn(), resolveText: korean,
     dismissRefusal: vi.fn((error: AgentPresetSeatState['error']) => {
       if (store.getSnapshot().error === error && error !== null && typeof error === 'object') {
         store.set({ ...store.getSnapshot(), error: error.reason })
@@ -94,12 +98,45 @@ function renderLabel(
     sessionId: 's1',
     useSessions: bindSnapshotSelector(sessions),
     useAgentPresets: bindSnapshotSelector(store),
+    resolveText: korean,
     t: (key: keyof typeof en) => en[key],
-  } as unknown as AgentPresetLabelProps)} />)
+  } as AgentPresetLabelProps)} />)
   return { load, view }
 }
 
 describe('the new-session chip', () => {
+  it('shows a lesson-locked preset with a padlock and the teacher title, and never opens', () => {
+    const actions = renderSeat({ locked: true })
+    const seat = screen.getByRole('button') as HTMLButtonElement
+    expect(seat.disabled).toBe(true)
+    expect(seat.title).toBe(en.locked)
+    expect(seat.hasAttribute('data-pinned')).toBe(true)
+    expect(seat.querySelector('rect')).not.toBeNull()
+    fireEvent.click(seat)
+    expect(screen.queryByRole('menuitem')).toBeNull()
+    expect(actions.select).not.toHaveBeenCalled()
+  })
+
+  it('names a preset that publishes per-language copy in the display language', () => {
+    const authoring = {
+      id: 'lesson-authoring', name: 'Lesson authoring', hidden: true as const,
+      localizedName: { en: 'Lesson authoring', ko: '수업 제작' },
+    }
+    renderSeat({ current: 'lesson-authoring', locked: true, options: [{ id: 'standard' }, authoring] })
+    expect(screen.getByRole('button').textContent).toContain('수업 제작')
+  })
+
+  it('leaves hidden presets out of the menu but names one on a Session locked to it', () => {
+    const lesson = { id: 'literacy:l1', name: 'AI 답, 믿어도 될까?', hidden: true as const }
+    renderSeat({ current: 'standard', options: [{ id: 'standard' }, lesson] })
+    fireEvent.click(screen.getByRole('button'))
+    expect(screen.getAllByRole('menuitem')).toHaveLength(1)
+    expect(screen.queryByRole('menuitem', { name: /AI 답/ })).toBeNull()
+    cleanup()
+    renderSeat({ current: lesson.id, locked: true, options: [{ id: 'standard' }, lesson] })
+    expect(screen.getByRole('button', { name: lesson.name })).toBeTruthy()
+  })
+
   it.each([false, true])('offers Standard, Creator and custom presets with Developer tools %s', (enabled) => {
     const actions = renderSeat({ options: [
       { id: 'standard' }, { id: 'ptc' }, { id: 'minimal' }, { id: 'cordis' }, { id: 'mine' },
@@ -398,6 +435,18 @@ describe('the session-header label', () => {
     renderLabel({ blank: true, projectionValues: { agentPreset: 'mine' } })
 
     expect(screen.getByTitle(en.headerHint).textContent).toBe('mine')
+  })
+
+  it('names a plugin preset in the display language, description included', () => {
+    renderLabel({ blank: false, projectionValues: { agentPreset: 'lesson-authoring' } }, {
+      options: [{
+        id: 'lesson-authoring', name: 'Lesson authoring', description: 'Writes lesson files.',
+        localizedName: { en: 'Lesson authoring', ko: '수업 제작' },
+        localizedDescription: { en: 'Writes lesson files.', ko: '수업 파일을 써요.' },
+      }],
+    })
+
+    expect(screen.getByTitle('수업 파일을 써요.').textContent).toBe('수업 제작')
   })
 
   it('shows the id until the roster resolves it', () => {

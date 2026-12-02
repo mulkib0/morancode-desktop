@@ -65,6 +65,7 @@ function snapshotOf(overrides: Partial<SessionSnapshot> = {}): SessionSnapshot {
 interface BenchOptions {
   /** Fixed input rows the pedestal names under the card. */
   inputHints?: readonly ComposerInputHint[]
+  refusalClaims?: ReadonlySet<string>
   planEntry?: React.ReactNode
   /** The `plan` projection value the standard-kit useProjection serves. */
   plan?: { active: boolean; pending: boolean }
@@ -174,6 +175,7 @@ function bench(over?: BenchOptions) {
   const busyEnter = createSnapshotStore<'queue' | 'steer'>(over?.busyEnter ?? 'queue')
   const stopShortcut = createSnapshotStore<readonly string[]>(['Esc', 'Esc'])
   const inputHints = createSnapshotStore<readonly ComposerInputHint[]>(over?.inputHints ?? [])
+  const refusalClaims = createSnapshotStore<ReadonlySet<string>>(over?.refusalClaims ?? new Set())
   const slotCalls: { key: string; owner: unknown }[] = []
   const renderSlot = ((key: string, owner: object) => {
     slotCalls.push({ key, owner })
@@ -231,6 +233,7 @@ function bench(over?: BenchOptions) {
     retry,
     useStopShortcut: bindSnapshotSelector(stopShortcut),
     useInputHints: bindSnapshotSelector(inputHints),
+    useRefusalClaims: bindSnapshotSelector(refusalClaims),
     useNotices: bindSnapshotSelector(shell.notices),
     useLexicon: bindSnapshotSelector(shell.lexicon),
     useMenuLauncher: bindSnapshotSelector(menuLauncher),
@@ -2098,6 +2101,18 @@ describe('strips and variants', () => {
       t: makeTranslate(dictionary, commonZh),
     })
     expect(send.view.getByRole('alert').textContent).toBe(dictionary['error.sessionInUse'])
+  })
+
+  it('leaves a prompt refusal whose reason another plugin claimed to that plugin, and announces other refusals', () => {
+    const refusal = (reason: string) => ({
+      op: 'send' as const,
+      error: new RemoteError('session/prompt-refused', 'refused diagnostic', { sessionId: SID, reason }),
+    })
+    const claimed = bench({ promptError: refusal('lesson/paused'), refusalClaims: new Set(['lesson/paused']) })
+    expect(claimed.view.queryByRole('alert')).toBeNull()
+    claimed.view.unmount()
+    const other = bench({ promptError: refusal('policy/other'), refusalClaims: new Set(['lesson/paused']) })
+    expect(other.view.getByRole('alert').textContent).toBe('refused diagnostic (session/prompt-refused)')
   })
 
   it('announces promptError as a fading toast (ordinary failure — no transaction UI, no Retry)', () => {

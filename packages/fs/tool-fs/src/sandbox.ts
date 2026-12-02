@@ -101,7 +101,10 @@ export class FsSandboxController {
     }
     const policy = standingPolicy as SandboxExecutionPolicy
     const approvedMode = await approveEscalation(
-      { requestedMode: args.sandbox_permissions, justification: args.justification, effectiveMode: policy.mode, subject: 'operation' },
+      {
+        requestedMode: args.sandbox_permissions, justification: args.justification, effectiveMode: policy.mode, subject: 'operation',
+        ceiling: exec.agent === undefined ? undefined : this.policy?.ceilingOf(exec.agent.session),
+      },
       {
         approver: this.ctx.get('approval'),
         agent: exec.agent,

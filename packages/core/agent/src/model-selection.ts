@@ -3,8 +3,8 @@
  */
 import type { Context } from '@deepseek-ai/cordis'
 import type { Model, AgentOptions, PreStepDecision } from './runtime-types.ts'
-import type { ModelSelection } from './types.ts'
-import { boundContextSummary, createUserMessage, type ContextFormed } from '@deepseek-ai/dsh-llm'
+import type { ModelRoute, ModelSelection } from './types.ts'
+import { boundContextSummary, createUserMessage, HarnessError, type ContextFormed } from '@deepseek-ai/dsh-llm'
 import { ReasoningEffortId } from '@deepseek-ai/dsh-llm/brand'
 import type { Session, EpochHeader } from '@deepseek-ai/dsh-session'
 import type { ProjectionDefinition } from '@deepseek-ai/dsh-session-projection'
@@ -20,6 +20,31 @@ export interface ModelSelectionProjectionState {
   readonly lastUsed: ModelSelection | null
   /** Later recorded selection not yet used by a matching model request. */
   readonly pending: ModelSelection | null
+  /** Route fixed by the last `model/lock` event, or null when unlocked. */
+  readonly locked: ModelRoute | null
+}
+
+/**
+ * A model selection for a route other than the Session's locked one. Nothing
+ * was recorded. Code `MODEL_LOCKED`.
+ */
+export class ModelLockedError extends HarnessError {
+  override readonly code = 'MODEL_LOCKED'
+  /** The rejected route. */
+  readonly requested: ModelRoute
+  /** The Session's locked route. */
+  readonly locked: ModelRoute
+
+  /**
+   * @param requested - the rejected route.
+   * @param locked - the Session's locked route.
+   */
+  constructor(requested: ModelRoute, locked: ModelRoute) {
+    super(`model "${requested.provider}/${requested.model}" cannot be selected: this session is locked to "${locked.provider}/${locked.model}"`, 'MODEL_LOCKED')
+    this.name = 'ModelLockedError'
+    this.requested = { provider: requested.provider, model: requested.model }
+    this.locked = { provider: locked.provider, model: locked.model }
+  }
 }
 
 /**
@@ -39,7 +64,7 @@ function toSelection(provider: string, model: string, reasoningEffort: Reasoning
  * @param right - second selection.
  * @returns whether both selections name the same route.
  */
-function sameRoute(left: ModelSelection, right: ModelSelection): boolean {
+function sameRoute(left: ModelRoute, right: ModelRoute): boolean {
   return left.provider === right.provider && left.model === right.model
 }
 
@@ -65,27 +90,51 @@ const selectionSchema = z.object({
   reasoningEffort: z.string().min(1).transform(ReasoningEffortId).exactOptional(),
 }).nullable()
 
+const routeSchema = z.object({ provider: z.string().min(1), model: z.string().min(1) })
+
+/**
+ * The selection the next step uses: the recorded choice, or under a lock the
+ * locked route (keeping the recorded effort when the routes agree).
+ * @param state - the folded selection state.
+ * @returns the effective recorded selection, or null when nothing is recorded or locked.
+ */
+function effectiveSelection(state: ModelSelectionProjectionState): ModelSelection | null {
+  const recorded = state.pending ?? state.lastUsed
+  const { locked } = state
+  if (locked === null || (recorded !== null && sameRoute(recorded, locked))) return recorded
+  return toSelection(locked.provider, locked.model, undefined)
+}
+
 /**
  * Session selection fold: recorded selections become
  * the pending choice, and each request header retires a matching one.
  */
 export const modelSelectionProjectionDefinition: Required<ProjectionDefinition<'modelSelection', ModelSelectionProjectionState>> = {
   key: 'modelSelection',
-  stateVersion: 3,
-  stateSchema: z.object({ lastUsed: selectionSchema, pending: selectionSchema }),
-  init: () => ({ lastUsed: null, pending: null }),
+  stateVersion: 4,
+  stateSchema: z.object({ lastUsed: selectionSchema, pending: selectionSchema, locked: routeSchema.nullable() }),
+  init: () => ({ lastUsed: null, pending: null, locked: null }),
   apply: (state, event) => {
+    if (event.type === 'model/lock') {
+      const { route } = event.data
+      if (route === null ? state.locked === null : state.locked !== null && sameRoute(state.locked, route)) return state
+      return { ...state, locked: route === null ? null : { provider: route.provider, model: route.model } }
+    }
     if (event.type === 'model/selection') {
       return sameModelSelection(state.pending, event.data) ? state : { ...state, pending: event.data }
     }
     if (event.type !== 'request/header') return state
     const lastUsed = selectionOfHeader(event.data.header)
     const pending = sameModelSelection(state.pending, lastUsed) ? null : state.pending
-    return sameModelSelection(state.lastUsed, lastUsed) && pending === state.pending ? state : { lastUsed, pending }
+    return sameModelSelection(state.lastUsed, lastUsed) && pending === state.pending ? state : { ...state, lastUsed, pending }
   },
   wire: {
-    viewSchema: z.object({ lastUsed: selectionSchema, next: selectionSchema }),
-    view: state => ({ lastUsed: state.lastUsed, next: state.pending ?? state.lastUsed }),
+    viewSchema: z.object({ lastUsed: selectionSchema, next: selectionSchema, locked: routeSchema.exactOptional() }),
+    view: state => ({
+      lastUsed: state.lastUsed,
+      next: effectiveSelection(state),
+      ...state.locked === null ? {} : { locked: state.locked },
+    }),
   },
 }
 
@@ -110,13 +159,25 @@ export class AgentModel implements Model {
   }
 
   select(selection: Readonly<ModelSelection>): void {
+    const { locked } = this.readState()
+    if (locked !== null && !sameRoute(locked, selection)) throw new ModelLockedError(selection, locked)
     if (sameModelSelection(this.recordedSelection(), selection)) return
     this.session.append('model/selection', toSelection(selection.provider, selection.model, selection.reasoningEffort))
   }
 
+  locked(): Readonly<ModelRoute> | undefined {
+    const { locked } = this.readState()
+    return locked === null ? undefined : { provider: locked.provider, model: locked.model }
+  }
+
+  lock(route: Readonly<ModelRoute> | null): void {
+    const { locked } = this.readState()
+    if (route === null ? locked === null : locked !== null && sameRoute(locked, route)) return
+    this.session.append('model/lock', { route: route === null ? null : { provider: route.provider, model: route.model } })
+  }
+
   private recordedSelection(): ModelSelection | null {
-    const state = this.readState()
-    return state.pending ?? state.lastUsed
+    return effectiveSelection(this.readState())
   }
 }
 

@@ -421,6 +421,12 @@
       "@deepseek-ai/dsh-native-command/types": ["./packages/util/native-command/src/types.ts"],
       "@deepseek-ai/dsh-message-quotes/client": ["./packages/session/message-quotes/src/client/index.ts"],
       "@deepseek-ai/dsh-ptc-runtime-node/configuration": ["./packages/ptc-runtime/ptc-runtime-node/src/configuration.ts"],
+      // Fork packages under packages/moran use the @morancode scope, which the generator does not map.
+      "@morancode/literacy": ["./packages/moran/literacy/src"],
+      "@morancode/literacy/classroom": ["./packages/moran/literacy/src/classroom/index.ts"],
+      "@morancode/literacy/types": ["./packages/moran/literacy/src/types.ts"],
+      "@morancode/literacy-local": ["./packages/moran/literacy-local/src"],
+      "@morancode/literacy-local/src/*": ["./packages/moran/literacy-local/src/*"],
       // BEGIN generated package aliases — pnpm run gen-tsconfig-paths
       "@deepseek-ai/dsh-acp": ["./packages/acp/acp/src"],
       "@deepseek-ai/dsh-acp-app": ["./packages/bundle/acp-app/src"],

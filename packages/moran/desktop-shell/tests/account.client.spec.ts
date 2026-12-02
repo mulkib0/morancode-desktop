@@ -11,10 +11,10 @@ function api(account: MoranDesktopApi['account']): MoranDesktopApi {
 describe('loadAccount', () => {
   it('publishes the account the bridge returns', async () => {
     const publish = vi.fn()
-    loadAccount(api(async () => ({ name: '모란 선생님', role: 'teacher', username: 'moran', organization: null })), publish)
+    loadAccount(api(async () => ({ name: '모란 선생님', role: 'teacher', username: 'moran', organization: null, classroom: null })), publish)
     await vi.waitFor(() => {
       expect(publish).toHaveBeenCalledWith({
-        kind: 'account', account: { name: '모란 선생님', role: 'teacher', username: 'moran', organization: null },
+        kind: 'account', account: { name: '모란 선생님', role: 'teacher', username: 'moran', organization: null, classroom: null },
       })
     })
   })
@@ -66,15 +66,15 @@ describe('runAccountAction', () => {
 
 describe('accountDisplayName', () => {
   it('prefers the trimmed name and falls back to the user id', () => {
-    expect(accountDisplayName({ name: ' 모란 선생님 ', role: 'teacher', username: 'moran', organization: null })).toBe('모란 선생님')
-    expect(accountDisplayName({ name: null, role: 'teacher', username: ' kim ', organization: null })).toBe('kim')
+    expect(accountDisplayName({ name: ' 모란 선생님 ', role: 'teacher', username: 'moran', organization: null, classroom: null })).toBe('모란 선생님')
+    expect(accountDisplayName({ name: null, role: 'teacher', username: ' kim ', organization: null, classroom: null })).toBe('kim')
   })
 })
 
 describe('accountInitial', () => {
   it('takes the first grapheme of the name, then of the user id', () => {
-    expect(accountInitial({ name: '모란 선생님', role: 'teacher', username: 'moran', organization: null })).toBe('모')
-    expect(accountInitial({ name: '  ', role: 'teacher', username: 'kim', organization: null })).toBe('k')
-    expect(accountInitial({ name: null, role: 'student', username: '', organization: null })).toBe('')
+    expect(accountInitial({ name: '모란 선생님', role: 'teacher', username: 'moran', organization: null, classroom: null })).toBe('모')
+    expect(accountInitial({ name: '  ', role: 'teacher', username: 'kim', organization: null, classroom: null })).toBe('k')
+    expect(accountInitial({ name: null, role: 'student', username: '', organization: null, classroom: null })).toBe('')
   })
 })

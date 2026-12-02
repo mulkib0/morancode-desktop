@@ -49,6 +49,12 @@
   color: var(--dsw-alias-label-quaternary);
 }
 
+/* A lesson-fixed preset stays readable; only the cursor says it is fixed. */
+.seat[data-pinned] {
+  cursor: not-allowed;
+  color: var(--dsw-alias-label-secondary);
+}
+
 .seatIcon {
   flex: none;
   color: var(--dsw-alias-label-primary);

@@ -31,7 +31,7 @@ function setup(state: MoranAccountState) {
 
 describe('AccountSection', () => {
   it('shows who is signed in with the role and school', () => {
-    setup({ kind: 'account', account: { name: '모란 선생님', role: 'teacher', username: 'moran', organization: '모란고등학교' } })
+    setup({ kind: 'account', account: { name: '모란 선생님', role: 'teacher', username: 'moran', organization: '모란고등학교', classroom: null } })
     const section = screen.getByRole('region', { name: '계정' })
     expect(section.textContent).toContain('모란 선생님')
     expect(screen.getByText('교사 · 모란고등학교')).toBeTruthy()
@@ -39,13 +39,23 @@ describe('AccountSection', () => {
   })
 
   it('shows the user id and the role alone when the server sent no name or school', () => {
-    setup({ kind: 'account', account: { name: null, role: 'student', username: 'kim', organization: null } })
+    setup({ kind: 'account', account: { name: null, role: 'student', username: 'kim', organization: null, classroom: null } })
     expect(screen.getByText('kim')).toBeTruthy()
     expect(screen.getByText('학생')).toBeTruthy()
   })
 
+  it('shows a student with the school and classroom', () => {
+    setup({ kind: 'account', account: { name: '김모란', role: 'student', username: 'kim', organization: '모란중학교', classroom: '2학년 3반' } })
+    expect(screen.getByText('학생 · 모란중학교 · 2학년 3반')).toBeTruthy()
+  })
+
+  it('shows a student with the classroom when the server sent no school', () => {
+    setup({ kind: 'account', account: { name: '김모란', role: 'student', username: 'kim', organization: null, classroom: '2학년 3반' } })
+    expect(screen.getByText('학생 · 2학년 3반')).toBeTruthy()
+  })
+
   it('starts switch-account and sign-out through the shell', () => {
-    const actions = setup({ kind: 'account', account: { name: '모란 선생님', role: 'teacher', username: 'moran', organization: null } })
+    const actions = setup({ kind: 'account', account: { name: '모란 선생님', role: 'teacher', username: 'moran', organization: null, classroom: null } })
     expect(screen.getByText('로그아웃해도 데이터는 지워지지 않아요. 같은 계정으로 다시 로그인할 수 있어요.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '계정 전환' }))
     expect(actions.switchAccount).toHaveBeenCalledOnce()

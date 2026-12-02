@@ -12,7 +12,8 @@ import { en } from '../src/client/locales.ts'
 
 afterEach(cleanup)
 
-const t = (key: keyof typeof en) => en[key]
+const t = (key: keyof typeof en, params: Record<string, string> = {}) =>
+  en[key].replace(/\{(\w+)\}/g, (_match, name: string) => params[name] ?? `{${name}}`)
 
 const settled: SettingsFormShell = { available: true, writable: true, dirty: false, invalid: false, saving: false, failed: false }
 
@@ -20,7 +21,7 @@ function field(text: string, rest: Partial<SettingsFieldState> = {}): SettingsFi
   return { text, overridden: false, invalid: false, ...rest }
 }
 
-function renderCard(state: Partial<AgentLoopCardState> = {}, view: 'summary' | 'page' = 'page') {
+function renderCard(state: Partial<AgentLoopCardState> = {}, view: 'summary' | 'value' | 'page' = 'page') {
   const store = createSnapshotStore<AgentLoopCardState>({ ...settled, maxParallelToolCalls: field('10'), ...state })
   const actions = { edit: vi.fn(), resetField: vi.fn(), save: vi.fn(), discard: vi.fn() }
   const props = { ...actions, view, t, useAgentLoopCard: bindSnapshotSelector(store) } as AgentLoopCardProps
@@ -34,6 +35,15 @@ describe('AgentLoopCard', () => {
 
     expect(document.body.textContent).toBe(en.description)
     expect(screen.queryByLabelText(en.maxParallel)).toBeNull()
+  })
+
+  it('states its limit in the value view, and nothing while the field holds no whole number', () => {
+    renderCard({ maxParallelToolCalls: field('10') }, 'value')
+    expect(document.body.textContent).toBe('Up to 10 at once')
+    cleanup()
+
+    renderCard({ maxParallelToolCalls: field('') }, 'value')
+    expect(document.body.textContent).toBe('')
   })
 
   it('stages and saves the only field it owns', () => {

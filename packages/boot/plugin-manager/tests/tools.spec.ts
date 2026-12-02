@@ -189,6 +189,20 @@ it('rejects never policy without prompting and keeps full-access calls prompt-fr
   expect(prompted).not.toHaveBeenCalled()
 })
 
+it('refuses every action above the Session sandbox ceiling without an approval prompt', async () => {
+  const { ctx, call, manager } = await fixture('danger-full-access', 'ask')
+  const prompted = vi.fn(async () => 'allowed-once' as const)
+  ctx.on('approval/request', prompted)
+  const agent = activeAgent()
+  ctx.sandboxPolicy.setCeiling(agent.session, 'workspace-write')
+  const result = await call({ action: 'install_bundle', target: 'bundle' }, agent)
+  expect(result.isError).toBe(true)
+  expect(result.error?.info).toEqual({ name: 'SandboxCeilingError', code: 'SANDBOX_CEILING_EXCEEDED' })
+  expect(prompted).not.toHaveBeenCalled()
+  for (const method of Object.values(manager)) expect(method).not.toHaveBeenCalled()
+  expect(agent.session.snapshotEvents().map(event => event.type)).not.toContain('approval/asked')
+})
+
 it('cancels an approval wait before any manager operation', async () => {
   const { ctx, call, manager } = await fixture('workspace-write', 'ask')
   const asked = Promise.withResolvers<undefined>()

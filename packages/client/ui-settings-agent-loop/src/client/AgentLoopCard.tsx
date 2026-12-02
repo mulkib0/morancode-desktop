@@ -13,14 +13,18 @@ export type AgentLoopCardProps =
   & InjectFace<AgentLoopCardFace>
 
 /**
- * Render the agent loop's one-liner or its settings form, as the Plugins page asks.
+ * Render the agent loop's one-liner, its current limit, or its settings form, as the Plugins page asks.
  * @param props - the view asked for, locale copy, the form snapshot, and its actions.
- * @returns the one-liner, or the form.
+ * @returns the one-liner, the limit phrase (or nothing while it is unset), or the form.
  */
 export function AgentLoopCard(props: AgentLoopCardProps) {
   const { t } = props
   const state = props.useAgentLoopCard(snapshot => snapshot)
   if (props.view === 'summary') return t('description')
+  if (props.view === 'value') {
+    const count = state.maxParallelToolCalls.text
+    return /^\d+$/.test(count) ? t('valueSummary', { count }) : null
+  }
   return (
     <SettingsForm labels={formLabels(t)} state={state} onSave={props.save} onDiscard={props.discard}>
       <SettingsValueField

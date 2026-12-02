@@ -57,7 +57,7 @@ function standInAgent(id: SessionId, cwd: string): Omit<Agent, 'ctx'> {
   return {
     id,
     options: {},
-    model: { current: () => undefined, select: () => {} },
+    model: { current: () => undefined, select: () => {}, locked: () => undefined, lock: () => {} },
     session,
     inbox: {
       nextTurn: [], nextStep: [], clear: unsupported, append: unsupported,

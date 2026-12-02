@@ -2,7 +2,7 @@
  * Account settings section (`settings.section`, id `account`): the place
  * ui-settings-account's section took upstream, whose row the MoRan layer
  * disables because it reads the DeepSeek account. A signed-in run shows who
- * is signed in, switch-account, and sign-out; a run that started without
+ * is signed in (role, school, and a student's classroom), switch-account, and sign-out; a run that started without
  * signing in shows a sign-in prompt. Every action restarts the app through
  * the Desktop shell's own confirmation dialog.
  */
@@ -36,6 +36,7 @@ export function AccountSection({ useAccount, accountActions, t }: MoranAccountSe
   }
   const { account } = state
   const role = account.role === 'teacher' ? t('account.role.teacher') : t('account.role.student')
+  const affiliation = account.organization === null ? role : t('account.affiliation', { role, organization: account.organization })
   return (
     <section className={css.section} aria-label={t('account.nav')}>
       <div className={css.identity}>
@@ -43,7 +44,7 @@ export function AccountSection({ useAccount, accountActions, t }: MoranAccountSe
         <div className={css.copy}>
           <span className={css.name}>{accountDisplayName(account)}</span>
           <span className={css.secondary}>
-            {account.organization === null ? role : t('account.affiliation', { role, organization: account.organization })}
+            {account.classroom === null ? affiliation : t('account.classroom', { affiliation, classroom: account.classroom })}
           </span>
         </div>
       </div>

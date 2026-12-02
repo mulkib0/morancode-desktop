@@ -47,6 +47,19 @@ Web 内置定义来自 `dsh-web-app` bundle。定义使用普通插件行；注�
 
 注册表不写入任何声明。`read` Remote 把一条声明的子插件列表按 entry-list YAML 方言（含 `!!js` 条件）渲染回来，供客户端展示 preset 的组成；没有任何接口接受 YAML 写回。新建 preset 或覆盖内置 preset 都是 bundle 补丁：插入一行 `@deepseek-ai/dsh-agent-preset`，或按该行 id 写覆盖补丁，再用 `plugin_manager` 安装到 profile；创造模式在对话中编写这类 bundle。
 
+### 锁定预设
+
+`await ctx.agentPresets.lock(agent, id | null)` 在值变化时以一条 `agent-preset/lock` 事件固定 Session 的预设；若空白 Session 记录的预设不同，会先通过 `select()` 切换。锁定期间，即使在第一轮之前，`select()` 也会以 `agent-preset/locked`（details 携带 `locked`）拒绝其他预设。`lockedOf(session)` 读取锁定，`agentPresetLock` 投影（`string | null`）把它传给客户端。调用方在自己的 Session 事件中记录锁定原因。
+
+<a id="hidden-presets"></a>
+### 隐藏预设
+
+带 `hidden: true` 的定义不会出现在任何尚未运行它的 Session 的选择中。它的名册行携带 `hidden: true`，因此客户端在选择器中省略它，而运行或锁定在它上的 Session 仍可显示其名称。点名它的 Remote `agentPresets.select` 或 `session.create` 以 `agent-preset/not-found` 失败，其 `available` 列表不含隐藏预设；`requireListed(id)` 即这一检查。指向隐藏预设的已保存 `selectedDefault` 解析为部署的 `default`。`lock()` 等 Host 调用方以及组合插件自己的 `session.create` 仍可组合它；只有发往执行检查的服务本身的 Remote 调用（`ctx.invocation.service`）才算数。
+
+### 按语言的显示文字
+
+名称和描述随显示语言变化的插件预设，在 `name` 与 `description` 旁发布 `localizedName` 与 `localizedDescription`：两者都把小写 locale id 映射到文字，且必须包含 `en`。名册行原样携带这两个映射，因为 Host 不知道客户端的语言。`./display` 的 `presetDisplayText(preset, t, resolve)` 在界面传入 `resolve` 时选取当前语言的条目；不传时以普通字段为准，缺少普通字段时用英文条目补上。发布了任一名称字段的内置预设 id 自行拥有其文字，不再使用内置词典键。
+
 <a id="understand-the-implementation"></a>
 ## 理解实现
 
@@ -97,6 +110,7 @@ preset 的服务提供方及其消费方必须共享同一个 `cordis:group` 隔
 <a id="known-limitations-and-deferred-work"></a>
 
 - preset 不是安全沙箱：YAML 及插件可以执行 Host 代码。用户覆盖替换完整子插件列表，不自动合并内置列表的未来更新。进程退出后不保存旧代际的插件实现。
+- **委派子会话不继承锁定**——委派工具可以用其他预设或模型启动子会话；`agent-preset/lock` 与 `model/lock` 都不会复制到子会话日志。锁定 Session 的组合会把委派工具排除在其预设之外。
 
 <a id="dev-note"></a>
 ### 开发备注

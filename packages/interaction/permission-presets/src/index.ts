@@ -23,6 +23,7 @@ import { z as zod } from 'zod'
 import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
 import type { SandboxMode } from '@deepseek-ai/dsh-sandbox'
+import { clampSandboxMode, exceedsSandboxCeiling, SandboxCeilingError } from '@deepseek-ai/dsh-sandbox'
 import { SANDBOX_MODES, setSandboxMode } from '@deepseek-ai/dsh-sandbox-policy'
 // Side-effect type import: declaration-merges `ctx.shell` (the capability fact
 // `sandboxMode` this service reads), without a value dependency on the seam.
@@ -102,17 +103,22 @@ export interface KnobState {
 interface PermissionProjectionState extends KnobState {
   /** Whether the log contains a constructor-seed boundary. */
   seeded: boolean
+  /** Last `sandbox/ceiling` payload, or null when none is set or it was lifted. */
+  ceiling: SandboxMode | null
 }
+
+const sandboxModeSchema = zod.union([
+  zod.literal('read-only'),
+  zod.literal('workspace-write'),
+  zod.literal('danger-full-access'),
+])
 
 const permissionStateSchema: zod.ZodType<PermissionProjectionState> = zod.object({
   preset: zod.string().nullable(),
-  sandbox: zod.union([
-    zod.literal('read-only'),
-    zod.literal('workspace-write'),
-    zod.literal('danger-full-access'),
-  ]).nullable(),
+  sandbox: sandboxModeSchema.nullable(),
   approval: zod.union([zod.literal('ask'), zod.literal('never')]).nullable(),
   seeded: zod.boolean(),
+  ceiling: sandboxModeSchema.nullable(),
 }).strict()
 
 /** State for the empty log: every knob at its composition default. */
@@ -138,6 +144,8 @@ function applyPermissionEvent(
       return { ...state, approval: event.data.policy }
     case 'session/end-seed':
       return { ...state, seeded: true }
+    case 'sandbox/ceiling':
+      return { ...state, ceiling: event.data.mode }
     default:
       return state
   }
@@ -215,7 +223,7 @@ export class PermissionPresetService extends TypertRemoteService {
     if (ctx.shell.sandboxMode === undefined) {
       throw new Error('permission: the mounted bash executor does not confine (no sandboxMode) — presets bundle a sandbox mode, so composing this plugin over an unconfined executor is a misconfiguration')
     }
-    const inferredDefault = this.derive(EMPTY_KNOBS)
+    const inferredDefault = this.derive({ ...EMPTY_KNOBS, seeded: false, ceiling: null })
     const defaultPreset = config.defaultPreset.get() ?? inferredDefault
     if (defaultPreset === CUSTOM_PRESET) {
       throw new Error('permission: composed sandbox and approval defaults match no preset; configure defaultPreset explicitly')
@@ -235,14 +243,18 @@ export class PermissionPresetService extends TypertRemoteService {
     }, { prepend: true })
     const selectionSchema = zod.object({
       currentValue: zod.string().min(1),
+      ceiling: sandboxModeSchema.exactOptional(),
     }) as zod.ZodType<PermissionSelection>
     this.permissionProjectionHandle = await ctx.sessionProjections.register({
       key: 'permissions',
-      stateVersion: 2,
+      stateVersion: 3,
       stateSchema: permissionStateSchema,
-      init: () => ({ ...EMPTY_KNOBS, seeded: false }),
+      init: () => ({ ...EMPTY_KNOBS, seeded: false, ceiling: null }),
       apply: applyPermissionEvent,
-      wire: { viewSchema: selectionSchema, view: state => ({ currentValue: this.derive(state) }) },
+      wire: {
+        viewSchema: selectionSchema,
+        view: state => ({ currentValue: this.derive(state), ...state.ceiling === null ? {} : { ceiling: state.ceiling } }),
+      },
     })
     for (const agent of ctx.agents.list()) {
       this.pinInitialPermission(agent.session)
@@ -268,7 +280,12 @@ export class PermissionPresetService extends TypertRemoteService {
           if (!this.names.includes(name)) {
             return { kind: 'error', text: `unknown preset "${name}" (available: ${this.names.join(', ')})` }
           }
-          this.apply(agent.session, name, (policy) => { this.ctx.approval.setPolicy(agent, policy) })
+          try {
+            this.apply(agent.session, name, (policy) => { this.ctx.approval.setPolicy(agent, policy) })
+          } catch (error) {
+            if (!(error instanceof SandboxCeilingError)) throw error
+            return { kind: 'error', text: error.message }
+          }
           return { kind: 'success', text: `preset ${name}` }
         },
       })
@@ -345,8 +362,8 @@ export class PermissionPresetService extends TypertRemoteService {
   }
 
   /** Resolve the preset for one folded knob state (the shared mathematics of `current` and the projection unit). */
-  private derive(state: KnobState): string {
-    const sandbox = state.sandbox ?? this.ctx.shell.sandboxMode
+  private derive(state: PermissionProjectionState): string {
+    const sandbox = clampSandboxMode(state.sandbox ?? this.ctx.shell.sandboxMode as SandboxMode, state.ceiling ?? undefined)
     const approval = state.approval ?? this.ctx.approval.config.policy ?? 'ask'
     const matches = (spec: PresetSpec): boolean => spec.sandbox === sandbox && spec.approval === approval
     if (state.preset !== null) {
@@ -386,7 +403,12 @@ export class PermissionPresetService extends TypertRemoteService {
       return { value: CUSTOM_PRESET, name: 'Custom', description: 'Current sandbox and approval settings do not match a preset.' }
     }
     const spec = this.resolve(name)
-    return { value: name, name: spec.name ?? name, ...spec.description !== undefined ? { description: spec.description } : {} }
+    return {
+      value: name,
+      name: spec.name ?? name,
+      sandbox: spec.sandbox,
+      ...spec.description !== undefined ? { description: spec.description } : {},
+    }
   }
 
   /**
@@ -394,6 +416,8 @@ export class PermissionPresetService extends TypertRemoteService {
    * setter. Selecting the effective preset again appends nothing.
    * @param session - the session the switch belongs to.
    * @param name - the preset to switch to; unknown names throw.
+   * @throws `SandboxCeilingError` (`SANDBOX_CEILING_EXCEEDED`) before appending anything when the
+   *   preset's sandbox mode exceeds the session's `sandbox/ceiling`.
    */
   set(session: Session, name: string): void {
     this.apply(session, name, (policy) => { setApprovalPolicy(session, policy) })
@@ -402,9 +426,12 @@ export class PermissionPresetService extends TypertRemoteService {
   /** Apply one preset through its durable identity and canonical knob setters. */
   private apply(session: Session, name: string, setApproval: (policy: ApprovalPolicy) => void): void {
     const spec = this.resolve(name)
+    const knobs = this.permissionState(session)
+    if (knobs.ceiling !== null && exceedsSandboxCeiling(spec.sandbox, knobs.ceiling)) {
+      throw new SandboxCeilingError(spec.sandbox, knobs.ceiling, `permission preset "${name}" uses sandbox mode`)
+    }
     if (name === AUTO_PRESET) this.autoAdmit?.()
     const current = this.current(session)
-    const knobs = this.permissionState(session)
     const updateKnobs = (): void => {
       if (spec.sandbox !== (knobs.sandbox ?? this.ctx.shell.sandboxMode)) {
         setSandboxMode(session, spec.sandbox)
@@ -428,7 +455,7 @@ export class PermissionPresetService extends TypertRemoteService {
    */
   private pinInitialPermission(session: Session): void {
     const state = this.permissionState(session)
-    const { preset, sandbox, approval, seeded } = state
+    const { preset, sandbox, approval, seeded, ceiling } = state
     if (preset === AUTO_PRESET) {
       if (this.autoAdmit === undefined) {
         throw new Error('permission: cannot restore preset "auto" without its active integration')
@@ -439,7 +466,7 @@ export class PermissionPresetService extends TypertRemoteService {
       const name = this.defaultPreset
       const spec = this.resolve(name)
       session.append('permission/preset', { preset: name })
-      setSandboxMode(session, spec.sandbox)
+      setSandboxMode(session, clampSandboxMode(spec.sandbox, ceiling ?? undefined))
       setApprovalPolicy(session, spec.approval)
       return
     }
@@ -449,7 +476,7 @@ export class PermissionPresetService extends TypertRemoteService {
       session.append('permission/preset', { preset: effective })
     }
     if (sandbox === null) {
-      setSandboxMode(session, this.ctx.shell.sandboxMode as SandboxMode)
+      setSandboxMode(session, clampSandboxMode(this.ctx.shell.sandboxMode as SandboxMode, ceiling ?? undefined))
     }
     if (approval === null) {
       setApprovalPolicy(session, this.ctx.approval.config.policy ?? 'ask')

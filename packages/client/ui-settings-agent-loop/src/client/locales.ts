@@ -4,7 +4,7 @@ import type { SettingsFormLabels } from '@deepseek-ai/dsh-client-ui-primitives'
 
 /** Locale keys the page renders. */
 export type AgentLoopSettingsLocaleKey =
-  | 'title' | 'description' | 'maxParallel' | 'maxParallelHint'
+  | 'title' | 'description' | 'valueSummary' | 'maxParallel' | 'maxParallelHint'
   | 'overridden' | 'reset' | 'readOnly' | 'unavailable'
   | 'save' | 'saving' | 'saveFailed' | 'invalidNumber'
 
@@ -12,6 +12,7 @@ export type AgentLoopSettingsLocaleKey =
 export const en: Record<AgentLoopSettingsLocaleKey, string> = {
   title: 'Agent loop',
   description: 'Control how the Agent dispatches tool calls.',
+  valueSummary: 'Up to {count} at once',
   maxParallel: 'Parallel tool calls',
   maxParallelHint: 'Upper bound on parallel-safe calls running at once within one step.',
   overridden: 'Overridden',
@@ -28,6 +29,7 @@ export const en: Record<AgentLoopSettingsLocaleKey, string> = {
 export const zh: Record<AgentLoopSettingsLocaleKey, string> = {
   title: 'Agent 循环',
   description: '控制 Agent 派发工具调用的方式。',
+  valueSummary: '最多同时 {count} 个',
   maxParallel: '并行工具调用数',
   maxParallelHint: '同一步内最多同时运行多少个可并行的调用。',
   overridden: '已覆盖',
@@ -53,6 +55,7 @@ export function formLabels(t: (key: AgentLoopSettingsLocaleKey) => string): Sett
 export const ja = {
   'title': 'エージェントループ',
   'description': 'エージェントのツール呼び出しのディスパッチ方法を制御します。',
+  'valueSummary': '同時に最大 {count} 件',
   'maxParallel': '並列ツール呼び出し',
   'maxParallelHint': '1ステップ内で同時に実行される並列安全呼び出しの上限。',
   'overridden': '上書き済み',
@@ -69,6 +72,7 @@ export const ja = {
 export const es = {
   title: 'Bucle de agente',
   description: 'Controle cómo el Agente distribuye las llamadas a la herramienta.',
+  valueSummary: 'Hasta {count} a la vez',
   maxParallel: 'Llamadas a herramientas paralelas',
   maxParallelHint: 'Límite superior de llamadas seguras en paralelo que se ejecutan al mismo tiempo en un solo paso.',
   overridden: 'Anulado',
@@ -85,6 +89,7 @@ export const es = {
 export const fr = {
   title: "Boucle d'agent",
   description: "Contrôlez la manière dont l'agent distribue les appels d'outil.",
+  valueSummary: 'Jusqu’à {count} à la fois',
   maxParallel: "Appels d'outils parallèles",
   maxParallelHint: 'Limite supérieure des appels parallèles sécurisés exécutés simultanément en une seule étape.',
   overridden: 'Remplacé',
@@ -101,6 +106,7 @@ export const fr = {
 export const de = {
   title: 'Agentenschleife',
   description: 'Steuern Sie, wie der Agent Toolaufrufe verteilt.',
+  valueSummary: 'Bis zu {count} gleichzeitig',
   maxParallel: 'Parallele Werkzeugaufrufe',
   maxParallelHint: 'Obergrenze für parallelsichere Aufrufe, die gleichzeitig innerhalb eines Schritts ausgeführt werden.',
   overridden: 'Überschrieben',
@@ -117,6 +123,7 @@ export const de = {
 export const ru = {
   title: 'Цикл агента',
   description: 'Управляйте тем, как агент распределяет вызовы инструментов.',
+  valueSummary: 'До {count} одновременно',
   maxParallel: 'Параллельные вызовы инструментов',
   maxParallelHint: 'Верхняя граница параллельных безопасных вызовов, выполняемых одновременно в течение одного шага.',
   overridden: 'Переопределено',
@@ -133,6 +140,7 @@ export const ru = {
 export const pt = {
   title: 'Loop de agente',
   description: 'Controle como o Agente despacha chamadas de ferramenta.',
+  valueSummary: 'Até {count} ao mesmo tempo',
   maxParallel: 'Chamadas de ferramentas paralelas',
   maxParallelHint: 'Limite superior em chamadas paralelas seguras executadas ao mesmo tempo em uma etapa.',
   overridden: 'Substituído',

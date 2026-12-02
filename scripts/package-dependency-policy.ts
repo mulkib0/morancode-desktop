@@ -92,8 +92,9 @@ const PEER_REQUIRED_HOST_EXPORTS = {
   // The forge panel matches ctx.fs failures with `instanceof FsError`.
   '@deepseek-ai/dsh-fs': ['FsError'],
   '@deepseek-ai/dsh-scope': ['carrierKeyOf', 'createScope', 'scopeOf', 'scopeTarget'],
-  // Imported message and tool-call ids use the installed runtime's brands.
-  '@deepseek-ai/dsh-llm': ['MessageId', 'ToolCallId'],
+  // Imported message and tool-call ids use the installed runtime's brands; created messages and assembled
+  // model output carry them too.
+  '@deepseek-ai/dsh-llm': ['BlockAssembler', 'MessageId', 'ToolCallId', 'createUserMessage'],
   // appendPluginRecord writes through the Session class's private log; pluginRecordOf is stateless.
   // The DeepSeek chat importer validates its seed with the installed Session class before storing it.
   '@deepseek-ai/dsh-session': ['SESSION_FORMAT_VERSION', 'Session', 'SessionLogOffset', 'SessionSeq', 'appendPluginRecord', 'pluginRecordOf'],
@@ -102,6 +103,8 @@ const PEER_REQUIRED_HOST_EXPORTS = {
   '@deepseek-ai/dsh-session-title': ['normalizeSessionTitle'],
   // Readers recognize a deadline's TimeoutReason only by `instanceof` against their own copy.
   '@deepseek-ai/dsh-timeout': ['deadline'],
+  // A defined tool registers in the installed tool registry, which validates and executes it with its own schema code.
+  '@deepseek-ai/dsh-tools': ['defineTool'],
   // Imported web tool results must render exactly like the installed web tools' results and cards.
   '@deepseek-ai/dsh-tool-web': ['fetchMetaFromValue', 'formatFetchOutput', 'formatSearchOutput', 'searchMetaFromValue'],
 } as const satisfies HostDependencyExports

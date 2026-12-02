@@ -463,6 +463,7 @@ function makeHarness(
   const usePerformanceUsage = bindSnapshotSelector(performanceUsage)
   const useOriginRenderer = bindSnapshotSelector(originRenderer)
   let nodeSlotOverride: NodeRenderer | undefined
+  let endRenderer: () => React.ReactNode = () => null
   let imageSlotOverride: ImageRenderer | undefined
   const renderImages = (name: string, owner: object, options?: { fallback?: React.ReactNode }) => {
     if ((name !== 'conversation.chat.user.images' && name !== 'conversation.chat.message.images') || !isImageOwner(owner)) {
@@ -503,6 +504,7 @@ function makeHarness(
     opts: Parameters<FlowRenderer>[2] & { entryKey?: string; children?: React.ReactNode },
   ) => {
     if (key === 'conversation.chat.text-interaction') return null
+    if (key === 'conversation.chat.end') return endRenderer()
     if (key === 'conversation.chat.markdown.fence' && 'lang' in owner) {
       fenceCalls.push({ owner, entryKey: opts.entryKey })
       return opts.children ?? null
@@ -615,6 +617,7 @@ function makeHarness(
     setCollapseTiming: (timing: CollapseTiming) => { collapseTiming.set(timing) },
     setFoldedReplies: (replies: FoldedReplies) => { foldedReplies.set(replies) },
     setNodeRenderer: (renderer: NodeRenderer) => { nodeSlotOverride = renderer },
+    setEndRenderer: (renderer: () => React.ReactNode) => { endRenderer = renderer },
     setImageRenderer: (renderer: ImageRenderer) => { imageSlotOverride = renderer },
     setOriginRenderer: (renderer: UserChainRenderer | undefined) => { originRenderer.set({ renderer }) },
   }
@@ -760,7 +763,7 @@ describe('Chat node rendering', () => {
       const { getTriggerProps } = useMarkdownDelegate()
       return <>{targets.map((target, index) => <button key={index} {...getTriggerProps!(target)}>{index}</button>)}</>
     }
-    const view = render(<ChatView {...h.props} renderSlot={() => <References />} />)
+    const view = render(<ChatView {...h.props} renderSlot={(key: string) => key === 'conversation.chat.flow' ? <References /> : null} />)
     directory = '/workspace/moved'
     for (const [index, target] of targets.entries()) {
       const button = view.getByRole('button', { name: String(index) })
@@ -2376,6 +2379,24 @@ describe('ChatView', () => {
     const title = view.container.querySelector('[data-chat-flow-kind="turn-process"]')!
     const echo = view.getByText('next input').closest('[data-submission-echo]')!
     expect(title.compareDocumentPosition(echo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('places flow-end entries after rows, the running status, and echoes, above the Turn spacer', () => {
+    const h = makeHarness({ nodes: [user(1, 'question'), assistant(2, 'answer')] }, {
+      running: true,
+      pendingSubmissions: [{ requestId: 'req-steer' as never, placement: 'steering', time: 5_000, text: 'pending steer', attachments: [] }],
+    })
+    h.setEndRenderer(() => <section data-testid="flow-end">activity</section>)
+    const view = render(<h.ChatView {...h.props} />)
+    const end = view.getByTestId('flow-end')
+    const column = view.container.querySelector('[data-chat-flow]')!
+    expect(column.contains(end)).toBe(true)
+    const follows = (before: Element) => (before.compareDocumentPosition(end) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+    expect(follows(view.getByText('answer'))).toBe(true)
+    expect(follows(view.container.querySelector('[data-chat-running]')!)).toBe(true)
+    expect(follows(view.getByText('pending steer'))).toBe(true)
+    const spacer = view.container.querySelector('[data-chat-turn-spacer]')!
+    expect(end.compareDocumentPosition(spacer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('does not pull the reader back to the tail when a local steer becomes Host-pending', () => {
@@ -4902,7 +4923,7 @@ it('formats Portuguese elapsed minutes with numeric units', () => {
 it('does not infer menu targets from links or data attributes inside a plugin flow slot', () => {
   const h = makeHarness()
   const custom = vi.fn()
-  const view = render(<ChatView {...h.props} renderSlot={() => <>
+  const view = render(<ChatView {...h.props} renderSlot={(key: string) => key !== 'conversation.chat.flow' ? null : <>
     <a href="https://example.com/plugin">Plugin link</a>
     <button data-file-path="/plugin/private.txt">Undeclared file</button>
     <button onContextMenu={(event) => {

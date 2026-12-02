@@ -9,7 +9,7 @@
  * 원본: morancode `packages/cli/src/moran/device-flow.ts`(`requestDeviceCode`, `pollDeviceToken`, `fetchMoranSession`),
  * `logout.ts`(`revokeMoranToken`), `account-dir.ts`(`moranAccountKey`).
  * 바꾼 것: `@morancode/core`·`t()`·`remote-policy`·`task-tab`·`model-aliases` 의존을 뗐다. 오류는 코드만 두고 화면 문구는 셸이 고른다.
- * 세션 조회는 데스크톱이 쓰는 사용자·학교만 읽고, 모델 목록(`aliases`)이 비어도 실패로 보지 않는다(모델은 Host 플러그인이 따로 읽는다).
+ * 세션 조회는 데스크톱이 쓰는 사용자·학교·반만 읽고, 모델 목록(`aliases`)이 비어도 실패로 보지 않는다(모델은 Host 플러그인이 따로 읽는다).
  *
  *   POST <origin>/api/cli/device/code   → { device_code, user_code, verification_uri, … }
  *   브라우저: <origin>/cli/connect?code=<user_code>
@@ -24,6 +24,7 @@
 import { createHash } from 'node:crypto'
 import { hostname } from 'node:os'
 import { getMoranPublicUrl } from './config.ts'
+import { moranClassroomOf, type MoranClassroom } from './credentials.ts'
 
 /** 코드 요청 응답. `device_code`는 폴링에만 쓰고 화면에 내보내지 않는다. */
 export interface MoranDeviceAuthorization {
@@ -48,9 +49,12 @@ export interface MoranTokenResponse {
 
 /** 데스크톱이 쓰는 `/api/cli/session` 필드. */
 export interface MoranSession {
-  readonly user: { readonly id: string; readonly username: string; readonly role: 'student' | 'teacher' }
+  /** `role`은 서버가 `teacher`·`student` 밖의 값을 보내면 null이다. 원본처럼 학생으로 바꾸지 않는다(학생 계정을 열었으므로). */
+  readonly user: { readonly id: string; readonly username: string; readonly role: 'student' | 'teacher' | null }
   /** 계정이 속한 가장 최근 학교. */
   readonly organization: { readonly name: string } | null
+  /** 학생이 든 반. 교사, 반이 없는 학생, 반을 보내지 않는 옛 서버는 null이다. */
+  readonly classroom: MoranClassroom | null
 }
 
 /** 원본과 같은 오류 코드. */
@@ -293,7 +297,7 @@ export async function pollDeviceToken(options: PollDeviceTokenOptions): Promise<
 /**
  * 새 토큰의 계정을 묻는다. 401은 `invalid_grant`, 403 `classroom_inactive`는 그 코드다.
  * @param options - 원점·fetch·취소 신호와 토큰.
- * @returns 사용자·역할·학교.
+ * @returns 사용자·역할·학교·반.
  */
 export async function fetchMoranSession(options: MoranDeviceFlowOptions & { readonly token: string }): Promise<MoranSession> {
   const fetchImpl = options.fetchImpl ?? fetch
@@ -327,12 +331,12 @@ export async function fetchMoranSession(options: MoranDeviceFlowOptions & { read
     user: {
       id: typeof fields.id === 'string' || typeof fields.id === 'number' ? String(fields.id) : '',
       username: fields.username as string,
-      // 원본과 같이 알 수 없는 역할은 학생으로 본다(권한을 넓히지 않는 쪽).
-      role: fields.role === 'teacher' ? 'teacher' : 'student',
+      role: fields.role === 'teacher' || fields.role === 'student' ? fields.role : null,
     },
     organization: typeof organization === 'object' && organization !== null
       && typeof (organization as Record<string, unknown>).name === 'string'
       ? { name: (organization as Record<string, unknown>).name as string } : null,
+    classroom: moranClassroomOf(body.classroom) ?? null,
   }
 }
 

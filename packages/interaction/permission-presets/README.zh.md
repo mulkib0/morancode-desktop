@@ -59,6 +59,10 @@ kind: "package-reference"
 
 客户端从进程级目录渲染可选条目：先按表顺序列出配置预设，再在 Auto integration 存活时列出 Auto。客户端把这份快照与 Session 当前值合并；不匹配的 `custom` 值可以标记当前控件，但绝不会成为可选目录行。Auto 的身份与旋钮组合（Full access 沙箱加 `ask` 审批策略）固定在本服务内部；已记录的 Auto 选择也匹配委派子会话固定的 `never` 策略。shipped 客户端的 locale 字典拥有 Auto 的 label 与 description，而配置预设保留 Host 提供的展示信息。调用方不能通过通用 contribution API 发布其他预设；他们可以从 `custom` 切换出去，但不能通过此服务选中或持久化一个具名 custom 预设。
 
+### 沙箱上限
+
+Session 的 `sandbox/ceiling`（由 `ctx.sandboxPolicy.setCeiling` 写入）限制可用预设：`set()`、`/permission <preset>` 和输入框权限芯片在追加任何事件之前，以 `SandboxCeilingError` 拒绝沙箱模式更宽的预设，`/permission` 把该文本作为错误结果返回。初始固定会把默认预设的模式收窄到上限，而不是让 Session 失败。`permissions` 视图携带 `ceiling`，每个目录选项携带其 `sandbox` 模式，客户端据此隐藏或锁定该 Session 无法使用的预设。
+
 ### 会话默认值
 
 `permission` 设置命名空间为未来会话持有 `defaultPreset`，且只接受配置预设。创建 Agent 时读取它，将其应用于 Session 的沙箱模式与审批策略，并把应用的预设记录为一次 `permission/preset` 选择。之后的设置变更绝不会改变现有会话。恢复的 seed（包括由 `session/end-seed` 明确标记的空 seed）会保留其有效权限，并只接收缺失的持久事实，而不会接收最新用户默认值；持久化的 `auto` 身份在发布前必须存在 live Auto 注册并通过准入。

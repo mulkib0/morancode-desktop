@@ -10,12 +10,14 @@
 export interface MoranAccountInfo {
   /** Display name; null when the server sent none. */
   readonly name: string | null
-  /** Account role. The alpha admits only teachers. */
+  /** Account role; the Desktop shell admits only these two. */
   readonly role: 'teacher' | 'student'
   /** MoRan user id. */
   readonly username: string
   /** School name; null when absent. */
   readonly organization: string | null
+  /** Name of the student's classroom; null for teachers, students without one, and sign-ins saved by the moran CLI. */
+  readonly classroom: string | null
 }
 
 /** What the shell knows about this run's sign-in. */

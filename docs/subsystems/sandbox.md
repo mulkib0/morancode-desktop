@@ -207,7 +207,9 @@ The sandbox-policy service (`ctx.sandboxPolicy`). Owns the deployment default mo
 /**
  * Resolve the complete policy for one capability call. An approved explicit
  * mode outranks the session's last `sandbox/mode` event, which outranks the
- * deployment default. A session cwd is its workspace-write boundary; the
+ * deployment default. The session ceiling (last `sandbox/ceiling` event)
+ * narrows the standing mode silently and rejects a wider explicit mode, so an
+ * approved escalation, even under the `never` approval policy, cannot lift it. A session cwd is its workspace-write boundary; the
  * configured root is the fallback for agentless calls and sessions without a
  * cwd. Configured extra roots and this Session's active registrations are
  * snapshotted together; existing operations and processes keep their policy.
@@ -215,6 +217,7 @@ The sandbox-policy service (`ctx.sandboxPolicy`). Owns the deployment default mo
  * @returns the fully resolved per-call mode and absolute workspace root.
  * @throws `SandboxInvalidRootError` (`SANDBOX_INVALID_ROOT`) when the session's recorded cwd is
  *   relative or contains a NUL byte.
+ * @throws `SandboxCeilingError` (`SANDBOX_CEILING_EXCEEDED`) when `request.mode` exceeds the session ceiling.
  */
 resolve(request: SandboxPolicyRequest = {}): SandboxExecutionPolicy
 
@@ -238,6 +241,26 @@ registerWritableRoot(session: Session, directory: string): () => void
  * @returns the last logged mode, or `undefined` without one.
  */
 overrideOf(session: Session): SandboxMode | undefined
+
+/**
+ * Read the session ceiling: the widest mode any call in the session may use.
+ * @param session - session whose log supplies the ceiling.
+ * @returns the last logged ceiling, or `undefined` when none is set or it was lifted.
+ */
+ceilingOf(session: Session): SandboxMode | undefined
+
+/**
+ * THE write path for a session ceiling. Appends one `sandbox/ceiling` event
+ * only when the value changes. Setting a ceiling below the session's
+ * standing mode (its override, else the deployment default) also records a
+ * `sandbox/mode` switch to the ceiling, so the log and every reader of the
+ * mode fold agree with what executes. The caller records why the ceiling
+ * exists in its own session events; this service stores no other state.
+ * @param session - session the ceiling belongs to.
+ * @param mode - the widest permitted mode, or `null` to lift the ceiling
+ *   (the standing mode is not widened back).
+ */
+setCeiling(session: Session, mode: SandboxMode | null): void
 ```
 
 Types: [Session](session.md)

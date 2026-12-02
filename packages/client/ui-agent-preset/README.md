@@ -39,6 +39,10 @@ Entering Creator selects `cordis` for the receiving blank Session without changi
 
 On Desktop, the optional [product analytics](../product-analytics/README.md) service receives `agent_preset_switch` when a direct mode-picker choice moves to a different built-in preset: an unbound choice counts once it is staged for the next Session, and a choice for the bound blank Session counts once the Host applies it. The event carries the source and target categories mapped from the preset id (`cordis` is `creator`; `ptc`, `minimal`, and `standard` keep their ids; any other id is `other`) and the Coding Tools setting known at the choice. Custom targets, refused choices, choices the Host settles on another preset, default changes and their blank-Session synchronization report nothing, and neither does a choice made while the source mode or Coding Tools setting is unknown. Custom preset ids and names are not collected.
 
+When the current Session's `agentPresetLock` projection names a preset, the hero chip shows that preset with a padlock and the `locked` title, drops any staged pick, and never sends a selection; the Host would reject it with `agent-preset/locked`. Roster rows marked `hidden` (lesson presets) stay out of the hero menu, the Settings roster and the fallback choice, but remain options so the session-header label and a locked chip still name the preset a Session runs; the Host refuses a hidden preset named over the wire.
+
+The hero chip, the session-header label, and the Settings roster resolve a preset's published `localizedName` and `localizedDescription` through the active display language (`ctx.locale.resolveText`), so a plugin preset such as a lesson-authoring mode follows the interface language; a preset without them keeps its plain `name` and `description`, and shipped presets keep their dictionary copy.
+
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 

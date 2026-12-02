@@ -53,6 +53,10 @@ Ordinary resume keeps the recorded choice. An entry point explicitly overriding 
 
 For scoped switch notices, call `installModelSelection(agentCtx)` from `dsh-agent` during Agent setup. The scope owns the listener and removes it on disposal.
 
+### Lock a model
+
+`agent.model.lock(route | null)` fixes the provider and model every later step uses by appending one `model/lock` event when the value changes; `null` lifts the lock. While locked, `current()` answers the locked route (keeping a recorded reasoning effort for that route), `select()` throws `ModelLockedError` (`MODEL_LOCKED`) for another provider or model before appending, and effort-only changes still pass. `locked()` reads the lock, and the `modelSelection` view carries it as `locked`. The caller records why the lock exists in its own Session events.
+
 ### Drive an agent's conversation
 
 The handle's methods route identified user-role messages into the agent's inbox. `followup()` queues an ordinary next-turn prompt and wakes the driver; `steer()` submits next-step input and wakes it; `inject()` adds model-facing context without waking the driver, so it lands in the next admitted step. `cancel(cause)` aborts the active activity and, unless `keepInbox` is set, clears pending work; `whenIdle()` resolves after the whole agent reaches quiescence. A queue-write failure during cancellation still aborts active work and propagates to the caller.
@@ -207,6 +211,7 @@ These limits define when this package needs special care. They are current packa
 - **Creation listeners share the initialization lifetime.** An `agent/created` listener must not await `agent.whenIdle()` or its own owner's disposal: those operations wait for creation to finish. Return only after required asynchronous tool and prompt installation completes.
 - **`cancel()` clears the inbox by default** — it aborts the in-flight turn plus queued and steering work; `cancel(cause, { keepInbox: true })` aborts only the turn and preserves pending items, and there is no step-only abort that keeps the turn running.
 - **Each additional `UserMessage` carries exactly one `MessageSource`** — contributions from several plugins merged onto one message collapse under one source, so the message cannot name several producers.
+- **Configured routes conflict with a model lock** — config-driven `agent-loop` agents and `bundle/headless` call `agent.model.select(configured)` on resume, so a locked Session resumed by an Agent configured with another model fails with `MODEL_LOCKED`. The Desktop Session Controller instead answers the locked route from its Agent options. Delegated children do not inherit `model/lock`.
 
 <a id="dev-note"></a>
 ### Dev Note

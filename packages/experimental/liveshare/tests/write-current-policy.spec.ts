@@ -52,7 +52,7 @@ function standInAgent(id: SessionId, cwd: string): Omit<Agent, 'ctx'> {
   const unsupported = (): never => { throw new Error('this fixture does not drive an Inbox') }
   return {
     id, session, options: {}, status: 'idle',
-    model: { current: () => undefined, select: () => {} },
+    model: { current: () => undefined, select: () => {}, locked: () => undefined, lock: () => {} },
     inbox: {
       nextTurn: [], nextStep: [], clear: unsupported, append: unsupported,
       prepend: unsupported, replace: unsupported, remove: unsupported, splice: unsupported,

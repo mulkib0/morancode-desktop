@@ -255,7 +255,10 @@ export function apply(ctx: Context, config: Config = {}): void {
     }
     const effectiveMode = (standingPolicy as SandboxExecutionPolicy).mode
     return approveEscalation(
-      { requestedMode: mode, justification, effectiveMode, subject: 'command' },
+      {
+        requestedMode: mode, justification, effectiveMode, subject: 'command',
+        ceiling: exec.agent === undefined ? undefined : sandboxPolicy?.ceilingOf(exec.agent.session),
+      },
       {
         approver: ctx.get('approval'),
         agent: exec.agent,

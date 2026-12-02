@@ -1,5 +1,5 @@
 /* Plugin manager page: the main header and content share one scroller; the header bar retains its flow height.
-   The More list has a separate fixed head, and detail views scroll with their content.
+   The More list expands in place under the main header, and detail views scroll with their content.
 
    Hover affordances sit under @media (hover: hover): a tap latches :hover, which
    would strand a card, row, or control in its pointer-only state. Text fields take
@@ -8,6 +8,8 @@
 
 .page {
   --plugin-page-inset: clamp(24px, 4vw, 48px);
+  /* One reading column: the switch and value stay within reach of the text they belong to. */
+  --plugin-column: 780px;
   /* Every head row's top inset; the collapsed page bar narrows it. */
   --plugin-page-top-inset: 28px;
   --bundle-progress-size: 14px;
@@ -23,7 +25,7 @@
   box-sizing: border-box;
   height: 100%;
   /* Inline inset only: the 28px top inset belongs to the head row
-     (`.pageHead`, `.detailTop`, `.moreHead`). macOS window dragging is owned by a row's own box,
+     (`.pageHead`, `.detailTop`). macOS window dragging is owned by a row's own box,
      so an inset above that box leaves a top strip no drag region covers. */
   padding: 0 var(--plugin-page-inset);
   color: var(--dsw-alias-label-primary);
@@ -38,7 +40,7 @@
 .page > * {
   flex: none;
   width: 100%;
-  max-width: 960px;
+  max-width: var(--plugin-column);
 }
 
 .pageBody > .pageBar {
@@ -57,7 +59,7 @@
 .pageBar > .pageHead {
   align-self: center;
   width: 100%;
-  max-width: 960px;
+  max-width: var(--plugin-column);
 }
 
 /* Spans the page's full width, so its scrollbar sits at the page edge, and re-centres the column inside. */
@@ -87,7 +89,7 @@
 .pageBody > * {
   flex: none;
   width: 100%;
-  max-width: 960px;
+  max-width: var(--plugin-column);
 }
 
 /* Endpoint copies never enter the scroll layout or the accessibility tree. */
@@ -192,24 +194,6 @@
   line-height: 28px;
 }
 
-.pageIntro {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin: 4px 0 0;
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--dsw-alias-label-secondary);
-}
-
-.infoButton {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  color: var(--dsw-alias-label-caption);
-}
-
 .toolbar {
   display: flex;
   flex: 0 1 auto;
@@ -297,35 +281,25 @@
 
 .groupMore {
   flex: none;
+  align-self: flex-start;
   gap: 4px;
-  /* Like .card, the hover surface reaches 8px past the trailing content edge. */
-  margin-inline-end: -8px;
+  /* Starts under the card titles: past the card inset, icon, and gap, less its own padding. */
+  margin-inline-start: calc(var(--card-icon-size) + var(--card-head-gap) - 8px);
   padding: 0 8px;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 22px;
   font-weight: 400;
-  color: color-mix(in srgb, var(--dsw-alias-label-secondary) 60%, var(--dsw-alias-label-tertiary));
+  color: var(--dsw-alias-label-secondary);
 }
 
 .groupMore:focus-visible {
-  color: var(--dsw-alias-label-secondary);
+  color: var(--dsw-alias-label-primary);
 }
 
 @media (hover: hover) {
   .groupMore:hover {
-    color: var(--dsw-alias-label-secondary);
+    color: var(--dsw-alias-label-primary);
   }
-}
-
-.moreHead {
-  align-items: center;
-  gap: 8px;
-}
-
-.moreBack {
-  width: 28px;
-  padding: 0;
-  color: var(--dsw-alias-label-secondary);
 }
 
 /* Center the status label geometrically: beside larger titles the capsule's line-box offset shows. */
@@ -402,9 +376,41 @@
   justify-content: center;
   width: var(--card-icon-size);
   height: var(--card-icon-size);
-  /* The same hairline frame as the component rows below. */
+  /* The same hairline frame as the component rows below; artwork sits on the page surface, never a tinted plate. */
   border: 0.5px solid var(--dsw-alias-border-l3);
   border-radius: var(--dsw-radius-lg);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.moranArt {
+  display: block;
+  overflow: visible;
+}
+
+.moranLine {
+  fill: none;
+  stroke: var(--dsw-alias-link);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.moranDot {
+  /* Hollow dots: the surface shows through, so lines read as joined at each dot. */
+  fill: var(--dsw-alias-bg-base);
+  stroke: var(--dsw-alias-link);
+  stroke-width: 1.5;
+}
+
+/* A built-in plugin's current settings beside the chevron that says the card opens its page. */
+.itemValue {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   color: var(--dsw-alias-label-secondary);
 }
 
@@ -500,7 +506,7 @@
   color: var(--dsw-alias-label-tertiary);
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 1;
+  -webkit-line-clamp: 2;
   overflow: hidden;
 }
 
@@ -1417,8 +1423,7 @@ label.registryOption {
    same drag ownership: it marks itself `data-window-drag`, so this row's own box
    is the window's draggable geometry. The detail container below stays
    content: marking it would drag the window over its text and form labels. */
-.detailTop,
-.moreHead {
+.detailTop {
   display: flex;
   /* The same top inset `.pageHead` carries, so the row starts at the window's
      top edge and the strip above the detail content drags the window. */
@@ -1429,8 +1434,7 @@ label.registryOption {
   flex-direction: column;
 }
 
-:global([data-platform='darwin']) .detailTop,
-:global([data-platform='darwin']) .moreHead {
+:global([data-platform='darwin']) .detailTop {
   padding-top: calc(var(--plugin-page-top-inset) + var(--dsh-frame-top-clearance, 0px));
 }
 
@@ -1764,10 +1768,6 @@ label.registryOption {
 
 .pageBar[data-compact]:not([data-natural]) .pageHead {
   align-items: center;
-}
-
-.pageBar[data-compact]:not([data-natural]) .pageIntro {
-  display: none;
 }
 
 /* Visually hidden rather than removed, so the page keeps its only heading for assistive technology. */
@@ -2315,4 +2315,30 @@ button.versionSummary:focus-visible {
   margin: 0;
   align-self: safe start;
   justify-self: safe start;
+}
+
+/* Refresh is a rare action beside Add plugin: a square icon button with its name in the tooltip. */
+.refreshButton {
+  width: 32px;
+  padding: 0;
+}
+
+/* Status tags fill with their state colour and carry the foreground ink, never a pale tint of it (DESIGN.md 색). */
+.page .statusTag[data-tone='info'],
+.page .statusTag[data-tone='warning'],
+.page .statusTag[data-tone='danger'] {
+  color: var(--dsw-alias-label-primary-foreground);
+  font-weight: 500;
+}
+
+.page .statusTag[data-tone='info'] {
+  background: var(--dsw-alias-state-business-primary);
+}
+
+.page .statusTag[data-tone='warning'] {
+  background: var(--dsw-alias-state-warn-primary);
+}
+
+.page .statusTag[data-tone='danger'] {
+  background: var(--dsw-alias-state-error-primary);
 }

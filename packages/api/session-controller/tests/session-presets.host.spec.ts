@@ -10,7 +10,7 @@ import type { Agent, AgentFactory } from '@deepseek-ai/dsh-agent'
 import { agentPresetProjectionDefinition } from '@deepseek-ai/dsh-agent-preset-registry'
 import SessionStore, { SESSION_FORMAT_VERSION, SessionId, SessionSeq } from '@deepseek-ai/dsh-session'
 import type { Session, SessionEvent, SessionHeader } from '@deepseek-ai/dsh-session'
-import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
+import { RemoteError, remoteErrorOf, type PeerId, type RemoteInvocation } from '@deepseek-ai/dsh-typert-protocol'
 import type { WorkspaceId } from '@deepseek-ai/dsh-workspace'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createSessionTestRemote, testSessionPersistence } from './test-remote.ts'
@@ -36,6 +36,8 @@ interface StoredSession {
 interface HarnessOptions {
   /** Declared presets; the first is the default. Omitted, no roster is composed. */
   readonly presets?: readonly string[]
+  /** Declared presets the roster hides from Remote callers. */
+  readonly hidden?: readonly string[]
   /** Stored Sessions keyed by id. */
   readonly stored?: ReadonlyMap<SessionId, StoredSession>
   /** Stored Sessions whose writer another owner holds. */
@@ -89,6 +91,11 @@ async function harness(options: HarnessOptions = {}) {
     }
     ctx.provide('agentPresets', {
       defaultId: presets[0],
+      requireListed: (id: string) => {
+        if (options.hidden?.includes(id) === true) {
+          throw new RemoteError('agent-preset/not-found', `Unknown agent preset: ${id}`, { agentPreset: id, available: [] })
+        }
+      },
       presetForSession: (session: Session) => preset.stateOf(session),
       resolve: (id?: string) => Promise.resolve(id === undefined ? undefined : options.resolving?.get(id))
         .then(() => ({ id: known(id) })),
@@ -182,7 +189,22 @@ async function harness(options: HarnessOptions = {}) {
       .filter(event => event.type === 'agent-preset/selected')
       .map(event => event.data)
   }
-  return { ctx, remote, cwd, selections, resumed, presetOf, selectedEvents }
+  /** `session.create` as the Gateway dispatches it to this controller over the wire. */
+  const overWire = (request: Parameters<typeof remote.create>[0]): ReturnType<typeof remote.create> => {
+    const invocation = {
+      request: { namespace: 'session', method: 'create', args: {} },
+      service: 'sessionController',
+      peer: { id: 'preset-peer' as PeerId, ctx, principal: { kind: 'owner' }, interactions: 'answer', signal: new AbortController().signal, dispose: async () => {} },
+      signal: new AbortController().signal,
+      uplink: <In>(): AsyncIterable<In> => ({ [Symbol.asyncIterator]: () => ({ next: async () => ({ done: true, value: undefined }) }) }),
+    } satisfies RemoteInvocation
+    const controller = ctx.extend({ invocation }).sessionController
+    return controller.create(request).then(
+      value => ({ ok: true as const, value }),
+      (error: unknown) => ({ ok: false as const, error: remoteErrorOf(error) ?? new RemoteError('gateway/internal', String(error), {}) }),
+    )
+  }
+  return { ctx, remote, overWire, cwd, selections, resumed, presetOf, selectedEvents }
 }
 
 function storedHeader(id: SessionId, cwd: string, extra: Partial<SessionHeader> = {}): SessionHeader {
@@ -675,5 +697,74 @@ describe('session.create Workspace placement', () => {
     expect(created.value.sessionId).not.toBe('placed-draft')
     expect(selections).toEqual([])
     expect(presetOf(draft)).toBe('minimal')
+  })
+})
+
+describe('session.create of a hidden preset named over the wire', () => {
+  const lesson = SessionId('lesson-draft')
+
+  it('reopens the live blank Session that records the hidden preset under it', async () => {
+    const { remote, overWire, selections, presetOf } = await harness({ presets: ['standard', 'lesson'], hidden: ['lesson'] })
+    await remote.create({ sessionId: lesson, agentPreset: 'lesson' })
+
+    const reopened = await overWire({ sessionId: lesson, agentPreset: 'lesson' })
+
+    expect(reopened).toMatchObject({ ok: true, value: { sessionId: 'lesson-draft', agentPreset: 'lesson' } })
+    expect(selections).toEqual([])
+    expect(presetOf(lesson)).toBe('lesson')
+  })
+
+  it('resumes the stored blank Session that records the hidden preset under it', async () => {
+    const cwd = realpathSync(mkdtempSync(join(tmpdir(), 'dsh-session-preset-hidden-')))
+    tempDirs.push(cwd)
+    const { overWire, resumed, presetOf } = await harness({
+      presets: ['standard', 'lesson'],
+      hidden: ['lesson'],
+      stored: new Map([[lesson, { header: storedHeader(lesson, cwd, { agentPreset: 'lesson' }), events: [presetSelection(0, 'lesson')] }]]),
+    })
+
+    const reopened = await overWire({ sessionId: lesson, cwd, agentPreset: 'lesson' })
+
+    expect(reopened).toMatchObject({ ok: true, value: { sessionId: 'lesson-draft', agentPreset: 'lesson' } })
+    expect(resumed).toEqual([lesson])
+    expect(presetOf(lesson)).toBe('lesson')
+  })
+
+  it('refuses the hidden preset for a new Session, another blank Session, or a started one', async () => {
+    const cwd = realpathSync(mkdtempSync(join(tmpdir(), 'dsh-session-preset-hidden-')))
+    tempDirs.push(cwd)
+    const started = SessionId('lesson-started')
+    const { ctx, remote, overWire, selections, resumed } = await harness({
+      presets: ['standard', 'lesson'],
+      hidden: ['lesson'],
+      stored: new Map([
+        [started, { header: storedHeader(started, cwd, { agentPreset: 'lesson' }), events: [presetSelection(0, 'lesson'), ...completedTurn(1)] }],
+        [SessionId('stored-standard'), { header: storedHeader(SessionId('stored-standard'), cwd), events: [presetSelection(0, 'standard')] }],
+      ]),
+    })
+    await remote.create({ sessionId: SessionId('draft') })
+    await remote.create({ sessionId: lesson, agentPreset: 'lesson' })
+    ctx.sessions.get(lesson)?.append('turn/start', { turn: 1 })
+    const before = ctx.sessions.list().length
+
+    for (const request of [
+      { agentPreset: 'lesson' },
+      { sessionId: SessionId('unknown'), agentPreset: 'lesson' },
+      { sessionId: SessionId('draft'), agentPreset: 'lesson' },
+      { sessionId: lesson, agentPreset: 'lesson' },
+      { sessionId: started, cwd, agentPreset: 'lesson' },
+      { sessionId: SessionId('stored-standard'), cwd, agentPreset: 'lesson' },
+    ]) {
+      expect(await overWire(request)).toMatchObject({ ok: false, error: { code: 'agent-preset/not-found' } })
+    }
+    expect(selections).toEqual([])
+    expect(resumed).toEqual([])
+    expect(ctx.sessions.list()).toHaveLength(before)
+  })
+
+  it('leaves Host callers free to name the hidden preset', async () => {
+    const { remote } = await harness({ presets: ['standard', 'lesson'], hidden: ['lesson'] })
+
+    expect(await remote.create({ agentPreset: 'lesson' })).toMatchObject({ ok: true, value: { agentPreset: 'lesson' } })
   })
 })

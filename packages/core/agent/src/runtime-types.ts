@@ -12,7 +12,7 @@ import type {
 } from '@deepseek-ai/dsh-llm'
 import type { AgentCancelCause, Session, SessionSeq, UserMessage } from '@deepseek-ai/dsh-session'
 export type { AgentCancelCause } from '@deepseek-ai/dsh-session'
-import type { Agent, InboxTarget, ModelSelection } from './types.ts'
+import type { Agent, InboxTarget, ModelRoute, ModelSelection } from './types.ts'
 export type { Agent } from './types.ts'
 import type {} from '@deepseek-ai/dsh-system-prompt'
 declare module '@deepseek-ai/dsh-system-prompt' {
@@ -67,8 +67,24 @@ export interface Model {
    * always recorded. Callers own model availability and capability validation.
    * The append uses the Session's existing persistence and failure guarantees.
    * @param selection - complete provider, model, and optional explicit effort.
+   * @throws `ModelLockedError` (`MODEL_LOCKED`) before appending when the
+   *   Session is locked to another provider or model; effort-only changes pass.
    */
   select(selection: Readonly<ModelSelection>): void
+  /**
+   * Read the Session's model lock.
+   * @returns a detached locked route, or undefined when unlocked.
+   */
+  locked(): Readonly<ModelRoute> | undefined
+  /**
+   * Set or lift the Session's model lock by appending one `model/lock` event
+   * when the value changes. From then on {@link current} answers the locked
+   * route (keeping a recorded effort for that same route) and {@link select}
+   * rejects other routes. The caller records why the lock exists in its own
+   * Session events; the Agent stores no other lock state.
+   * @param route - the provider and model every later step uses, or `null` to lift the lock.
+   */
+  lock(route: Readonly<ModelRoute> | null): void
 }
 
 /** Agent-owned access to pending work; concrete storage belongs to the driver. */

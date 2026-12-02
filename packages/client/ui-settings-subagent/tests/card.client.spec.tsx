@@ -13,7 +13,8 @@ import { en } from '../src/client/locales.ts'
 
 afterEach(cleanup)
 
-const t = (key: keyof typeof en) => en[key]
+const t = (key: keyof typeof en, params: Record<string, string> = {}) =>
+  en[key].replace(/\{(\w+)\}/g, (_match, name: string) => params[name] ?? `{${name}}`)
 
 const settled: SettingsFormShell = {
   available: true,
@@ -28,8 +29,11 @@ function field(text: string, rest: Partial<SettingsFieldState> = {}): SettingsFi
   return { text, overridden: false, invalid: false, ...rest }
 }
 
-/** The Plugins page asks a configuration entry for its one-liner or its form; every page renders as `page` unless a test says otherwise. */
-type ConfigView = 'summary' | 'page'
+/**
+ * The Plugins page asks a configuration entry for its one-liner, its value phrase, or its form;
+ * every page renders as `page` unless a test says otherwise.
+ */
+type ConfigView = 'summary' | 'value' | 'page'
 
 function renderSubagent(
   limitState: Partial<SubagentLimitsCardState> = {},
@@ -74,6 +78,24 @@ function renderSubagent(
 function renderSubagentModelSelection(state: Partial<SubagentModelSelectionCardState> = {}, view: ConfigView = 'page') {
   return renderSubagent({ available: false }, state, view).actions
 }
+
+describe('Subagent value phrase', () => {
+  it('states depth and capacity, says off at depth zero, and says nothing while the limits are unavailable or unset', () => {
+    renderSubagent({ maxDepth: field('1'), maxActiveSubagents: field('8') }, {}, 'value')
+    expect(document.body.textContent).toBe('Depth 1 · 8 at once')
+    cleanup()
+
+    renderSubagent({ maxDepth: field('0') }, {}, 'value')
+    expect(document.body.textContent).toBe(en.subagentValueOff)
+    cleanup()
+
+    for (const limits of [{ available: false }, { maxDepth: field('') }, { maxActiveSubagents: field('') }]) {
+      renderSubagent(limits, {}, 'value')
+      expect(document.body.textContent).toBe('')
+      cleanup()
+    }
+  })
+})
 
 describe('Subagent model selection fields', () => {
   it('renders the default-off preference in its staged plugin card', () => {

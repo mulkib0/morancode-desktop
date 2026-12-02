@@ -15,5 +15,6 @@
   "auto.confirm.title": "자동 검토(실험)를 켤까요?",
   "auto.confirm.description": "자동 검토는 샌드박스 없이 실행돼요. 모든 기본 도구 호출과 PTC 내부 호출 전에 현재 에이전트와 같은 모델이 허용 여부를 검토하고, 모델이 거절한 호출은 직접 승인하거나 거절해요. 이 기능은 실험 기능으로, 작업을 잘못 허용하거나 거절할 수 있으며 추가 토큰을 사용해요.",
   "auto.confirm.acknowledge": "이 위험을 이해했고 계속할게요",
-  "auto.confirm.enable": "자동 검토 켜기"
+  "auto.confirm.enable": "자동 검토 켜기",
+  "locked": "선생님이 정했어요"
 }

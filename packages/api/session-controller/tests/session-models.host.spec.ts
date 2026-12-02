@@ -19,13 +19,13 @@ import type {
   LlmModelReasoningInfo, LlmProviderInfo, LlmResolvedModelInfo, StreamChunk,
   UserMessage,
 } from '@deepseek-ai/dsh-llm'
-import SessionStore from '@deepseek-ai/dsh-session'
-import type { SessionId } from '@deepseek-ai/dsh-session'
+import SessionStore, { SESSION_FORMAT_VERSION, SessionId as toSessionId, SessionSeq } from '@deepseek-ai/dsh-session'
+import type { SessionEvent, SessionHeader, SessionId } from '@deepseek-ai/dsh-session'
 import type { SessionPromptRequest, SessionRequestId } from '../src/types.ts'
 import { buildModelCatalog, hasProviderApiKey } from '../src/catalog.ts'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
-import { createSessionTestController, createSessionTestRemote } from './test-remote.ts'
+import { createSessionTestController, createSessionTestRemote, testSessionPersistence } from './test-remote.ts'
 
 function request<P>(payload: P): P {
   return payload
@@ -684,6 +684,117 @@ describe('Web session model selection', () => {
       'session-controller: model selection changed for the Session but the default was not saved: Error: read-only document',
     ])
     await ctx.fiber.dispose()
+  })
+
+  it('accepts only the locked route in a locked Session and never saves it as the default', async () => {
+    const { ctx, agent, sessionId } = await harness()
+    const saved: unknown[] = []
+    const remote = await createSessionTestRemote(ctx, {
+      defaultModelSelection: () => ({ provider: 'deepseek-official', model: 'deepseek-chat' }),
+      saveDefaultModelSelection: (selection) => {
+        saved.push(selection)
+        return Promise.resolve()
+      },
+      cwd: '/tmp',
+    })
+    agent.model.lock({ provider: 'deepseek-official', model: 'deepseek-reasoner' })
+    const before = agent.session.snapshotEvents().length
+    expect(await remote.selectModel(request({ sessionId, provider: 'deepseek-official', model: 'deepseek-chat' }))).toMatchObject({
+      ok: false,
+      error: {
+        code: 'session/model-locked',
+        details: { provider: 'deepseek-official', model: 'deepseek-chat', locked: { provider: 'deepseek-official', model: 'deepseek-reasoner' } },
+      },
+    })
+    expect(agent.session.snapshotEvents()).toHaveLength(before)
+    expectValue(await remote.selectModel(request({
+      sessionId, provider: 'deepseek-official', model: 'deepseek-reasoner', reasoningEffort: 'max',
+    })))
+    expect(agent.model.current()).toEqual({ provider: 'deepseek-official', model: 'deepseek-reasoner', reasoningEffort: 'max' })
+    await Promise.resolve()
+    expect(saved).toEqual([])
+  })
+
+  it('resumes a locked Session on its locked route although the global default names another model', async () => {
+    const { ctx, agent: template } = await harness()
+    onTestFinished(() => ctx.fiber.dispose())
+    const lessonId = toSessionId('locked-lesson')
+    const header: SessionHeader = { version: SESSION_FORMAT_VERSION, id: lessonId, createdAt: 1, isSeeded: false, cwd: '/tmp' }
+    const events: SessionEvent[] = [
+      { type: 'model/lock', seq: SessionSeq(0), time: 1, data: { route: { provider: 'deepseek-official', model: 'deepseek-reasoner' } } },
+    ]
+    ctx.provide('sessionPersistence', testSessionPersistence(ctx, {
+      list: () => Promise.resolve([header]),
+      inspect: (id: SessionId) => Promise.resolve(id === lessonId ? { meta: header, events: [...events] } : undefined),
+    }) as never)
+    const saved: unknown[] = []
+    const remote = await createSessionTestRemote(ctx, {
+      defaultModelSelection: () => ({ provider: 'deepseek-official', model: 'deepseek-chat' }),
+      saveDefaultModelSelection: (selection) => { saved.push(selection); return Promise.resolve() },
+      cwd: '/tmp',
+    })
+    const resumed: SessionId[] = []
+    ctx.agents.setFactory({
+      createAgent: () => Promise.reject(new Error('unexpected create')),
+      async resume(ownerCtx, options) {
+        resumed.push(options.resumeSessionId)
+        const session = ctx.sessions.prepare(options.resumeSessionId, { meta: header, seed: [...events] })
+        const agentOptions = options.agentOptions ?? {}
+        const projection = await ownerCtx.sessionProjections.register(modelSelectionProjectionDefinition)
+        const model = new AgentModel(() => projection.stateOf(session), session, agentOptions)
+        const agent: Agent = { ...template, id: session.id, session, ctx: ownerCtx, options: agentOptions, model }
+        const detach = ctx.effect(() => ctx.sessions.enter(session))
+        ctx.sessions.announce(session)
+        ;(await options.setup?.(ownerCtx, agent))?.commit()
+        const unregister = await ctx.agents.register(agent)
+        return { agent, dispose: async () => { await unregister(); await detach() } }
+      },
+    })
+
+    expect(await remote.selectModel(request({ sessionId: lessonId, provider: 'deepseek-official', model: 'deepseek-chat' }))).toMatchObject({
+      ok: false, error: { code: 'session/model-locked' },
+    })
+    expect(resumed).toEqual([lessonId])
+    const agent = ctx.agents.get(lessonId)!
+    expect(agent.model.current()).toEqual({ provider: 'deepseek-official', model: 'deepseek-reasoner' })
+    // Consumers reading the Agent options (compaction, tool-side routing) see the locked route too.
+    expect({ provider: agent.options.provider, model: agent.options.model, reasoningEffort: agent.options.reasoningEffort })
+      .toEqual({ provider: 'deepseek-official', model: 'deepseek-reasoner', reasoningEffort: undefined })
+    expectValue(await remote.selectModel(request({
+      sessionId: lessonId, provider: 'deepseek-official', model: 'deepseek-reasoner', reasoningEffort: 'max',
+    })))
+    expect(agent.model.current()).toEqual({ provider: 'deepseek-official', model: 'deepseek-reasoner', reasoningEffort: 'max' })
+    agent.model.lock(null)
+    expect(agent.options.model).toBe('deepseek-chat')
+    await Promise.resolve()
+    expect(saved).toEqual([])
+  })
+
+  it('keeps the default effort in Agent options when the lock names the default route', async () => {
+    const { ctx, agent: template } = await harness()
+    onTestFinished(() => ctx.fiber.dispose())
+    const remote = await createSessionTestRemote(ctx, {
+      defaultModelSelection: () => ({ provider: 'deepseek-official', model: 'deepseek-chat', reasoningEffort: ReasoningEffortId('high') }),
+      cwd: '/tmp',
+    })
+    ctx.agents.setFactory({
+      async createAgent(ownerCtx, options) {
+        const session = ctx.sessions.create(options.sessionId)
+        const agentOptions = options.agentOptions ?? {}
+        const projection = await ownerCtx.sessionProjections.register(modelSelectionProjectionDefinition)
+        const model = new AgentModel(() => projection.stateOf(session), session, agentOptions)
+        const agent: Agent = { ...template, id: session.id, session, ctx: ownerCtx, options: agentOptions, model }
+        await options.setup?.(ownerCtx, agent)
+        await ctx.agents.register(agent)
+        return { agent, dispose: () => Promise.resolve() }
+      },
+      resume: () => Promise.reject(new Error('unexpected resume')),
+    })
+    const created = expectValue(await remote.create({ cwd: '/tmp' }))
+    const agent = ctx.agents.get(created.sessionId)!
+    expect(agent.options.reasoningEffort).toBe('high')
+    agent.model.lock({ provider: 'deepseek-official', model: 'deepseek-chat' })
+    expect(agent.options.reasoningEffort).toBe('high')
   })
 
   it('admits saved selections without querying the advisory model catalog', async () => {

@@ -1,12 +1,24 @@
 /** Declarative preset configuration and YAML validation. */
 import type { EntryOptions, JsExpr } from '@deepseek-ai/cordis-plugin-loader'
+import type { PresetLocalizedText } from './display.ts'
 
 /** Identity, display fields and child Cordis plugins of one preset. */
 export interface PresetDefinition {
   readonly id: string
   readonly name?: string
   readonly description?: string
+  /** Name per display language; a surface that knows its language prefers it over `name`. */
+  readonly localizedName?: PresetLocalizedText
+  /** Description per display language; a surface that knows its language prefers it over `description`. */
+  readonly localizedDescription?: PresetLocalizedText
   readonly order?: number
+  /**
+   * Keep the preset out of selection: roster rows carry `hidden: true` so pickers omit it,
+   * Remote `select` and Session creation refuse it by id, and a saved default naming it
+   * falls back to the deployment default. Host callers such as `agentPresets.lock()`
+   * still compose it. Omitted means listed.
+   */
+  readonly hidden?: boolean
   readonly plugins: readonly (Omit<EntryOptions, 'id' | 'disabled'> & { id?: string; disabled?: EntryOptions['disabled'] | JsExpr })[]
 }
 

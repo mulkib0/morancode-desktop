@@ -22,7 +22,7 @@ function NoConversationWidthControls() {
 export function ConversationContent(props: ConversationContentProps) {
   const {
     sessionId, phase, hero, useSession, useSessions, useSessionStatus,
-    useWorkspaces, useInput, useComposerBlock, renderSlot, renderSlotChain,
+    useWorkspaces, useInput, useComposerBlock, useComposerPlaceholder, useClaimedStart, renderSlot, renderSlotChain,
     selectWorkspace, t, useFactorySlot,
   } = props
   const session = useSession(snapshot => snapshot)
@@ -37,6 +37,9 @@ export function ConversationContent(props: ConversationContentProps) {
   // A plugin this package cannot import (ui-model-selection) says this session cannot
   // send; its reason is already localized by whoever raised it.
   const composerBlock = useComposerBlock(block => block)
+  // A plugin's own placeholder for a live composer (ctx.conversation.placeholders).
+  const pluginPlaceholder = useComposerPlaceholder(text => text)
+  const claimedStart = useClaimedStart(claimed => claimed)
 
   const [pickerOpen, setPickerOpen] = useState(false)
   const [pendingWorkspaceId, setPendingWorkspaceId] = useState<WorkspaceId | undefined>()
@@ -159,7 +162,9 @@ export function ConversationContent(props: ConversationContentProps) {
         // block keeps the model seat live because choosing a model is how the
         // user clears it.
         ? { blocked: composerBlock, placeholder: composerBlock.reason }
-        : hero ? { placeholder: t('placeholder.hero') } : {}),
+        : hero
+          ? { placeholder: t('placeholder.hero') }
+          : pluginPlaceholder === undefined ? {} : { placeholder: pluginPlaceholder }),
   })
 
   const composerBar = (
@@ -200,6 +205,9 @@ export function ConversationContent(props: ConversationContentProps) {
       {renderSlot('conversation.hero.frame', { hero: hero && props.variant !== 'embedded' }, {
         children: (
           <div className={css.scrollBody} data-conversation-scroll="">
+            {sessionId !== undefined && claimedStart
+              ? <div className={css.startBody} data-conversation-start-body="">{renderSlot('conversation.start.body', {})}</div>
+              : null}
             {sessionId === undefined ? null : <Views />}
             {composerSeat}
           </div>

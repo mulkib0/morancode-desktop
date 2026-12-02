@@ -2,6 +2,7 @@
 
 import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
 import { continuationProjectionDefinition, type ContinuationState } from './continuation.ts'
+import { PromptAdmission } from './prompt-admission.ts'
 
 import { modelAvailable } from './catalog.ts'
 import { randomUUID } from 'node:crypto'
@@ -95,6 +96,9 @@ export class SessionCommandController {
 
   private continuation!: ProjectionHandle<ContinuationState>
 
+  /** Policies every prompt passes before it enters an Agent inbox. */
+  readonly admission = new PromptAdmission()
+
   /** Register complete-history empty-prompt eligibility. @returns when command admission is ready. */
   async initialize(): Promise<void> {
     this.continuation = await this.ctx.sessionProjections.register(continuationProjectionDefinition)
@@ -115,9 +119,11 @@ export class SessionCommandController {
    * Create one ordinary Session for a new conversation, reusing the named
    * blank Session while it is an unarchived member of the requested Workspace.
    * @param request - optional blank Session to reuse, location, and Agent preset.
+   * @param options - `listedPresetOnly` for a Remote caller, which may name a hidden preset only to reopen the
+   *   named blank Session that records it.
    * @returns the created or reused Session identity and its preset when configured.
    */
-  async create(request: SessionCreateRequest): Promise<SessionCreateValue> {
+  async create(request: SessionCreateRequest, options: { readonly listedPresetOnly?: boolean } = {}): Promise<SessionCreateValue> {
     if (request.workspaceId !== undefined && request.cwd !== undefined) {
       throw new RemoteError('gateway/bad-request', 'session.create accepts workspaceId or cwd, not both', {})
     }
@@ -139,6 +145,7 @@ export class SessionCommandController {
         ...(request.agentPreset === undefined ? {} : { agentPreset: request.agentPreset }),
         reusable: sessionId => !this.ctx.workspaceRegistry.archivedSessionIds.includes(sessionId)
           && (workspace === undefined || workspace.sessionIds.includes(sessionId)),
+        ...(options.listedPresetOnly === true ? { listedPresetOnly: true } : {}),
       })
     } catch (error) {
       this.rejectCreation(error)
@@ -160,12 +167,23 @@ export class SessionCommandController {
 
   /**
    * Validate and record one Session model selection; save the default in the background.
+   * A Session with a model lock accepts only its locked route (an effort change)
+   * and never saves the default, so a locked lesson cannot change later Sessions.
    * @param request - Session identity and requested model selection.
    * @returns the normalized selection recorded for the Session, without waiting for default persistence.
+   * @throws `RemoteError` `session/model-locked` when the Session is locked to another provider or model.
    */
   async selectModel(request: SessionSelectModelRequest): Promise<SessionSelectModelValue> {
     const agent = await this.resolveAgent(request.sessionId)
     return this.agents.serializeImageAdmission(agent, async () => {
+      const locked = agent.model.locked()
+      if (locked !== undefined && (locked.provider !== request.provider || locked.model !== request.model)) {
+        throw new RemoteError(
+          'session/model-locked',
+          `session "${request.sessionId}" is locked to model "${locked.provider}/${locked.model}"`,
+          { provider: request.provider, model: request.model, locked: { provider: locked.provider, model: locked.model } },
+        )
+      }
       try {
         await this.requireModel(request)
         const selected: AgentModelSelection = {
@@ -177,11 +195,13 @@ export class SessionCommandController {
         }
         await this.ctx.llm.resolveCallConfig(selected)
         agent.model.select(selected)
-        void this.ctx.agentDefaultModel.saveSelection(selected).catch((error: unknown) => {
-          this.ctx.logger.warn(
-            `session-controller: model selection changed for the Session but the default was not saved: ${String(error)}`,
-          )
-        })
+        if (locked === undefined) {
+          void this.ctx.agentDefaultModel.saveSelection(selected).catch((error: unknown) => {
+            this.ctx.logger.warn(
+              `session-controller: model selection changed for the Session but the default was not saved: ${String(error)}`,
+            )
+          })
+        }
         return { selected: { ...selected } }
       } catch (error) {
         if (remoteErrorOf(error) !== undefined) throw error
@@ -317,10 +337,13 @@ export class SessionCommandController {
    * @param request - Session identity, prompt content, and delivery mode.
    * @param source - caller metadata recorded on the accepted ordinary or retry user message.
    * @returns acknowledgement that the Agent accepted the prompt.
+   * @throws `RemoteError` `session/prompt-refused` when a registered admission policy refuses it,
+   *   checked before attachment admission and again where the prompt enters the inbox.
    */
   async prompt(request: SessionPromptRequest, source: MessageSource): Promise<SessionPromptValue> {
     const agent = await this.resolveAgent(request.sessionId)
     if (this.hasPromptRequest(agent.session, request.requestId)) return { accepted: true }
+    this.admission.check({ session: agent.session, source })
     if (request.content.length === 0) {
       try {
         return await agent.runMaintenance(() => {
@@ -329,6 +352,7 @@ export class SessionCommandController {
             || inbox.nextTurn.length > 0 || inbox.nextStep.some(message => message.source.kind === 'user')) {
             throw new RemoteError('session/agent-busy', 'generation continuation is unavailable', { reason: 'NO_CONTINUABLE_FAILURE_OR_PENDING_INPUT' })
           }
+          this.admission.check({ session: agent.session, source })
           agent.followup(createUserMessage({ content: [], source }))
           return Promise.resolve({ accepted: true as const })
         })
@@ -369,6 +393,7 @@ export class SessionCommandController {
             { sessionId: agent.id },
           )
         }
+        this.admission.check({ session: agent.session, source })
         using binding = this.ctx.fileUploads.bindPrompt(agent, admission.receiptIds, request.requestId)
         if (request.mode === 'steer') agent.steer(message)
         else agent.followup(message)

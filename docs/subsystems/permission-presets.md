@@ -63,6 +63,12 @@ interface PresetOption {
   value: string
   /** The display label. */
   name: string
+  /**
+   * The sandbox mode the preset applies (the `dsh-sandbox` `SandboxMode`
+   * vocabulary); omitted for derived `custom`. Clients compare it with
+   * {@link PermissionSelection.ceiling} to disable presets the session cannot use.
+   */
+  sandbox?: 'read-only' | 'workspace-write' | 'danger-full-access'
   /** One user-facing sentence on what the value means; omitted when not configured. */
   description?: string
 }
@@ -136,6 +142,8 @@ optionOf(name: string): PresetOption
  * setter. Selecting the effective preset again appends nothing.
  * @param session - the session the switch belongs to.
  * @param name - the preset to switch to; unknown names throw.
+ * @throws `SandboxCeilingError` (`SANDBOX_CEILING_EXCEEDED`) before appending anything when the
+ *   preset's sandbox mode exceeds the session's `sandbox/ceiling`.
  */
 set(session: Session, name: string): void
 ```

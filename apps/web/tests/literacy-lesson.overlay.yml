@@ -1,0 +1,15 @@
+# 시나리오 patch(`apps/web/tests/literacy-lesson.e2e.ts`): AI 리터러시 수업 런타임을 Web 조립에 올린다.
+# 수업 루트는 scaffold가 고정한 `DSH_HOME`(격리 harness home) 아래에 두어 기록 세션의 경로가 `{{harnessHome}}`으로 바뀐다.
+# 역할은 학생으로 고정하고, 수업 모델은 재생 제공자(`deepseek-official`)의 `deepseek-v4-flash` 하나만 허락한다.
+- insert:
+    - id: moran-literacy
+      name: '@morancode/literacy'
+      config:
+        moranHome: !!js "process.env.DSH_HOME + '/literacy/moran'"
+        lessonsRoot: !!js "process.env.DSH_HOME + '/literacy/teacher'"
+        studentLessonsRoot: !!js "process.env.DSH_HOME + '/literacy/student'"
+        roleOverride: student
+        runtime:
+          modelProvider: deepseek-official
+          allowedModels:
+            - deepseek-v4-flash

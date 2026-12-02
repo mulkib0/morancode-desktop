@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "DeepSeek 채팅 가져오기",
-    "description": "새 대화 버튼 옆의 버튼으로 DeepSeek 웹사이트에서 내보낸 채팅 ZIP 파일을 올리면, 각 채팅이 선택한 작업 폴더의 대화로 저장돼요.",
+    "description": "DeepSeek 웹사이트에서 내보낸 채팅 ZIP 파일을 올리면, 채팅마다 고른 작업 폴더의 대화로 저장해요.",
     "detail": "docs/DETAIL.md"
   }
 }

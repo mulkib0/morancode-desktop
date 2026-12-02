@@ -1,0 +1,11 @@
+# 개발 overlay: 반 서비스 제공자를 moran.school에서 로컬 파일 제공자로 바꾼다.
+# 쓰기: pnpm dsh web --patch packages/moran/desktop-models/moran.patch.yml --patch packages/moran/literacy-local/dev.patch.yml
+# 선생님 실행과 학생 실행이 같은 루트를 함께 써야 흐름이 이어진다. 루트는 MORAN_LITERACY_LOCAL_ROOT(절대 경로)로 정하고,
+# 없으면 <DSH_HOME>/literacy-local이다. 역할은 moran.school 계정 또는 moran-literacy 행의 roleOverride를 따른다.
+- id: moran-literacy-classroom
+  disabled: true
+- insert:
+    - id: moran-literacy-local
+      name: '@morancode/literacy-local'
+      config:
+        root: !!js "process.env.MORAN_LITERACY_LOCAL_ROOT || undefined"

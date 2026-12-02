@@ -1,0 +1,15 @@
+permission: workspace-write
+tools:
+  read-files: true
+  write-files: true
+  preview: true
+  web-search: false
+  run-commands: false
+model: deep
+holdAnswers: false
+teacherView: conversation
+alerts:
+  risk: true
+  repeatedAnswer: false
+  idleMinutes: 10
+  helpRequest: true

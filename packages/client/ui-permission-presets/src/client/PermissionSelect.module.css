@@ -33,6 +33,12 @@
   cursor: default;
 }
 
+/* A sandbox ceiling keeps the current mode readable; only the cursor says it is fixed. */
+.trigger[data-pinned] {
+  color: var(--dsw-alias-label-secondary);
+  cursor: not-allowed;
+}
+
 .triggerIcon {
   display: inline-flex;
   flex: 0 0 auto;

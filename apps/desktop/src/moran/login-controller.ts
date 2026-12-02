@@ -1,6 +1,6 @@
 /**
  * 환영 창 한 개가 쓰는 MoRan 기기 로그인 상태 기계.
- * 순서: 코드 요청 → 브라우저 열기 → 승인 폴링 → 세션 조회 → (학생이면 새 토큰을 끊고 거절) → 이전 토큰 끊기 → `credentials.json` 쓰기.
+ * 순서: 코드 요청 → 브라우저 열기 → 승인 폴링 → 세션 조회 → (교사·학생이 아니면 새 토큰을 끊고 거절) → 이전 토큰 끊기 → `credentials.json` 쓰기.
  * 렌더러에는 `WelcomeLoginView`만 보낸다. 토큰과 `device_code`는 이 모듈 밖으로 나가지 않는다.
  */
 
@@ -15,6 +15,7 @@ import {
   pollDeviceToken,
   requestDeviceCode,
   revokeMoranToken,
+  type MoranDeviceFlowErrorCode,
   type PollDeviceTokenOptions,
 } from './device-flow.ts'
 
@@ -42,34 +43,39 @@ interface ActiveAttempt {
   link?: string
 }
 
+/** 로그에 남길 오류 글. 원인 객체(요청 정보가 남을 수 있다)는 남기지 않는다. */
+function describeError(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}
+
+/** 기기 로그인 실패 코드별 화면 실패 코드. 만료·취소는 `run`이 먼저 다른 상태로 보인다. */
+const LOGIN_ERROR_CODES: Record<MoranDeviceFlowErrorCode, MoranLoginErrorCode> = {
+  access_denied: 'access-denied',
+  classroom_inactive: 'classroom-inactive',
+  rate_limited: 'rate-limited',
+  endpoint_retired: 'outdated',
+  network: 'network',
+  expired_token: 'server',
+  invalid_grant: 'server',
+  server: 'server',
+  cancelled: 'server',
+}
+
 function errorCodeOf(error: unknown): MoranLoginErrorCode {
-  if (!(error instanceof MoranDeviceFlowError)) return 'server'
-  switch (error.code) {
-    case 'access_denied': return 'access-denied'
-    case 'classroom_inactive': return 'classroom-inactive'
-    case 'rate_limited': return 'rate-limited'
-    case 'endpoint_retired': return 'outdated'
-    case 'network': return 'network'
-    case 'expired_token':
-    case 'invalid_grant':
-    case 'server':
-    case 'cancelled':
-      return 'server'
-  }
+  return error instanceof MoranDeviceFlowError ? LOGIN_ERROR_CODES[error.code] : 'server'
 }
 
 /** 한 번에 한 시도만 진행한다. 새로 시작하면 앞 시도를 취소한다. */
 export class MoranLoginController {
   private attempt: ActiveAttempt | undefined
   private readonly options: MoranLoginControllerOptions
-  private resolveSignedIn: (account: MoranActiveAccount) => void = () => {}
-  /** 교사 계정 로그인이 `credentials.json`에 저장되면 풀린다. */
-  readonly signedIn: Promise<MoranActiveAccount>
+  private readonly signedInResolvers = Promise.withResolvers<MoranActiveAccount>()
+  /** 허용된 역할(`MORAN_ALLOWED_ROLES`)의 로그인이 `credentials.json`에 저장되면 풀린다. */
+  readonly signedIn: Promise<MoranActiveAccount> = this.signedInResolvers.promise
 
   /** @param options - 서버·파일·창과 닿는 함수. */
   constructor(options: MoranLoginControllerOptions) {
     this.options = options
-    this.signedIn = new Promise((resolve) => { this.resolveSignedIn = resolve })
   }
 
   /** @returns 지금 상태. */
@@ -127,6 +133,7 @@ export class MoranLoginController {
 
   private async run(attempt: ActiveAttempt): Promise<void> {
     const { publicUrl, fetchImpl } = this.options
+    const fetchOption = fetchImpl === undefined ? {} : { fetchImpl }
     const signal = attempt.abort.signal
     const now = this.options.now ?? Date.now
     let token: string | undefined
@@ -134,7 +141,7 @@ export class MoranLoginController {
     try {
       const authorization = await requestDeviceCode({
         publicUrl, signal,
-        ...(fetchImpl === undefined ? {} : { fetchImpl }),
+        ...fetchOption,
         ...(this.options.clientName === undefined ? {} : { clientName: this.options.clientName }),
       })
       attempt.link = authorization.verification_uri_complete
@@ -153,23 +160,25 @@ export class MoranLoginController {
         intervalSeconds: authorization.interval,
         expiresInSeconds: authorization.expires_in,
         now,
-        ...(fetchImpl === undefined ? {} : { fetchImpl }),
+        ...fetchOption,
         ...(this.options.sleep === undefined ? {} : { sleep: this.options.sleep }),
       })
       token = response.access_token
       this.update(attempt, { phase: 'exchanging' })
-      const session = await fetchMoranSession({ publicUrl, token, signal, ...(fetchImpl === undefined ? {} : { fetchImpl }) })
-      const account = decideMoranStartup({
+      const session = await fetchMoranSession({ publicUrl, token, signal, ...fetchOption })
+      const role = session.user.role
+      const account = role === null ? undefined : decideMoranStartup({
         version: 1, token, publicUrl,
         username: session.user.username,
-        role: session.user.role,
+        role,
         ...(response.moran?.name ? { name: response.moran.name } : {}),
         ...(session.organization === null ? {} : { organization: session.organization.name }),
+        ...(session.classroom === null ? {} : { classroom: session.classroom }),
         savedAt: '',
       })
-      if (account.kind !== 'ready') {
-        // 학생 계정은 새 토큰을 끊고 CLI가 쓰는 기존 credentials.json을 덮지 않는다. 끊은 뒤에 거절 화면을 보인다.
-        await revokeMoranToken({ publicUrl, token, ...(fetchImpl === undefined ? {} : { fetchImpl }) })
+      if (account?.kind !== 'ready') {
+        // 열 수 없는 계정은 새 토큰을 끊고 CLI가 쓰는 기존 credentials.json을 덮지 않는다. 끊은 뒤에 거절 화면을 보인다.
+        await revokeMoranToken({ publicUrl, token, ...fetchOption })
         token = undefined
         this.update(attempt, { phase: 'failed', errorCode: 'role-denied' })
         return
@@ -179,7 +188,7 @@ export class MoranLoginController {
       const previous = readMoranCredentials(this.options.credentialsPath)
       if (previous !== undefined && previous.token !== token) {
         // CLI와 같이 덮이는 이전 토큰을 서버에서도 끊는다. 실패해도 새 로그인은 막지 않는다.
-        await revokeMoranToken({ publicUrl: previous.publicUrl, token: previous.token, ...(fetchImpl === undefined ? {} : { fetchImpl }) })
+        await revokeMoranToken({ publicUrl: previous.publicUrl, token: previous.token, ...fetchOption })
       }
       try {
         writeMoranCredentials({
@@ -188,28 +197,30 @@ export class MoranLoginController {
           role: account.account.info.role,
           ...(account.account.info.name === null ? {} : { name: account.account.info.name }),
           ...(account.account.info.organization === null ? {} : { organization: account.account.info.organization }),
+          ...(session.user.id === '' ? {} : { userId: session.user.id }),
+          ...(session.classroom === null ? {} : { classroom: session.classroom }),
         }, this.options.credentialsPath)
       } catch (error) {
-        console.error('moran login: could not save credentials', error instanceof Error ? error.message : String(error))
+        console.error('moran login: could not save credentials', describeError(error))
         this.update(attempt, { phase: 'failed', errorCode: 'storage' })
         return
       }
       stored = true
       this.update(attempt, { phase: 'succeeded' })
-      this.resolveSignedIn(account.account)
+      this.signedInResolvers.resolve(account.account)
     } catch (error) {
       if (signal.aborted || (error instanceof MoranDeviceFlowError && error.code === 'cancelled')) {
         if (attempt.view.phase !== 'cancelled') this.update(attempt, { phase: 'cancelled' })
       } else if (error instanceof MoranDeviceFlowError && error.code === 'expired_token') {
         this.update(attempt, { phase: 'expired' })
       } else {
-        console.error('moran login: sign-in failed', error instanceof Error ? error.message : String(error))
+        console.error('moran login: sign-in failed', describeError(error))
         this.update(attempt, { phase: 'failed', errorCode: errorCodeOf(error) })
       }
     } finally {
       if (token !== undefined && !stored) {
         // 저장하지 않은 토큰(학생, 취소, 세션 조회 실패)은 서버에 남기지 않는다.
-        await revokeMoranToken({ publicUrl, token, ...(fetchImpl === undefined ? {} : { fetchImpl }) })
+        await revokeMoranToken({ publicUrl, token, ...fetchOption })
       }
     }
   }

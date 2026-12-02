@@ -1017,6 +1017,7 @@ export const FOUNDATION_TYPE_NAMES: ReadonlySet<string> = new Set([
   'ReadonlyMap',
   'ReadonlySet',
   'Request',
+  'RequestInit',
   'Response',
   'IncomingMessage',
   'ServerResponse',
@@ -1031,6 +1032,13 @@ export const TYPE_LINK_EXEMPTIONS: Readonly<Record<string, string>> = {
   ActionCardResult: 'packages/experimental/action-cards/README.md',
   ActionCardView: 'packages/experimental/action-cards/README.md',
   RecommendationDetails: 'packages/experimental/plugin-recommendations/README.md',
+  LiteracyRelayEnvelope: 'packages/moran/literacy/README.md',
+  LessonDetail: 'packages/moran/literacy/README.md',
+  LessonId: 'packages/moran/literacy/README.md',
+  LessonListing: 'packages/moran/literacy/README.md',
+  LiteracyAccount: 'packages/moran/literacy/README.md',
+  MoranAccountSnapshot: 'packages/moran/desktop-models/README.md',
+  PromptAdmissionPolicy: 'prompt admission policies are owned by packages/api/session-controller/README.md',
   DeepseekChatImportLimits: 'upload limits returned to the browser are owned by packages/experimental/deepseek-chat-import/src/types.ts',
   ProductEvent: 'Desktop event fields are owned by packages/client/product-analytics/README.md and src/events.ts',
   ConnectionFetchHandler: 'shared Fetch dispatch is owned by packages/client/connection/src/rpc.ts',
@@ -1157,6 +1165,16 @@ export const TYPE_LINK_EXEMPTIONS: Readonly<Record<string, string>> = {
   AgentTerminalRequest: 'Agent terminal allocation fields are owned by packages/api/terminal-controller/README.md',
   TerminalScreenRequest: 'Browser terminal screen reads are owned by packages/api/terminal-controller/README.md',
   TerminalScreenPage: 'Browser terminal screen reads are owned by packages/api/terminal-controller/README.md',
+}
+
+/**
+ * MoRanCode 포크 전용 패키지(`packages/moran/**`, private, 릴리스 구성원 아님)는 `cordis_inspect` 카탈로그,
+ * 서브시스템 페이지, 문서 그래프(`gen-doc-graphs`)에 싣지 않는다. 그 계약은 각 패키지의 한국어 README가 맡는다.
+ * @param source - repository-relative declaration path.
+ * @returns whether the declaration belongs to a fork-only package.
+ */
+export function isForkPackageSource(source: string): boolean {
+  return source.startsWith('packages/moran/')
 }
 
 /** Repository data policy consumed by the Cordis catalog projector. */
@@ -1371,13 +1389,18 @@ export function walkPartitionProblems(input: WalkPartitionInput, maps: WalkParti
  * @returns `[repo-relative path, exact content]` for every generated artifact.
  */
 export function computeOutputs(): [string, string][] {
-  const { projector, model } = projectCordisCatalog(root, CORDIS_CATALOG_POLICY)
+  const { projector, model: projected } = projectCordisCatalog(root, CORDIS_CATALOG_POLICY)
+  const model = {
+    services: projected.services.filter(entry => !isForkPackageSource(entry.source)),
+    events: projected.events.filter(entry => !isForkPackageSource(entry.source)),
+  }
   const services = [...model.services]
   const events = [...model.events]
 
   const declaredKeys = new Map<string, string>()
   const declaredEvents = new Map<string, string>()
   for (const { rel, sf, body } of contextMergeFiles(root, ['packages/*/*/src/**/*.ts', 'packages/*/*/src/**/*.tsx'])) {
+    if (isForkPackageSource(rel)) continue
     for (const key of contextKeyMap(body, sf).keys()) {
       if (!declaredKeys.has(key)) declaredKeys.set(key, rel)
     }

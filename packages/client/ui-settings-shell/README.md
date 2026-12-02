@@ -25,7 +25,7 @@ Open **Plugins** in the sidebar and select **Shell** in the Official group to se
 <a id="use-this-package"></a>
 ## Use this package
 
-The **Shell** card in the Official group opens the page. **Command timeout (ms)** ends a command that runs longer; **Output cap per stream (bytes)** spills output beyond it to a temporary file. Both render the effective value — the user's override over the composed default — and a field the user overrode carries an **Overridden** badge with **Reset to default** beside it. Nothing is written until **Save**; leaving the page drops the drafts, an empty field saves as a reset, and text that is not a number blocks the save and says so under the field.
+The **Shell** card in the Official group ends with both limits in the units people read, such as `2 min · 64 KB`, and opens the page. **Command timeout** ends a command that runs longer; **Output cap per stream** spills output beyond it to a temporary file. Each is a row of choices — 30 s to 30 min, and 16 KB to 1 MB in decimal kilobytes — with the effective value checked: the user's override over the composed default. A stored value outside the choices appears as its own checked choice in order, so the page never hides what the field holds. Arrow keys move the choice. A field the user overrode carries an **Overridden** badge with **Reset to default** beside it. Nothing is written until **Save**; leaving the page drops the drafts, and a stored draft that is not a number leaves every choice unchecked and blocks the save.
 
 -----
 

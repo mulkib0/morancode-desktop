@@ -47,6 +47,18 @@ The Web definitions come from the `dsh-web-app` bundle. Definitions are ordinary
 
 The registry writes no declarations. The `read` Remote renders one declaration’s child list back as entry-list YAML (`!!js` conditions included) so a client can show what a preset composes; nothing accepts YAML back. A new preset or an override of a shipped one is a bundle patch: an `insert` of a `@deepseek-ai/dsh-agent-preset` row, or a patch keyed by that row’s id, installed into the profile with `plugin_manager`; Creator mode authors such bundles in conversation.
 
+### Locking a preset
+
+`await ctx.agentPresets.lock(agent, id | null)` fixes the Session's preset with one `agent-preset/lock` event when the value changes; on a blank Session whose recorded preset differs it first switches through `select()`. While locked, `select()` rejects another preset with `agent-preset/locked` (details carry `locked`) even before the first turn. `lockedOf(session)` reads the lock, and the `agentPresetLock` projection (`string | null`) carries it to clients. The caller records why the lock exists in its own Session events.
+
+### Hidden presets
+
+A definition with `hidden: true` stays out of selection for every Session that does not already run it. Its roster row carries `hidden: true`, so clients leave it out of pickers while a Session that runs or is locked to it can still show its name. A Remote `agentPresets.select` or `session.create` that names it fails with `agent-preset/not-found`, whose `available` list omits hidden presets; `requireListed(id)` is that check. A saved `selectedDefault` naming a hidden preset resolves to the deployment `default`. Host callers such as `lock()` and a composing plugin's own `session.create` still compose it; a Remote call counts only when it is addressed to the checking service (`ctx.invocation.service`).
+
+### Per-language display copy
+
+A plugin preset whose name and description depend on the display language publishes `localizedName` and `localizedDescription` beside `name` and `description`: each maps lowercase locale ids to text and must include `en`. Roster rows carry both maps unchanged, because the Host does not know the client's language. `presetDisplayText(preset, t, resolve)` from `./display` picks the active language's entry when the surface passes `resolve`; without it, the plain field wins and the English entry fills a missing one. A shipped preset id that publishes either name field owns its copy instead of the built-in dictionary keys.
+
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
@@ -97,6 +109,7 @@ Existing Agents retain their plugins and prompts. New Agents build their prefixe
 <a id="known-limitations-and-deferred-work"></a>
 
 - Presets are not security sandboxes: YAML and plugins can execute Host code. A user override replaces the complete child list and does not automatically merge future changes to the builtin list. Old revision implementations are not retained across process restarts.
+- **Delegated children do not inherit the lock** — a delegation tool may start a child under another preset or model; neither `agent-preset/lock` nor `model/lock` is copied into the child log. Compositions that lock a Session leave delegation tools out of its preset.
 
 <a id="dev-note"></a>
 ### Dev Note

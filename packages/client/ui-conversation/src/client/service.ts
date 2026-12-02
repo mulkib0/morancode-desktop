@@ -26,7 +26,8 @@ import type {
 } from './contract/slots.ts'
 import type { QueueAction } from '@deepseek-ai/dsh-api-session-controller/types'
 import type { MessageId } from '@deepseek-ai/dsh-llm/brand'
-import type { ComposerBlocks } from './contract/composer-blocks.ts'
+import type { ComposerBlocks, ComposerPlaceholders, ComposerRefusals } from './contract/composer-blocks.ts'
+import type { ConversationStarts } from './contract/conversation-starts.ts'
 import type {
   DraftAttachmentId, DraftAttachmentSerializationResult, SessionInputResolver, SubmitAttachment, SubmitOutcome,
 } from './contract/input.ts'
@@ -45,6 +46,21 @@ export interface IConversation {
    * cannot import makes a session's input inert with its own reason.
    */
   readonly blocks: ComposerBlocks
+  /**
+   * The per-session claimed-start registry: how a plugin that draws a blank
+   * Session's start itself keeps the shell from showing the home Hero.
+   */
+  readonly starts: ConversationStarts
+  /**
+   * The per-session composer-placeholder registry: how a plugin replaces a
+   * live composer's default placeholder with its own localized text.
+   */
+  readonly placeholders: ComposerPlaceholders
+  /**
+   * The prompt-refusal claim registry: how a plugin that explains its own Host
+   * refusal reason keeps the composer from announcing it a second time.
+   */
+  readonly refusals: ComposerRefusals
   /**
    * Send a prompt into the caller scope's session (queued turn).
    * @param text - prompt text, sent verbatim as one text block.
@@ -155,6 +171,12 @@ export class ConversationController extends Service implements IConversation {
   readonly input: SessionInputResolver
   /** The per-session composer-block registry. */
   readonly blocks: ComposerBlocks
+  /** The per-session claimed-start registry. */
+  readonly starts: ConversationStarts
+  /** The per-session composer-placeholder registry. */
+  readonly placeholders: ComposerPlaceholders
+  /** The prompt-refusal claim registry. */
+  readonly refusals: ComposerRefusals
   /** Live upload state per draft that uploads when added: every file draft and every uploaded image draft. */
   readonly fileUploads: SnapshotStore<Record<string, DraftFileUpload>> = createSnapshotStore<Record<string, DraftFileUpload>>({})
   private readonly draftAttachments = new Map<DraftAttachmentId, ComposerAttachment>()
@@ -173,18 +195,24 @@ export class ConversationController extends Service implements IConversation {
   /**
    * @param ctx - owning root context (the plugin apply context; the service
    * registers itself and follows that fiber's lifetime).
-   * @param config - carries the SessionInputResolver and composer-block registry
-   * constructed by the plugin apply (the same instances the slot inject
-   * factories close over).
+   * @param config - carries the SessionInputResolver, composer-block registry,
+   * claimed-start registry, composer-placeholder registry, and prompt-refusal claim registry constructed by the plugin apply (the same
+   * instances the slot inject factories close over).
    */
   constructor(ctx: Context, config: {
     input: SessionInputResolver
     blocks: ComposerBlocks
+    starts: ConversationStarts
+    placeholders: ComposerPlaceholders
+    refusals: ComposerRefusals
     maxConcurrentFileUploads: number
   }) {
     super(ctx, 'conversation')
     this.input = config.input
     this.blocks = config.blocks
+    this.starts = config.starts
+    this.placeholders = config.placeholders
+    this.refusals = config.refusals
     this.maxConcurrentFileUploads = config.maxConcurrentFileUploads
     ctx.effect(() => async () => {
       const operations = [...this.fileUploadOperations.values()]

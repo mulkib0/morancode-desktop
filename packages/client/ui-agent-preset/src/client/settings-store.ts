@@ -11,7 +11,7 @@ import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-api-remotes/client'
 import { createSnapshotStore, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { AgentPresetRoster } from '@deepseek-ai/dsh-agent-preset-registry/types'
-import { isBuiltInPreset } from './locales.ts'
+import { isBuiltInPreset, type PresetLocalizedText } from './locales.ts'
 
 /** The agent-preset settings namespace on the host wire. */
 export const AGENT_PRESET_SETTINGS_NS = 'agent-preset-registry'
@@ -44,6 +44,24 @@ export interface AgentPresetOption {
   name?: string
   /** One sentence on what the preset is for. */
   description?: string
+  /** Name per display language, absent when the preset published none. */
+  localizedName?: PresetLocalizedText
+  /** Description per display language, absent when the preset published none. */
+  localizedDescription?: PresetLocalizedText
+  /**
+   * Present when the preset keeps itself out of selection (a lesson preset): menus omit it,
+   * while the label and a locked chip still name it for the Session that runs it.
+   */
+  hidden?: true
+}
+
+/**
+ * Whether an option belongs in a selection menu.
+ * @param option - roster entry or option.
+ * @returns false for a preset that keeps itself out of selection.
+ */
+export function isListed(option: { readonly hidden?: true }): boolean {
+  return option.hidden !== true
 }
 
 /** Whether a shipped preset requires the Coding Tools preference.
@@ -117,12 +135,15 @@ export async function beginRosterRead<S extends { status: string; error: string 
  * @returns one option per selectable preset, in roster order.
  */
 export function presetOptions(
-  presets: readonly { id: string; name?: string; description?: string; broken?: string }[],
+  presets: readonly Omit<RosterPreset, 'isDefault'>[],
 ): AgentPresetOption[] {
   return presets.filter(preset => preset.broken === undefined).map(preset => ({
     id: preset.id,
     ...preset.name === undefined ? {} : { name: preset.name },
     ...preset.description === undefined ? {} : { description: preset.description },
+    ...preset.localizedName === undefined ? {} : { localizedName: preset.localizedName },
+    ...preset.localizedDescription === undefined ? {} : { localizedDescription: preset.localizedDescription },
+    ...preset.hidden === true ? { hidden: true as const } : {},
   }))
 }
 

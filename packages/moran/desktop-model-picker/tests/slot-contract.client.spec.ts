@@ -55,7 +55,10 @@ afterEach(async () => {
   Reflect.deleteProperty(window, 'moran')
 })
 
-async function bench(catalog: ModelCatalog = CATALOG) {
+async function bench(
+  catalog: ModelCatalog = CATALOG,
+  projected: unknown = { lastUsed: null, next: { provider: 'moran', model: 'deep' } },
+) {
   const root = new Context()
   let ctx: Context | undefined
   const owner = root.plugin((owned: Context) => { ctx = owned })
@@ -77,7 +80,7 @@ async function bench(catalog: ModelCatalog = CATALOG) {
   }
   ctx.provide('remote', remote as never)
   ctx.reflect.provide('remote.session', sessionRemote)
-  const projection = { subscribe: () => () => {}, getSnapshot: () => ({ lastUsed: null, next: { provider: 'moran', model: 'deep' } }) }
+  const projection = { subscribe: () => () => {}, getSnapshot: () => projected }
   ctx.provide('sessions', {
     binding: (id: string) => id === 'parent' ? { session: { projections: { faceOf: () => projection } } } : undefined,
     subagentAddress: (id: string) => id === 'child' ? { parentSessionId: 'parent', childSessionId: id } : undefined,
@@ -169,6 +172,25 @@ describe('desktop-model-picker slot contract', () => {
     await ui.onSelect(options[0]!, { sessionId: 'parent' } as never)
     expect(b.sessionRemote.selectModel).toHaveBeenCalledWith({ sessionId: 'parent', provider: 'moran', model: 'ultrafast' })
   })
+  it('offers only the locked model in /model when the Session is locked', async () => {
+    const b = await bench(CATALOG, { lastUsed: null, next: { provider: 'moran', model: 'basic' }, locked: { provider: 'moran', model: 'basic' } })
+    await b.ctx.plugin({ inject: [...inject], apply }).await()
+    await vi.waitFor(() => { expect(b.contribution()).toBeDefined() })
+    const ui = b.contribution()!.ui as PopupSelectSpec
+    const options = await ui.options({ sessionId: 'parent' } as never, new AbortController().signal)
+    expect(options.map(o => o.label)).toEqual(['Basic', 'Other'])
+    expect(options[0]!.active).toBe(true)
+  })
+
+  it('offers no add-provider row in /model for a locked Session without its model', async () => {
+    const b = await bench(EMPTY, { lastUsed: null, next: null, locked: { provider: 'moran', model: 'basic' } })
+    b.addModelsSection()
+    await b.ctx.plugin({ inject: [...inject], apply }).await()
+    await vi.waitFor(() => { expect(b.contribution()).toBeDefined() })
+    const ui = b.contribution()!.ui as PopupSelectSpec
+    expect(await ui.options({ sessionId: 'parent' } as never, new AbortController().signal)).toEqual([])
+  })
+
   it('reports whether Settings has a Models section and opens it through the event', async () => {
     const b = await bench()
     await b.ctx.plugin({ inject: [...inject], apply }).await()

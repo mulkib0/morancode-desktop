@@ -99,7 +99,7 @@ function cardActions() {
   }
 }
 
-function renderPage(state: WebSearchCardState = shipped(), view: 'page' | 'summary' = 'page') {
+function renderPage(state: WebSearchCardState = shipped(), view: 'page' | 'summary' | 'value' = 'page') {
   const store = createSnapshotStore<WebSearchCardState>(state)
   const actions = cardActions()
   const props = { ...actions, view, t, resolveText, useWebSearchCard: bindSnapshotSelector(store) } as WebSearchCardProps
@@ -226,10 +226,14 @@ describe('WebSearchCard', () => {
     expect(actions.resetField.mock.calls).toEqual([['messagesBaseURL'], ['maxUses']])
   })
 
-  it('renders its one-liner alone in the summary view', () => {
+  it('renders its one-liner alone in the summary view, and no value phrase', () => {
     renderPage(shipped(), 'summary')
     expect(document.body.textContent).toBe(en.description)
     expect(screen.queryByLabelText(en.count)).toBeNull()
+    cleanup()
+
+    renderPage(shipped(), 'value')
+    expect(document.body.textContent).toBe('')
   })
 
   it('titles the page and its two sections by the provider each one picks', () => {

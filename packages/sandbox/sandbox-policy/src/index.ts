@@ -27,11 +27,13 @@ import { Context, Service } from '@deepseek-ai/cordis'
 import { z as zod } from 'zod'
 import z from '@deepseek-ai/schemastery'
 import type {} from '@deepseek-ai/dsh-agent'
-import { SandboxInvalidRootError } from '@deepseek-ai/dsh-sandbox'
+import { clampSandboxMode, exceedsSandboxCeiling, SandboxCeilingError, SandboxInvalidRootError } from '@deepseek-ai/dsh-sandbox'
 import type { SandboxExecutionPolicy, SandboxMode } from '@deepseek-ai/dsh-sandbox'
 import type { Session } from '@deepseek-ai/dsh-session'
 import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
 import type {} from '@deepseek-ai/dsh-system-prompt'
+
+import { setSandboxMode } from './session-mode.ts'
 
 export { SANDBOX_MODES, setSandboxMode } from './session-mode.ts'
 
@@ -153,6 +155,7 @@ export class SandboxPolicyService extends Service {
   /** Independently owned grants for each live Session; never restored from its log. */
   private readonly writableRootRegistrations = new WeakMap<Session, Map<symbol, string>>()
   private sandboxModeProjectionHandle!: ProjectionHandle<SandboxMode | null>
+  private sandboxCeilingProjectionHandle!: ProjectionHandle<SandboxMode | null>
 
   constructor(ctx: Context, config: Config) {
     super(ctx, 'sandboxPolicy')
@@ -178,6 +181,13 @@ export class SandboxPolicyService extends Service {
       init: () => null,
       apply: (state, event) => (event.type === 'sandbox/mode' ? event.data.mode : state),
     })
+    this.sandboxCeilingProjectionHandle = await ctx.sessionProjections.register({
+      key: 'sandboxCeiling',
+      stateVersion: 1,
+      stateSchema: sandboxModeStateSchema,
+      init: () => null,
+      apply: (state, event) => (event.type === 'sandbox/ceiling' ? event.data.mode : state),
+    })
 
     ctx.inject(['systemPrompt'], (scope: Context) => {
       scope.systemPrompt.context({
@@ -196,7 +206,9 @@ export class SandboxPolicyService extends Service {
   /**
    * Resolve the complete policy for one capability call. An approved explicit
    * mode outranks the session's last `sandbox/mode` event, which outranks the
-   * deployment default. A session cwd is its workspace-write boundary; the
+   * deployment default. The session ceiling (last `sandbox/ceiling` event)
+   * narrows the standing mode silently and rejects a wider explicit mode, so an
+   * approved escalation, even under the `never` approval policy, cannot lift it. A session cwd is its workspace-write boundary; the
    * configured root is the fallback for agentless calls and sessions without a
    * cwd. Configured extra roots and this Session's active registrations are
    * snapshotted together; existing operations and processes keep their policy.
@@ -204,15 +216,20 @@ export class SandboxPolicyService extends Service {
    * @returns the fully resolved per-call mode and absolute workspace root.
    * @throws `SandboxInvalidRootError` (`SANDBOX_INVALID_ROOT`) when the session's recorded cwd is
    *   relative or contains a NUL byte.
+   * @throws `SandboxCeilingError` (`SANDBOX_CEILING_EXCEEDED`) when `request.mode` exceeds the session ceiling.
    */
   resolve(request: SandboxPolicyRequest = {}): SandboxExecutionPolicy {
     const { session } = request
+    const ceiling = session === undefined ? undefined : this.ceilingOf(session)
+    if (request.mode !== undefined && ceiling !== undefined && exceedsSandboxCeiling(request.mode, ceiling)) {
+      throw new SandboxCeilingError(request.mode, ceiling, 'sandbox escalation to')
+    }
     const registrations = session === undefined ? undefined : this.writableRootRegistrations.get(session)
     const additionalWritableRoots = registrations === undefined
       ? this.additionalWritableRoots
       : resolveAdditionalWritableRoots([...(this.additionalWritableRoots ?? []), ...registrations.values()])
     return {
-      mode: request.mode ?? (session === undefined ? undefined : this.overrideOf(session)) ?? this.defaultMode,
+      mode: clampSandboxMode(request.mode ?? (session === undefined ? undefined : this.overrideOf(session)) ?? this.defaultMode, ceiling),
       workspaceRoot: this.sessionWorkspaceRoot(session),
       ...additionalWritableRoots === undefined ? {} : { additionalWritableRoots },
       ...session === undefined ? {} : { sessionId: session.id },
@@ -267,6 +284,34 @@ export class SandboxPolicyService extends Service {
    */
   overrideOf(session: Session): SandboxMode | undefined {
     return this.sandboxModeProjectionHandle.stateOf(session) ?? undefined
+  }
+
+  /**
+   * Read the session ceiling: the widest mode any call in the session may use.
+   * @param session - session whose log supplies the ceiling.
+   * @returns the last logged ceiling, or `undefined` when none is set or it was lifted.
+   */
+  ceilingOf(session: Session): SandboxMode | undefined {
+    return this.sandboxCeilingProjectionHandle.stateOf(session) ?? undefined
+  }
+
+  /**
+   * THE write path for a session ceiling. Appends one `sandbox/ceiling` event
+   * only when the value changes. Setting a ceiling below the session's
+   * standing mode (its override, else the deployment default) also records a
+   * `sandbox/mode` switch to the ceiling, so the log and every reader of the
+   * mode fold agree with what executes. The caller records why the ceiling
+   * exists in its own session events; this service stores no other state.
+   * @param session - session the ceiling belongs to.
+   * @param mode - the widest permitted mode, or `null` to lift the ceiling
+   *   (the standing mode is not widened back).
+   */
+  setCeiling(session: Session, mode: SandboxMode | null): void {
+    if ((this.ceilingOf(session) ?? null) === mode) return
+    session.append('sandbox/ceiling', { mode })
+    if (mode !== null && exceedsSandboxCeiling(this.overrideOf(session) ?? this.defaultMode, mode)) {
+      setSandboxMode(session, mode)
+    }
   }
 }
 

@@ -128,6 +128,20 @@ describe('the agent-preset roster store', () => {
     ])
   })
 
+  it('carries the per-language copy a preset published', async () => {
+    const localizedName = { en: 'Lesson authoring', ko: '수업 제작' }
+    const localizedDescription = { en: 'Writes lesson files.', ko: '수업 파일을 써요.' }
+    const controller = derivedController(fakeApi([
+      { id: 'lesson-authoring', isDefault: false, name: 'Lesson authoring', localizedName, localizedDescription },
+    ] as never))
+
+    await controller.load()
+
+    expect(controller.store.getSnapshot().options).toEqual([
+      { id: 'lesson-authoring', name: 'Lesson authoring', localizedName, localizedDescription },
+    ])
+  })
+
   it('reports an empty roster as unavailable, not as an error', async () => {
     const controller = derivedController(fakeApi([]))
 
@@ -198,7 +212,7 @@ describe('the agent-preset roster store', () => {
 describe('the new-session chip controller', () => {
   /** A chip over a current session the test can move. */
   function chip(
-    presets: { id: string; isDefault: boolean }[],
+    presets: { id: string; isDefault: boolean; name?: string; hidden?: true }[],
     current: SeatSession | undefined | (() => SeatSession | undefined),
     options: {
       writes?: Recorded[]
@@ -399,6 +413,45 @@ describe('the new-session chip controller', () => {
     await controller.select('minimal')
 
     // The host enforces the same rule; the chip simply never asks.
+    expect(writes).toEqual([])
+  })
+
+  it('shows a lesson-locked preset as locked and never asks the Host to switch it', async () => {
+    const writes: Recorded[] = []
+    let session: SeatSession = {
+      id: 's1' as SessionId,
+      blank: true,
+      projectionValues: { agentPreset: 'minimal', agentPresetLock: 'minimal' },
+    }
+    const controller = chip(ROSTER, () => session, { writes })
+    controller.stage('standard', true)
+    await controller.load()
+
+    expect(controller.store.getSnapshot()).toMatchObject({ current: 'minimal', locked: true, introduce: false })
+    await expect(controller.select('standard')).resolves.toEqual({ kind: 'unchanged' })
+    expect(writes).toEqual([])
+    expect(controller.store.getSnapshot().current).toBe('minimal')
+
+    session = { id: 's2' as SessionId, blank: true, projectionValues: { agentPreset: 'standard' } }
+    await controller.apply()
+    expect(controller.store.getSnapshot()).toMatchObject({ current: 'standard', locked: false })
+    await controller.select('minimal')
+    expect(writes).toEqual([{ ns: 'select', ops: 'minimal' }])
+  })
+
+  it('keeps a hidden lesson preset in the options for its locked Session but never falls back to it', async () => {
+    const lesson = { id: 'literacy:l1', isDefault: false, name: 'AI 답, 믿어도 될까?', hidden: true as const }
+    const blank = chip([lesson, { id: 'mine', isDefault: false }], undefined)
+    await blank.load()
+    expect(blank.store.getSnapshot()).toMatchObject({ current: 'mine', options: [{ id: 'literacy:l1', hidden: true }, { id: 'mine' }] })
+    const writes: Recorded[] = []
+    const locked = chip([lesson, { id: 'standard', isDefault: true }], {
+      id: 's1' as SessionId, blank: true, projectionValues: { agentPreset: lesson.id, agentPresetLock: lesson.id },
+    }, { writes })
+    await locked.load()
+    expect(locked.store.getSnapshot()).toMatchObject({ current: lesson.id, locked: true })
+    expect(locked.store.getSnapshot().options.find(option => option.id === lesson.id))
+      .toEqual({ id: lesson.id, name: lesson.name, hidden: true })
     expect(writes).toEqual([])
   })
 

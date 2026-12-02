@@ -1112,6 +1112,23 @@ describe('sandbox escalation API (write/edit)', () => {
     }
   })
 
+  it('an escalation above the Session sandbox ceiling fails before any approval prompt and never mutates', async () => {
+    const { ctx, fs } = await setupConfining({ approval: true })
+    const approval = vi.fn(() => Promise.resolve('allowed-once' as const))
+    ctx.on('approval/request', approval)
+    const agent = escalationAgent([{ type: 'sandbox/ceiling', data: { mode: 'workspace-write' } }]) as { session: { snapshotEvents: () => { type: string }[] } }
+    const result = await call(ctx, 'write', {
+      file_path: 'a.txt', content: 'x', sandbox_permissions: 'danger-full-access', justification: 'the test needs it',
+    }, agent)
+    expect(result.isError).toBe(true)
+    expect(result.error?.info).toEqual({ name: 'SandboxCeilingError', code: 'SANDBOX_CEILING_EXCEEDED' })
+    expect(text(result)).toContain('exceeds this session\'s sandbox ceiling "workspace-write"')
+    expect(text(result)).toContain('no approval can lift it')
+    expect(approval).not.toHaveBeenCalled()
+    expect(agent.session.snapshotEvents().map(event => event.type)).not.toContain('approval/asked')
+    expect(fs.stamped).toEqual([])
+  })
+
   it('a rejected escalation fails closed with its own text and never mutates', async () => {
     const { ctx, fs } = await setupConfining({ approval: true })
     ctx.on('approval/request', () => Promise.resolve('rejected' as const))
