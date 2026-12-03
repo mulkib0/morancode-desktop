@@ -5,7 +5,8 @@
  * `session/modelCatalog` once per Host generation (again on every
  * `llm/models-updated` and related Host signal), and submits `session/selectModel`.
  * The current model comes from each Session's `modelSelection` projection and
- * falls back to the catalog default until the Session records one.
+ * falls back to the catalog default until the Session records one; the
+ * empty-query command menu shows it, with its tier dot, on the `/model` row.
  *
  * Providers added in Settings → Models (llm-pi-ai) arrive in the same catalog and
  * show as provider groups. The picker opens that section through
@@ -120,7 +121,23 @@ export function apply(ctx: ClientContext): void {
     }),
   }, ModelPicker))
 
+  /** 한 대화의 카탈로그 상태·선택 투영과 그로 만든 줄 목록. 고른 모델이 없으면 카탈로그 기본값을 지금 값으로 본다. */
+  const viewOf = (sessionId: SessionId) => {
+    const state = catalog.getSnapshot()
+    const projection = sessions.binding(sessionId)?.session.projections.faceOf('modelSelection').getSnapshot()
+    return { state, projection, view: buildView(state.value, projectedSelection(projection) ?? state.value?.default ?? null) }
+  }
+
   ctx.inject(['commandUi'], (scope: ClientContext) => {
+    // 명령 메뉴의 /model 줄은 알약처럼 지금 모델 이름과 단계 색 점을 보인다.
+    scope.effect(() => scope.commandUi.showCurrent({
+      name: 'model',
+      current: (session) => {
+        const selected = available(session.sessionId) ? viewOf(session.sessionId).view.selected : undefined
+        if (selected === undefined) return undefined
+        return { label: selected.model.name, ...selected.mark === undefined ? {} : { dot: `var(--moran-tier-${String(selected.mark.tier)})` } }
+      },
+    }), 'moran-model-picker: /model current value')
     scope.effect(() => scope.commandUi.register({
       name: 'model',
       label: () => t('label'),
@@ -137,11 +154,7 @@ export function apply(ctx: ClientContext): void {
         }),
         options: async (session) => {
           await catalog.load()
-          const state = catalog.getSnapshot()
-          const projection = sessions.binding(session.sessionId)?.session.projections.faceOf('modelSelection').getSnapshot()
-          const recorded = projectedSelection(projection)
-          const current = recorded ?? state.value?.default ?? null
-          const view = buildView(state.value, current)
+          const { state, projection, view } = viewOf(session.sessionId)
           // 선생님이 모델을 정한 대화에는 그 모델만 남긴다(Host가 다른 모델을 거부한다).
           const lock = projectedLock(projection)
           const offered = lock === undefined

@@ -80,8 +80,11 @@ describe('PermissionSelect', () => {
       .every(icon => icon.closest('[aria-hidden="true"]') !== null)).toBe(true)
 
     fireEvent.click(trigger())
+    // Built-in presets add the scope they grant under the name; menu rows draw their own glyphs.
     expect(screen.getAllByRole('menuitem').map(item => item.textContent))
-      .toEqual(['仅可查看', '工作区内修改', '完全权限', '自动审查EXP'])
+      .toEqual(['仅可查看只读取文件', '工作区内修改只在此文件夹内创建和修改', '完全权限可修改任意位置并运行命令', '自动审查EXP'])
+    expect(screen.getAllByRole('menuitem').map(item => item.getAttribute('aria-label') ?? item.querySelector('[aria-label]')?.getAttribute('aria-label')))
+      .toEqual(['仅可查看', '工作区内修改', '完全权限', '自动审查 EXP'])
     fireEvent.click(screen.getByRole('menuitem', { name: '工作区内修改' }))
 
     expect(select).toHaveBeenCalledExactlyOnceWith('workspace-write')
@@ -106,7 +109,7 @@ describe('PermissionSelect', () => {
     expect(trigger().textContent).toBe('Project Files')
     fireEvent.click(trigger())
     expect(screen.getAllByRole('menuitem').map(item => item.textContent))
-      .toEqual(['Project Files', 'Operator Mode', 'Custom Mode', '__proto__'])
+      .toEqual(['Project Files只在此文件夹内创建和修改', 'Operator Mode可修改任意位置并运行命令', 'Custom Mode', '__proto__'])
     fireEvent.click(screen.getByRole('menuitem', { name: 'Project Files' }))
     expect(select).not.toHaveBeenCalled()
   })

@@ -78,7 +78,7 @@ export const zh = {
   'settings.enter.steer': '插话发送',
   'hero.headline': '探索未至之境',
   // MoRan: 빈 대화 화면 배지를 제품 이름으로(사용자 디자인 세션, 시안 39).
-  'hero.preview': 'MoRanCode Preview',
+  'hero.preview': 'MoRanCode',
   'hero.chooseWorkspace': '选择工作区',
   'header.more': '更多操作',
   'session.hierarchy': '会话层级',
@@ -478,7 +478,7 @@ export const en = {
   'settings.enter.steer': 'Steer',
   'hero.headline': 'Into the Unknown',
   // MoRan: 빈 대화 화면 배지를 제품 이름으로(사용자 디자인 세션, 시안 39).
-  'hero.preview': 'MoRanCode Preview',
+  'hero.preview': 'MoRanCode',
   'hero.chooseWorkspace': 'Choose workspace',
   'header.more': 'More actions',
   'session.hierarchy': 'Session hierarchy',
@@ -877,7 +877,7 @@ export const ja = {
   'settings.enter.steer': '指示を変更',
   'hero.headline': '未知への挑戦',
   // MoRan: 빈 대화 화면 배지를 제품 이름으로(사용자 디자인 세션, 시안 39).
-  'hero.preview': 'MoRanCode Preview',
+  'hero.preview': 'MoRanCode',
   'hero.chooseWorkspace': 'ワークスペースを選択',
   'header.more': 'その他の操作',
   'session.hierarchy': 'セッション階層',
@@ -1274,7 +1274,7 @@ export const es = {
   'settings.enter.steer': 'Redirigir',
   'hero.headline': 'Hacia lo desconocido',
   // MoRan: 빈 대화 화면 배지를 제품 이름으로(사용자 디자인 세션, 시안 39).
-  'hero.preview': 'MoRanCode Preview',
+  'hero.preview': 'MoRanCode',
   'hero.chooseWorkspace': 'Elige espacio de trabajo',
   'header.more': 'Más acciones',
   'session.hierarchy': 'Jerarquía de sesiones',
@@ -1673,7 +1673,7 @@ export const fr = {
   'settings.enter.steer': 'Guider',
   'hero.headline': "Dans l'inconnu",
   // MoRan: 빈 대화 화면 배지를 제품 이름으로(사용자 디자인 세션, 시안 39).
-  'hero.preview': 'MoRanCode Preview',
+  'hero.preview': 'MoRanCode',
   'hero.chooseWorkspace': 'Choisir un espace de travail',
   'header.more': 'Autres actions',
   'session.hierarchy': 'Hiérarchie des sessions',
@@ -2072,7 +2072,7 @@ export const de = {
   'settings.enter.steer': 'Lenken',
   'hero.headline': 'Ins Unbekannte',
   // MoRan: 빈 대화 화면 배지를 제품 이름으로(사용자 디자인 세션, 시안 39).
-  'hero.preview': 'MoRanCode Preview',
+  'hero.preview': 'MoRanCode',
   'hero.chooseWorkspace': 'Wählen Sie einen Arbeitsbereich',
   'header.more': 'Weitere Aktionen',
   'session.hierarchy': 'Sitzungshierarchie',
@@ -2471,7 +2471,7 @@ export const ru = {
   'settings.enter.steer': 'Направить',
   'hero.headline': 'В неизвестность',
   // MoRan: 빈 대화 화면 배지를 제품 이름으로(사용자 디자인 세션, 시안 39).
-  'hero.preview': 'MoRanCode Preview',
+  'hero.preview': 'MoRanCode',
   'hero.chooseWorkspace': 'Выберите рабочее пространство',
   'header.more': 'Другие действия',
   'session.hierarchy': 'Иерархия сеансов',
@@ -2870,7 +2870,7 @@ export const pt = {
   'settings.enter.steer': 'Orientar',
   'hero.headline': 'Para o desconhecido',
   // MoRan: 빈 대화 화면 배지를 제품 이름으로(사용자 디자인 세션, 시안 39).
-  'hero.preview': 'MoRanCode Preview',
+  'hero.preview': 'MoRanCode',
   'hero.chooseWorkspace': 'Escolha o espaço de trabalho',
   'header.more': 'Mais ações',
   'session.hierarchy': 'Hierarquia de sessão',

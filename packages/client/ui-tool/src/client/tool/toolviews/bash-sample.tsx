@@ -2,7 +2,8 @@ import { memo, useCallback, useMemo, type KeyboardEvent } from 'react'
 import type { Context } from '@deepseek-ai/cordis'
 import clsx from 'clsx'
 import {
-  IconApiOutlineRegular, IconChevronDownOutlineRegular, IconChevronUpOutlineRegular, IconInspectOutlineRegular,
+  IconApiOutlineRegular, IconCheckOutlineRegular, IconChevronDownOutlineRegular, IconChevronUpOutlineRegular,
+  IconInspectOutlineRegular,
   CommandText, TerminalBlock, TextShimmer,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
@@ -120,6 +121,8 @@ export const BashRow = memo(function BashRow({ toolName, block, sessionId, useSe
           </span>
           {exitLabel !== null && <ExitCodeBadge label={exitLabel} />}
         </TextShimmer>
+        {/* MoRan: 펼친 명령 카드 머리 오른쪽의 성공 표시(정본 시트). */}
+        {open && state === 'ok' && <IconCheckOutlineRegular className={css.okMark} aria-hidden />}
       </div>
       {open && (
         <div className={css.bodyWrap}>

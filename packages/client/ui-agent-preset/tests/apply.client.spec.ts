@@ -22,6 +22,7 @@ import type { AgentPresetSectionInjected } from '../src/client/AgentPresetSectio
 import { AgentPresetSeat } from '../src/client/AgentPresetSeat.tsx'
 import type { AgentPresetSeatInjected } from '../src/client/AgentPresetSeat.tsx'
 import { AgentPresetSeatController } from '../src/client/seat-store.ts'
+import { PresetGuideDialog, presetGuide, trapPresetReaderTab } from '../src/client/PresetGuideDialog.tsx'
 import { CreatePluginMenuItem, type CreatePluginMenuItemInjected } from '../src/client/CreatePluginMenuItem.tsx'
 import { AgentPresetSectionController } from '../src/client/section-store.ts'
 import { apply as hostApply } from '../src/index.ts'
@@ -366,6 +367,17 @@ describe('ui-agent-preset apply', () => {
     expect(section.options).toMatchObject({ id: 'agent-presets', order: 20 })
     // The nav label is a locale-following thunk; owners resolve it at read time.
     expect(resolveSlotLabel(section.options.label)).toBe('Agent 预设')
+  })
+
+  it('hands the shipped-mode help reader to the settings section face', async () => {
+    const { ctx, slots } = await bench()
+    ctx.provide('sessions', sessionsDouble(ctx, { byId: {} }) as never)
+    declareRoot(slots)
+    await ctx.plugin({ inject: [...inject], apply }).await()
+    const section = (slots.entries('settings.section')[0]!.inject as (() => AgentPresetSectionInjected) | undefined)!()
+    // A section shadowing this one in place reaches the same help through the face.
+    expect(section.guide).toEqual({ find: presetGuide, Dialog: PresetGuideDialog, trapTab: trapPresetReaderTab })
+    expect(section.guide?.find('standard', 'system')?.name).toBe('presetStandardName')
   })
 
   it('registers into a declaration that arrives after apply', async () => {

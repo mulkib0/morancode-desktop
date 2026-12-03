@@ -45,6 +45,10 @@ export const en = {
   'budget.title': 'No budget available',
   'budget.body': 'No budget is available right now, so you cannot start a new task. Check MoRan for more details.',
   'budget.confirm': 'OK',
+  'presetMap.axMore': 'More tools',
+  'presetMap.axLess': 'Fewer tools',
+  'presetMap.axDirect': 'One step at a time',
+  'presetMap.axCode': 'All at once',
 }
 
 /** Dictionary keys of the `moran-shell` namespace. */
@@ -87,6 +91,10 @@ export const zh: Record<MoranShellKey, string> = {
   'budget.title': '当前没有可用预算',
   'budget.body': '当前没有可用预算，无法开始新任务。请前往 MoRan 查看详情。',
   'budget.confirm': '确定',
+  'presetMap.axMore': '更多工具',
+  'presetMap.axLess': '更少工具',
+  'presetMap.axDirect': '逐步处理',
+  'presetMap.axCode': '一次处理',
 }
 
 /** Korean. */
@@ -126,6 +134,10 @@ export const ko: Record<MoranShellKey, string> = {
   'budget.title': '사용할 수 있는 예산이 없어요',
   'budget.body': '지금 사용할 수 있는 예산이 없어 새 작업을 시작할 수 없어요. 자세한 내용은 MoRan에서 확인하세요.',
   'budget.confirm': '확인',
+  'presetMap.axMore': '도구 많음',
+  'presetMap.axLess': '도구 적음',
+  'presetMap.axDirect': '하나씩 처리',
+  'presetMap.axCode': '한꺼번에 처리',
 }
 
 /** Japanese (Gemini 4 Neon Medium, .review/orchestration/desktop-app/work/p3-integrate-2/copy-neon-1.md). */
@@ -165,6 +177,10 @@ export const ja: Record<MoranShellKey, string> = {
   'budget.title': '利用できる予算がありません',
   'budget.body': '現在利用できる予算がないため、新しいタスクを開始できません。詳しくは MoRan でご確認ください。',
   'budget.confirm': 'OK',
+  'presetMap.axMore': 'ツール多め',
+  'presetMap.axLess': 'ツール少なめ',
+  'presetMap.axDirect': '1つずつ処理',
+  'presetMap.axCode': 'まとめて処理',
 }
 
 /** Spanish (Gemini 4 Neon Medium, .review/orchestration/desktop-app/work/p3-integrate-2/copy-neon-1.md). */
@@ -204,6 +220,10 @@ export const es: Record<MoranShellKey, string> = {
   'budget.title': 'No hay presupuesto disponible',
   'budget.body': 'No hay presupuesto disponible en este momento para iniciar una nueva tarea. Consulta MoRan para obtener más detalles.',
   'budget.confirm': 'Aceptar',
+  'presetMap.axMore': 'Más herramientas',
+  'presetMap.axLess': 'Menos herramientas',
+  'presetMap.axDirect': 'Paso a paso',
+  'presetMap.axCode': 'Todo a la vez',
 }
 
 /** French (Gemini 4 Neon Medium, .review/orchestration/desktop-app/work/p3-integrate-2/copy-neon-1.md). */
@@ -243,6 +263,10 @@ export const fr: Record<MoranShellKey, string> = {
   'budget.title': 'Aucun budget disponible',
   'budget.body': "Aucun budget n'est disponible pour le moment pour démarrer une nouvelle tâche. Consultez MoRan pour plus de détails.",
   'budget.confirm': 'OK',
+  'presetMap.axMore': 'Plus d\'outils',
+  'presetMap.axLess': 'Moins d\'outils',
+  'presetMap.axDirect': 'Étape par étape',
+  'presetMap.axCode': 'Tout à la fois',
 }
 
 /** German (Gemini 4 Neon Medium, .review/orchestration/desktop-app/work/p3-integrate-2/copy-neon-1.md). */
@@ -282,6 +306,10 @@ export const de: Record<MoranShellKey, string> = {
   'budget.title': 'Kein Budget verfügbar',
   'budget.body': 'Derzeit ist kein Budget verfügbar, um eine neue Aufgabe zu starten. Weitere Details finden Sie in MoRan.',
   'budget.confirm': 'OK',
+  'presetMap.axMore': 'Mehr Tools',
+  'presetMap.axLess': 'Weniger Tools',
+  'presetMap.axDirect': 'Schritt für Schritt',
+  'presetMap.axCode': 'Alles auf einmal',
 }
 
 /** Russian (Gemini 4 Neon Medium, .review/orchestration/desktop-app/work/p3-integrate-2/copy-neon-1.md). */
@@ -321,6 +349,10 @@ export const ru: Record<MoranShellKey, string> = {
   'budget.title': 'Нет доступного бюджета',
   'budget.body': 'Сейчас нет доступного бюджета, чтобы начать новую задачу. Подробности смотрите в MoRan.',
   'budget.confirm': 'ОК',
+  'presetMap.axMore': 'Больше инструментов',
+  'presetMap.axLess': 'Меньше инструментов',
+  'presetMap.axDirect': 'Шаг за шагом',
+  'presetMap.axCode': 'Всё сразу',
 }
 
 /** Portuguese (Brazil) (Gemini 4 Neon Medium, .review/orchestration/desktop-app/work/p3-integrate-2/copy-neon-1.md). */
@@ -360,4 +392,8 @@ export const pt: Record<MoranShellKey, string> = {
   'budget.title': 'Sem orçamento disponível',
   'budget.body': 'Não há orçamento disponível no momento para iniciar uma nova tarefa. Confira o MoRan para mais detalhes.',
   'budget.confirm': 'OK',
+  'presetMap.axMore': 'Mais ferramentas',
+  'presetMap.axLess': 'Menos ferramentas',
+  'presetMap.axDirect': 'Passo a passo',
+  'presetMap.axCode': 'Tudo de uma vez',
 }

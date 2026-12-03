@@ -99,6 +99,8 @@ Chat 在 `MarkdownDelegateProvider.getTriggerProps` 接入处适配 Markdown 目
 
 `conversation.chat.end` list Slot 位于整个流之后，即最后一行、运行状态与待确认的输入回显之后，按 order 升序在滚动列内、Turn 留白之上渲染其条目。条目随记录一起滚动，抬起最新 Turn 的留白把它们计为内容。该 Slot 不添加元素，也不添加流间距，因此由各条目决定何时有内容并自行负责间距。
 
+流负责最新 Turn 之后的运行状态行：分隔线、polite 实时播报、计时，以及在操作行替换它之前的隐藏占位。Session 作用域的 `conversation.chat.running` single Slot 在 span 锚点内渲染该行的图标与文字，接收本地化的已用时长 `duration`（Turn 开始时间未知时缺省）和 `active`（隐藏占位期间为 false）。没有条目时，该行显示内置图标与闪烁标签。该行最小高度为 28px，更高的条目会撑高它。
+
 -----
 
 <a id="turn-process-folding"></a>

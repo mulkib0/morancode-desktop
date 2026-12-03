@@ -53,6 +53,15 @@
   padding-bottom: 14px;
 }
 
+/* MoRan: 펼친 카드의 머리 줄은 꼬리표·대기 시간·단추를 한 줄 가운데로 맞춘다(리브랜딩 question-card 1번). */
+.card:not(.cardMinimized) .header {
+  align-items: center;
+}
+
+.cardMinimized .eyebrow {
+  margin-bottom: 5px;
+}
+
 /* Header button group: minimize sits next to the close action, both on the
    same 24px icon-button grid. */
 .headerActions {
@@ -68,6 +77,11 @@
 }
 
 .waitStatus {
+  /* MoRan: 리브랜딩 question-card 1번 — 대기 시간 앞 14px 시계, 숫자는 같은 폭. */
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
   color: var(--dsw-alias-label-secondary);
   font-size: 12px;
   line-height: 24px;
@@ -91,11 +105,20 @@
 }
 
 .eyebrow {
-  /* Eyebrow-to-title gap widened from the figma 2px (user-tuned). */
-  margin-bottom: 5px;
-  color: var(--dsw-alias-label-tertiary);
-  font-size: 11px;
-  line-height: 16px;
+  /* MoRan: 리브랜딩 question-card 1번 — 머리말을 1px 고리 꼬리표로. 펼친 카드에서는 대기 시간·단추와 한 줄 가운데에 선다. */
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 0;
+  padding: 0 6px;
+  border-radius: var(--dsw-radius-xs);
+  box-shadow: inset 0 0 0 1px var(--dsw-alias-border-l2);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 20px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .title {
@@ -268,7 +291,8 @@
 }
 
 .optionSelected {
-  background: var(--dsw-alias-interactive-bg-hover);
+  /* MoRan: 리브랜딩 question-card 1번 — 고른 줄은 면 대신 로즈 1px 선(아래 border-color). */
+  background: transparent;
 }
 
 @media (hover: hover) {
@@ -278,7 +302,13 @@
 }
 
 .optionSelected {
-  border-color: var(--dsw-alias-border-l2);
+  border-color: var(--dsw-alias-state-business-primary);
+  box-shadow: inset 0 0 0 0.5px var(--dsw-alias-state-business-primary);
+}
+
+.optionSelected .number {
+  box-shadow: inset 0 0 0 1px var(--dsw-alias-state-business-primary);
+  color: var(--dsw-alias-state-business-primary);
 }
 
 .option:disabled {
@@ -298,10 +328,12 @@
      the first text line under the row's flex-start alignment. */
   margin-top: 2px;
   border-radius: var(--dsw-radius-xs);
-  background: var(--dsw-alias-bg-overlay);
+  /* MoRan: 리브랜딩 question-card 1번 — 채운 칸 대신 1px 고리, 숫자는 Fredoka Light. */
+  box-shadow: inset 0 0 0 1px var(--dsw-alias-border-l2);
   color: var(--dsw-alias-label-secondary);
+  font-family: 'Fredoka', var(--dsw-font-family);
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 300;
   line-height: 18px;
 }
 
@@ -367,13 +399,15 @@
 }
 
 .badge {
-  padding: 0 4px;
+  /* MoRan: 리브랜딩 question-card 1번 — 파랑 면 대신 로즈 글자와 반투명 로즈 1px 고리. */
+  padding: 0 6px;
   border-radius: var(--dsw-radius-xs);
-  background: var(--dsw-specific-sidebar-nav-item-active-accent);
-  color: var(--dsw-alias-button-info-fill);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-state-business-primary) 50%, transparent);
+  color: var(--dsw-alias-state-business-primary);
   font-size: 11px;
   line-height: 18px;
-  font-weight: 600;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
 .description {
@@ -490,7 +524,8 @@
 
 .customRow:focus-within:not(.customRowYielded),
 .customRowActive {
-  background: var(--dsw-alias-interactive-bg-hover);
+  /* MoRan: 고른 선택지 줄과 같은 로즈 1px 선(리브랜딩 question-card 1번). */
+  background: transparent;
 }
 
 @media (hover: hover) {
@@ -501,7 +536,8 @@
 
 .customRow:focus-within:not(.customRowYielded),
 .customRowActive {
-  border-color: var(--dsw-alias-border-l2);
+  border-color: var(--dsw-alias-state-business-primary);
+  box-shadow: inset 0 0 0 0.5px var(--dsw-alias-state-business-primary);
 }
 
 /* Auto-growing free-text answer (see AnswerField): mirror and textarea share

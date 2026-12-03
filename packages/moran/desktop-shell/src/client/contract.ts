@@ -1,4 +1,7 @@
-/** Props composition of the MoRan sidebar shell, its settings launcher, its account settings section, and its budget card. */
+/**
+ * Props composition of the MoRan sidebar shell, its settings launcher, its account settings section, its agent-preset
+ * mode map, and its budget card.
+ */
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 import type {
   InjectFace, PropsLocale, PropsRenderFactories, PropsRenderSlots, PropsRuntime,
@@ -9,6 +12,7 @@ import type { ShortcutCatalogEntry } from '@deepseek-ai/dsh-client-shortcuts/cli
 import type { ConnectionState } from '@deepseek-ai/dsh-client-connection/client'
 import type { QuotaNoticeOwnerProps } from '@deepseek-ai/dsh-client-ui-chat/client'
 import type { SettingsLauncherOwnerProps } from '@deepseek-ai/dsh-client-ui-settings/client'
+import type { AgentPresetSectionInjected } from '@deepseek-ai/dsh-client-ui-agent-preset/client'
 import type { MoranAccountActions, MoranAccountState } from './account.ts'
 import type { MoranShellKey } from './locales.ts'
 
@@ -114,3 +118,28 @@ export type MoranBudgetCardProps =
   PropsRuntime<'shell.quota-notice'>
   & { matched: QuotaNoticeOwnerProps }
   & PropsLocale<'moran-shell'>
+
+/**
+ * Registrant-private face of the agent-preset mode map (`settings.section`, id `agent-presets`): every action and source
+ * of the ui-agent-preset section it shadows, unchanged, plus the composition read the axes are counted from.
+ */
+export interface MoranPresetMapInjected extends AgentPresetSectionInjected {
+  /**
+   * Read one preset's declared composition.
+   * @param id - the preset.
+   * @returns its entry-list YAML, or undefined when the Host refused the read.
+   */
+  readComposition: (id: string) => Promise<string | undefined>
+  /**
+   * Translate a mode-map key of this plugin's `moran-shell` namespace in the active language.
+   * @param key - dictionary key.
+   * @returns the localized text.
+   */
+  mapText: (key: MoranShellKey) => string
+}
+
+/** Full props of the agent-preset mode map; the `t` seat is ui-agent-preset's `settings.agentPreset` namespace. */
+export type MoranPresetMapProps =
+  PropsRuntime<'settings.section'>
+  & InjectFace<MoranPresetMapInjected>
+  & PropsLocale<'settings.agentPreset'>

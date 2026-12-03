@@ -12,13 +12,14 @@ import type { CommandDescriptor } from '@deepseek-ai/dsh-commands/types'
 import type { CommandKey } from './locales.ts'
 import { builtinCommandName, type BuiltinCommandName } from '@deepseek-ai/dsh-commands/builtin'
 
-/** The menu's two sections. */
-export type MenuSection = 'add' | 'commands'
+/** The menu's three task columns. */
+export type MenuSection = 'create' | 'chat' | 'settings'
 
-/** Row names per section, highest usage first; rows outside both lists close the Commands section in catalog order. */
+/** Row names per column, in task order; rows outside every list close the chat column in catalog order. */
 const SECTION_ROWS: Readonly<Record<MenuSection, readonly string[]>> = {
-  add: ['file', 'goal', 'plan', 'feedback'],
-  commands: ['compact', 'permission', 'model', 'export'],
+  create: ['file'],
+  chat: ['goal', 'plan', 'compact', 'export'],
+  settings: ['permission', 'model', 'feedback'],
 }
 
 /** The dictionary keys and glyph of one built-in Host command's client face. */
@@ -64,23 +65,27 @@ export function builtinRowFace(
 }
 
 /**
- * Arrange the empty-query menu: the Add section, then the Commands section,
- * each in usage order, with unlisted rows closing Commands in their input
- * order; each row carries its section heading.
+ * Arrange the empty-query menu as task columns: create, then chat, then
+ * settings, each in task order, with unlisted rows closing the chat column in
+ * their input order; each row carries its column heading and asks for the
+ * column layout.
  * @param rows - the visible candidates in catalog-then-contribution order.
  * @param t - the `command` namespace translator.
  * @returns the sectioned rows.
  */
 export function sectionRows(rows: readonly InputTriggerCandidate[], t: TranslateNS<'command'>): readonly InputTriggerCandidate[] {
-  const listed = new Set([...SECTION_ROWS.add, ...SECTION_ROWS.commands])
+  const listed = new Set(Object.values(SECTION_ROWS).flat())
   const byName = new Map(rows.map(row => [row.name, row]))
   const pick = (names: readonly string[]): InputTriggerCandidate[] =>
     names.flatMap((name) => {
       const row = byName.get(name)
       return row === undefined ? [] : [row]
     })
-  const add = pick(SECTION_ROWS.add).map(row => ({ ...row, section: t('section.add') }))
-  const commands = [...pick(SECTION_ROWS.commands), ...rows.filter(row => !listed.has(row.name))]
-    .map(row => ({ ...row, section: t('section.commands') }))
-  return [...add, ...commands]
+  const column = (members: readonly InputTriggerCandidate[], section: MenuSection): InputTriggerCandidate[] =>
+    members.map(row => ({ ...row, section: t(`section.${section}`), column: true }))
+  return [
+    ...column(pick(SECTION_ROWS.create), 'create'),
+    ...column([...pick(SECTION_ROWS.chat), ...rows.filter(row => !listed.has(row.name))], 'chat'),
+    ...column(pick(SECTION_ROWS.settings), 'settings'),
+  ]
 }

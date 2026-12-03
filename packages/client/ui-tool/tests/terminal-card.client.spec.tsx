@@ -545,6 +545,19 @@ describe('BashRow terminal card', () => {
     expect(runStateOf(settledView.container)).toBe('done')
   })
 
+  // MoRan: the brand sheet's command card marks a successful command at the right of its head.
+  it('marks success only in the head of an expanded successful command', () => {
+    const okMark = (container: HTMLElement) => container.querySelector('[data-variant="bash"] [class*="_okMark_"]')
+    const view = render(<BashRow {...rowProps(settled())} />)
+    expect(okMark(view.container)).toBeNull()
+    fireEvent.click(view.container.querySelector('[data-expandable]')!)
+    expect(okMark(view.container)?.getAttribute('aria-hidden')).toBe('true')
+    cleanup()
+    const failed = render(<BashRow {...rowProps(settled({ content: [{ type: 'text', text: 'boom\n[exit code: 2]' }] }))} />)
+    fireEvent.click(failed.getByRole('button'))
+    expect(okMark(failed.container)).toBeNull()
+  })
+
   it('a failing exit status surfaces as the collapsed row\'s error state', () => {
     const view = render(<BashRow {...rowProps(settled({
       content: [{ type: 'text', text: 'boom\n[exit code: 2]' }],

@@ -73,6 +73,37 @@
   white-space: nowrap;
 }
 
+/* A built-in preset row: its name over the one-line scope it grants. */
+.scopeLabel {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding-block: 2px;
+}
+
+.scopeLabel .optionLabelText {
+  display: inline-flex;
+  align-items: center;
+}
+
+.scope {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+/* Full access is the widest scope: a warning dot after its name. */
+.riskDot {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--dsw-alias-state-warn-primary);
+}
+
 .badge {
   flex: none;
   color: var(--dsw-alias-label-tertiary);

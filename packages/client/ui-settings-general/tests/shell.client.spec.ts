@@ -116,6 +116,17 @@ describe('ui-settings-general shell', () => {
     off()
   })
 
+  it('keeps one row per section id: a shadowing entry replaces the row and its removal restores it', async ({ start }) => {
+    const c = await start()
+    const { sections } = injectedOf(c).hooks
+    c.ctx.slots.register({ name: 'settings.section', id: 'shadowed', order: 500, label: 'Original' } as never, () => null)
+    const dispose = c.ctx.slots.register(
+      { name: 'settings.section', id: 'shadowed', order: 500, priority: -10, label: 'Replacement' } as never, () => null)
+    expect(sections.getSnapshot().filter(row => row.id === 'shadowed')).toEqual([{ id: 'shadowed', order: 500, label: 'Replacement' }])
+    dispose()
+    expect(sections.getSnapshot().filter(row => row.id === 'shadowed')).toEqual([{ id: 'shadowed', order: 500, label: 'Original' }])
+  })
+
   it('shows Account first only while signed in and removes it on sign-out', async ({ start }) => {
     const c = await start()
     const { sections } = injectedOf(c).hooks

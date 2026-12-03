@@ -1,6 +1,6 @@
 {
   "name": "@morancode/desktop-brand",
-  "description": "MoRanCode Desktop: sidebar and home brand, settings version row",
+  "description": "MoRanCode Desktop: sidebar and home brand, settings version row, boot screen",
   "version": "0.2.2-rc.5",
   "private": true,
   "type": "module",
@@ -46,9 +46,11 @@
     "@deepseek-ai/dsh-client-ui-sidebar": "workspace:*",
     "react": "^18.2.0",
     "@deepseek-ai/dsh-client-locale": "workspace:*",
+    "@deepseek-ai/dsh-client-ui-chat": "workspace:*",
     "@deepseek-ai/dsh-client-ui-conversation": "workspace:*",
     "@deepseek-ai/dsh-client-ui-settings": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-settings-general": "workspace:*"
+    "@deepseek-ai/dsh-client-ui-settings-general": "workspace:*",
+    "@deepseek-ai/dsh-host-webserver": "workspace:*"
   },
   "files": [
     "locale/*.json",

@@ -74,7 +74,7 @@ CSS에 리터럴로 적힌 모서리(`border-radius: 10px` 11곳 등)는 토큰�
 
 가짜 굵게 막기는 토큰이 아니라 KoPub `@font-face`가 맡는다(`font-face-plugin.ts`): face의 `font-weight`를 `100 900` 범위로 선언해 CSS 리터럴 `font-weight`(231곳)가 무엇을 요청해도 Medium 한 벌이 그대로 쓰이고, `body { font-synthesis-weight: none }`으로 다른 글꼴로 넘어간 글자도 굵기를 합성하지 않는다.
 
-같은 style 요소에 Fredoka Light(`font-weight: 300`, latin, OFL `fonts/Fredoka-OFL.txt`) face도 등록한다. 빈 대화 화면 'MoRanCode Preview' 글자(`ui-conversation` `HeroShell.module.css`의 `.previewBadge`)가 토큰 없이 `'Fredoka'` 이름으로 쓰고, 모델 선택기가 `--moran-picker-font`로 쓴다. face에 latin 글자만 있어 한글은 다음 글꼴(KoPub)로 넘어간다.
+같은 style 요소에 Fredoka Light(`font-weight: 300`, latin, OFL `fonts/Fredoka-OFL.txt`) face도 등록한다. 빈 대화 화면 'MoRanCode' 글자(`ui-conversation` `HeroShell.module.css`의 `.previewBadge`)가 토큰 없이 `'Fredoka'` 이름으로 쓰고, 모델 선택기가 `--moran-picker-font`로 쓴다. face에 latin 글자만 있어 한글은 다음 글꼴(KoPub)로 넘어간다.
 
 ## 한국어 어절 줄바꿈
 

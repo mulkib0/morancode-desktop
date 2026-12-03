@@ -99,6 +99,8 @@ The completed-turn action footer follows the recorded Turn end. Its action row s
 
 After the whole flow, including the last row, the running status, and pending input echoes, the `conversation.chat.end` list Slot renders its entries in ascending order inside the scroll column, above the Turn spacer. The entries scroll with the transcript, and the room that lifts the latest Turn counts them as content. The Slot adds no element and no flow gap, so each entry decides when it has content and owns its spacing.
 
+The flow owns the running status row after the latest Turn: its divider, its polite live announcement, its clock, and the hidden hold until the actions row replaces it. The session-scoped `conversation.chat.running` single Slot renders the row's icon and text inside a span anchor, receiving the localized elapsed `duration` (absent until the Turn start is known) and `active` (false during the hidden hold). With no entry the row shows the shipped icon and shimmering label. The row keeps a 28px minimum height, so a taller entry grows it.
+
 -----
 
 <a id="turn-process-folding"></a>

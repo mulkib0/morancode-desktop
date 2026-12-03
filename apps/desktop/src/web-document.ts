@@ -7,7 +7,9 @@ const MIME: Readonly<Record<string, string>> = {
   '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json',
   '.woff2': 'font/woff2', '.png': 'image/png', '.ico': 'image/x-icon',
 }
+// MoRan: Host 줄은 페이지가 비동기로 받으므로, desktop-brand 부팅 오버레이가 닿기 전에는 upstream 부팅 카드(HARNESS·스피너)를 그리지 않는다.
 const BOOT = '<script>globalThis.__DSH_BOOT_READY__ = Promise.withResolvers()</script>'
+  + '<style>body:not(:has(.moran-boot)) [data-dsh-boot]{visibility:hidden}</style>'
 
 /**
  * Read an application-owned static asset; the index waits for asynchronous Host injections.

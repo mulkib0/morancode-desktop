@@ -29,6 +29,11 @@ export interface AgentPresetSectionInjected {
   makeDefault: (id: string) => Promise<void>
   /** Pick the active display language's entry from a preset's per-language copy. */
   resolveText: (text: PresetLocalizedText) => string
+  /**
+   * The shipped-mode help reader, handed to a section that shadows `agent-presets` in place of this one so it keeps
+   * the same help without importing this plugin's values; this section uses its own imports.
+   */
+  guide?: { find: typeof presetGuide; Dialog: typeof PresetGuideDialog; trapTab: typeof trapPresetReaderTab }
 }
 /** Props assembled by the settings renderer. */
 export type AgentPresetSectionProps = PropsRuntime<'settings.section'> & PropsLocale<'settings.agentPreset'> & InjectFace<AgentPresetSectionInjected>

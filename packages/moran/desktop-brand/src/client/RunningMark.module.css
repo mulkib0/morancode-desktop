@@ -1,0 +1,33 @@
+/* 진행 표시 2번 '타일 그리기'의 줄 배치. 타일의 모양·움직임은 mark-drawing.ts의 MARK_DRAWING_CSS다. 높이 40은 ui-chat 진행 줄의 최소 높이 28을 늘린다. */
+.root {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: calc(40px + var(--dsh-content-font-delta, 0px));
+}
+
+.tile {
+  flex: none;
+  width: calc(32px + var(--dsh-content-font-delta, 0px));
+  height: calc(32px + var(--dsh-content-font-delta, 0px));
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: calc(16px + var(--dsh-content-font-delta, 0px));
+}
+
+.status {
+  color: var(--dsw-alias-label-primary);
+  font-size: calc(13px + var(--dsh-content-font-delta, 0px));
+}
+
+.time {
+  color: var(--dsw-alias-label-secondary);
+  font-size: calc(11px + var(--dsh-content-font-delta, 0px));
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

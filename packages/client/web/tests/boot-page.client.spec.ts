@@ -2,7 +2,10 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { BootPage } from '../src/boot-page.ts'
 
-afterEach(() => { document.body.innerHTML = '' })
+afterEach(() => {
+  document.body.innerHTML = ''
+  delete (globalThis as { __DSH_BOOT_COPY__?: unknown }).__DSH_BOOT_COPY__
+})
 
 function mount() {
   const el = document.createElement('div')
@@ -51,6 +54,18 @@ describe('BootPage', () => {
     page.setState('a', 'active')
     expect(el.textContent).toContain(report)
     expect(el.textContent).not.toContain('Loading plugins…')
+  })
+
+  it('uses host-supplied boot text and offers a reload button only when the host names one', () => {
+    const { el, page } = mount()
+    page.setState('x', 'failed')
+    expect(el.querySelector('[data-dsh-boot-reload]')).toBeNull()
+    ;(globalThis as { __DSH_BOOT_COPY__?: unknown }).__DSH_BOOT_COPY__ = { loading: '준비 중', failed: '불러오지 못했어요', reload: '다시 열기' }
+    page.setState('x', 'active')
+    expect(el.textContent).toContain('준비 중')
+    page.setState('y', 'failed')
+    expect(el.textContent).toContain('불러오지 못했어요')
+    expect(el.querySelector('[data-dsh-boot-reload]')?.textContent).toBe('다시 열기')
   })
 
   it('detaches on disposal', () => {

@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { registerGreeting, teacherHeadline, type GreetingAccount } from '../src/client/greeting.ts'
 
-const dict = { 'hero.headline': '안녕하세요', 'hero.preview': 'MoRanCode Preview' }
+const dict = { 'hero.headline': '안녕하세요', 'hero.preview': 'MoRanCode' }
 
 describe('teacherHeadline', () => {
   it('adds the teacher title once', () => {

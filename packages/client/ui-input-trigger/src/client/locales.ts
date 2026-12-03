@@ -1,7 +1,8 @@
 /**
  * `slash.menu` namespace dictionaries: group titles keyed by source name
  * (the lookup chain returns the key itself, so an unknown source shows its
- * raw name), the pending row, and the listbox and header aria labels.
+ * raw name), the pending row, the key legend, and the listbox and header
+ * aria labels.
  */
 
 /** Simplified Chinese dictionary (the key-set source of truth). */
@@ -15,6 +16,12 @@ export const zh = {
   'drill.key': 'Tab',
   'crumbs.aria': '目录导航',
   'suggestions.aria': '触发候选建议',
+  'keys.move': '移动',
+  'keys.moveKey': '↑↓',
+  'keys.pick': '选择',
+  'keys.pickKey': 'Enter',
+  'keys.close': '关闭',
+  'keys.closeKey': 'Esc',
 } satisfies Record<string, string>
 
 /** The slash.menu namespace key union. */
@@ -31,6 +38,12 @@ export const en = {
   'drill.key': 'Tab',
   'crumbs.aria': 'Folder navigation',
   'suggestions.aria': 'Trigger suggestions',
+  'keys.move': 'Move',
+  'keys.moveKey': '↑↓',
+  'keys.pick': 'Select',
+  'keys.pickKey': 'Enter',
+  'keys.close': 'Close',
+  'keys.closeKey': 'Esc',
 } satisfies Record<MenuKey, string>
 
 /** Japanese copy, checked against the English keys. */
@@ -44,6 +57,12 @@ export const ja = {
   'drill.key': 'Tab',
   'crumbs.aria': 'フォルダナビゲーション',
   'suggestions.aria': '候補を表示',
+  'keys.move': '移動',
+  'keys.moveKey': '↑↓',
+  'keys.pick': '選択',
+  'keys.pickKey': 'Enter',
+  'keys.close': '閉じる',
+  'keys.closeKey': 'Esc',
 } satisfies Record<keyof typeof en, string>
 
 /** Spanish dictionary, checked against the English keys. */
@@ -57,6 +76,12 @@ export const es = {
   'drill.key': 'Pestaña',
   'crumbs.aria': 'Navegación de carpetas',
   'suggestions.aria': 'Sugerencias de activación',
+  'keys.move': 'Mover',
+  'keys.moveKey': '↑↓',
+  'keys.pick': 'Elegir',
+  'keys.pickKey': 'Enter',
+  'keys.close': 'Cerrar',
+  'keys.closeKey': 'Esc',
 } satisfies Record<keyof typeof en, string>
 
 /** French dictionary, checked against the English keys. */
@@ -70,6 +95,12 @@ export const fr = {
   'drill.key': 'Onglet',
   'crumbs.aria': 'Navigation dans les dossiers',
   'suggestions.aria': 'Suggestions de déclenchement',
+  'keys.move': 'Déplacer',
+  'keys.moveKey': '↑↓',
+  'keys.pick': 'Choisir',
+  'keys.pickKey': 'Enter',
+  'keys.close': 'Fermer',
+  'keys.closeKey': 'Esc',
 } satisfies Record<keyof typeof en, string>
 
 /** German dictionary, checked against the English keys. */
@@ -83,6 +114,12 @@ export const de = {
   'drill.key': 'Tab',
   'crumbs.aria': 'Ordnernavigation',
   'suggestions.aria': 'Trigger-Vorschläge',
+  'keys.move': 'Bewegen',
+  'keys.moveKey': '↑↓',
+  'keys.pick': 'Auswählen',
+  'keys.pickKey': 'Enter',
+  'keys.close': 'Schließen',
+  'keys.closeKey': 'Esc',
 } satisfies Record<keyof typeof en, string>
 
 /** Russian dictionary, checked against the English keys. */
@@ -96,6 +133,12 @@ export const ru = {
   'drill.key': 'Вкладка',
   'crumbs.aria': 'Навигация по папкам',
   'suggestions.aria': 'Триггерные предложения',
+  'keys.move': 'Перейти',
+  'keys.moveKey': '↑↓',
+  'keys.pick': 'Выбрать',
+  'keys.pickKey': 'Enter',
+  'keys.close': 'Закрыть',
+  'keys.closeKey': 'Esc',
 } satisfies Record<keyof typeof en, string>
 
 /** Portuguese dictionary, checked against the English keys. */
@@ -109,4 +152,10 @@ export const pt = {
   'drill.key': 'Guia',
   'crumbs.aria': 'Navegação de pastas',
   'suggestions.aria': 'Sugestões de gatilho',
+  'keys.move': 'Mover',
+  'keys.moveKey': '↑↓',
+  'keys.pick': 'Escolher',
+  'keys.pickKey': 'Enter',
+  'keys.close': 'Fechar',
+  'keys.closeKey': 'Esc',
 } satisfies Record<keyof typeof en, string>

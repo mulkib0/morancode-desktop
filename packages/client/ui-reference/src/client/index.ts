@@ -232,6 +232,19 @@ function directoryValue(label: string, mention: string): string {
   return JSON.stringify(value)
 }
 
+/** Extensions whose rows take the spreadsheet, text-document, or PDF glyph; other files keep the generic file glyph. */
+const FILE_TYPE_ICONS: ReadonlyMap<string, 'sheet' | 'doc' | 'pdf'> = new Map([
+  ...['xlsx', 'xls', 'xlsm', 'csv', 'tsv', 'ods', 'cell', 'numbers'].map(ext => [ext, 'sheet'] as const),
+  ...['docx', 'doc', 'hwp', 'hwpx', 'odt', 'rtf', 'txt', 'md', 'pages'].map(ext => [ext, 'doc'] as const),
+  ['pdf', 'pdf'] as const,
+])
+
+/** The menu glyph of one file name, chosen by its extension. */
+function fileIcon(name: string): 'file' | 'sheet' | 'doc' | 'pdf' {
+  const dot = name.lastIndexOf('.')
+  return dot <= 0 ? 'file' : FILE_TYPE_ICONS.get(name.slice(dot + 1).toLowerCase()) ?? 'file'
+}
+
 function fileCandidate(
   candidate: FileReferenceCandidate,
   preserveQuote: boolean,
@@ -255,7 +268,7 @@ function fileCandidate(
     // The location is the parent alone: repeating the name the row already
     // shows says nothing, and a workspace-root entry has no parent to name.
     ...(withLocation && parent !== '' ? { description: parent } : {}),
-    icon: directory ? 'folder' as const : 'file' as const,
+    icon: directory ? 'folder' as const : fileIcon(name),
     section: t('section.files'),
     value: JSON.stringify(value),
     ...(directory ? { drill: true } : {}),

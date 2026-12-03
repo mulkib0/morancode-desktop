@@ -32,8 +32,8 @@
       "src": "workspace-home | 제목 (제안: 키에 이름 자리가 없어 '모란 선생님'을 뺐다)"
     },
     "hero.preview": {
-      "ko": "MoRanCode Preview",
-      "src": "workspace-home | 제목 옆 이름 (제안: 배지 시안 39, 제품 이름이라 번역하지 않는다)"
+      "ko": "MoRanCode",
+      "src": "workspace-home | 제목 옆 이름 (제안: 배지 시안 39, 리브랜딩 홈 배지 2번 이름만. 제품 이름이라 번역하지 않는다)"
     },
     "hero.chooseWorkspace": {
       "ko": "폴더 선택",

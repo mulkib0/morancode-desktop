@@ -7,10 +7,12 @@
  * rows only while it has none; pointer picks route back through
  * the service (combobox pattern — focus never leaves the textarea, so rows
  * are mousedown-handled and the highlight is exposed via
- * aria-activedescendant on the listbox). A row reads title, then the
- * command-name alias when the title is not the name in another letter case
- * (a localized title), then the description right-aligned. A source publishing crumbs gets a breadcrumb
- * header pinned above the scrolling list.
+ * aria-activedescendant on the listbox). A list row reads a tiled glyph,
+ * the title, then the description right-aligned. Rows marked `column` lay
+ * their sections out side by side, each row's description or current value
+ * under its title, and rows of unsectioned groups open the first column. A
+ * source publishing crumbs gets a breadcrumb header pinned above the
+ * scrolling list, and a key legend closes the menu.
  */
 import { MenuSurface } from '@deepseek-ai/dsh-client-ui-primitives'
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -18,6 +20,7 @@ import clsx from 'clsx'
 import { IconChevronRightOutlineRegular, ReferenceIconRegular, useAnchoredMaxHeight } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
 import css from './MenuView.module.css'
+import { menuColumns, type PlacedRow } from '../core/menu.ts'
 import type { MenuViewInjected } from './slots.ts'
 import type { MenuKey } from './locales.ts'
 
@@ -91,6 +94,76 @@ export function MenuView({ menu, headers, onPick, onCrumb, onHover, onDismiss, t
     return () => { document.removeEventListener('pointerdown', onPointerDown, true) }
   }, [state.open, onDismiss])
   if (!state.open) return null
+  const columns = menuColumns(state.groups)
+  const drillable = state.groups.some(group => group.items.some(item => item.drill === true))
+  const renderRow = ({ source, index, item }: PlacedRow, layout: 'list' | 'column') => {
+    const active = highlight !== null && highlight.source === source && highlight.index === index
+    const detail = layout === 'column' && item.current !== undefined
+      ? (
+        <span className={css.itemCurrent}>
+          {item.current.dot !== undefined && <i className={css.currentDot} style={{ background: item.current.dot }} aria-hidden />}
+          {item.current.label}
+        </span>
+      )
+      : item.description !== undefined && <span className={css.itemDescription}>{item.description}</span>
+    return (
+      <button
+        key={optionId(source, index)}
+        id={optionId(source, index)}
+        type="button"
+        role="option"
+        aria-selected={active}
+        className={clsx(css.item, layout === 'column' && css.columnItem, active && css.active)}
+        // mousedown, not click: the textarea keeps focus (combobox
+        // pattern) — preventing default stops the focus steal, and the
+        // pick runs before any blur-driven teardown.
+        onMouseDown={(ev) => {
+          ev.preventDefault()
+          onPick(source, index)
+        }}
+        // mousemove, not mouseenter: real pointer motion moves the
+        // shared highlight; keyboard scrolling rows under a resting
+        // pointer must not steal it back.
+        onMouseMove={active ? undefined : () => { onHover(source, index) }}
+      >
+        {/* A column keeps an empty glyph slot so every title in it starts at one edge. */}
+        {(item.icon !== undefined || layout === 'column') && (
+          <span className={css.itemIcon} aria-hidden>
+            {item.icon === undefined
+              ? null
+              : typeof item.icon === 'string'
+                ? <ReferenceIconRegular kind={item.icon} size={14} />
+                : <item.icon size={14} />}
+          </span>
+        )}
+        {layout === 'column'
+          ? <span className={css.columnText}><span className={css.itemName}>{item.label ?? item.name}</span>{detail}</span>
+          : <><span className={css.itemName}>{item.label ?? item.name}</span>{detail}</>}
+        {item.drill === true && (
+          <span className={css.trailing}>
+            {/* Visual hint only: Tab drills the highlighted row (the
+                keyboard twin of the chevron, which owns the aria label). */}
+            <span className={css.drillHintText} aria-hidden>{t('drill.hint')}</span>
+            <kbd className={css.drillHint} aria-hidden>{t('drill.key')}</kbd>
+            <span
+              role="button"
+              aria-label={t('drill.aria')}
+              className={css.drill}
+              // mousedown so the composer keeps focus, same as the row;
+              // stopPropagation keeps the row's settling pick out of it.
+              onMouseDown={(ev) => {
+                ev.preventDefault()
+                ev.stopPropagation()
+                onPick(source, index, 'drill')
+              }}
+            >
+              <IconChevronRightOutlineRegular size={12} />
+            </span>
+          </span>
+        )}
+      </button>
+    )
+  }
   return (
     // The listbox role sits on the scrolling viewport, not this shell: a
     // breadcrumb header is not an option, and a listbox may not carry one.
@@ -128,94 +201,53 @@ export function MenuView({ menu, headers, onPick, onCrumb, onHover, onDismiss, t
       })}
       <div
         ref={viewportRef}
-        className={css.viewport}
+        className={clsx(css.viewport, columns !== undefined && css.columns)}
+        style={columns === undefined ? undefined : { gridTemplateColumns: `repeat(${String(columns.length)}, minmax(0, 1fr))` }}
         role="listbox"
         aria-label={t('suggestions.aria')}
         aria-activedescendant={highlight !== null ? optionId(highlight.source, highlight.index) : undefined}
         onScroll={updateOverflowHint}
       >
-        {state.groups.map(group => (group.status === 'ready' && group.items.length === 0)
-          ? null
-          : (
-            <Fragment key={group.source}>
-              {/* Source names key the dictionary open-endedly: the lookup chain
-                  returns an unknown key verbatim, so an unregistered source
-                  shows its raw name — hence the cast past the typed key union. */}
-              {group.showGroupTitle === false || group.items.some(item => item.section !== undefined)
-                ? null
-                : <div className={css.groupTitle} role="presentation" data-source={group.source}>{t(group.source as MenuKey)}</div>}
-              {group.status === 'pending' && group.items.length === 0
-                ? (
-                  <div role="status" aria-label={t('loading')} data-source={group.source}>
-                    <div className={css.skeletonRow}><span className={css.skeletonBar} style={{ width: '32%' }} /></div>
-                    <div className={css.skeletonRow}><span className={css.skeletonBar} style={{ width: '48%' }} /></div>
-                  </div>
-                )
-                : group.items.map((item, index) => {
-                  const active = highlight !== null && highlight.source === group.source && highlight.index === index
-                  return (
+        {columns !== undefined
+          ? columns.map(column => (
+            <div key={column.title} className={css.column} role="group" aria-label={column.title}>
+              <div className={css.sectionTitle} role="presentation">{column.title}</div>
+              {column.rows.map(row => renderRow(row, 'column'))}
+            </div>
+          ))
+          : state.groups.map(group => (group.status === 'ready' && group.items.length === 0)
+            ? null
+            : (
+              <Fragment key={group.source}>
+                {/* Source names key the dictionary open-endedly: the lookup chain
+                    returns an unknown key verbatim, so an unregistered source
+                    shows its raw name — hence the cast past the typed key union. */}
+                {group.showGroupTitle === false || group.items.some(item => item.section !== undefined)
+                  ? null
+                  : <div className={css.groupTitle} role="presentation" data-source={group.source}>{t(group.source as MenuKey)}</div>}
+                {group.status === 'pending' && group.items.length === 0
+                  ? (
+                    <div role="status" aria-label={t('loading')} data-source={group.source}>
+                      <div className={css.skeletonRow}><span className={css.skeletonBar} style={{ width: '32%' }} /></div>
+                      <div className={css.skeletonRow}><span className={css.skeletonBar} style={{ width: '48%' }} /></div>
+                    </div>
+                  )
+                  : group.items.map((item, index) => (
                     <Fragment key={optionId(group.source, index)}>
                       {item.section !== undefined && item.section !== group.items[index - 1]?.section
                         ? <div className={css.sectionTitle} role="presentation">{item.section}</div>
                         : null}
-                      <button
-                        id={optionId(group.source, index)}
-                        type="button"
-                        role="option"
-                        aria-selected={active}
-                        className={clsx(css.item, active && css.active)}
-                        // mousedown, not click: the textarea keeps focus (combobox
-                        // pattern) — preventing default stops the focus steal, and the
-                        // pick runs before any blur-driven teardown.
-                        onMouseDown={(ev) => {
-                          ev.preventDefault()
-                          onPick(group.source, index)
-                        }}
-                        // mousemove, not mouseenter: real pointer motion moves the
-                        // shared highlight; keyboard scrolling rows under a resting
-                        // pointer must not steal it back.
-                        onMouseMove={active ? undefined : () => { onHover(group.source, index) }}
-                      >
-                        {item.icon !== undefined && (
-                          <span className={css.itemIcon} aria-hidden>
-                            {typeof item.icon === 'string'
-                              ? <ReferenceIconRegular kind={item.icon} size={14} />
-                              : <item.icon size={14} />}
-                          </span>
-                        )}
-                        <span className={css.itemName}>{item.label ?? item.name}</span>
-                        {item.label !== undefined && item.label.toLowerCase() !== item.name.toLowerCase() && (
-                          <span className={css.itemAlias}>{item.name}</span>
-                        )}
-                        {item.description !== undefined && <span className={css.itemDescription}>{item.description}</span>}
-                        {item.drill === true && (
-                          <span className={css.trailing}>
-                            {/* Visual hint only: Tab drills the highlighted row (the
-                                keyboard twin of the chevron, which owns the aria label). */}
-                            <span className={css.drillHintText} aria-hidden>{t('drill.hint')}</span>
-                            <kbd className={css.drillHint} aria-hidden>{t('drill.key')}</kbd>
-                            <span
-                              role="button"
-                              aria-label={t('drill.aria')}
-                              className={css.drill}
-                              // mousedown so the composer keeps focus, same as the row;
-                              // stopPropagation keeps the row's settling pick out of it.
-                              onMouseDown={(ev) => {
-                                ev.preventDefault()
-                                ev.stopPropagation()
-                                onPick(group.source, index, 'drill')
-                              }}
-                            >
-                              <IconChevronRightOutlineRegular size={12} />
-                            </span>
-                          </span>
-                        )}
-                      </button>
+                      {renderRow({ source: group.source, index, item }, 'list')}
                     </Fragment>
-                  )
-                })}
-            </Fragment>
-          ))}
+                  ))}
+              </Fragment>
+            ))}
+      </div>
+      <div className={css.keys} aria-hidden>
+        <span><kbd>{t('keys.moveKey')}</kbd>{t('keys.move')}</span>
+        <span><kbd>{t('keys.pickKey')}</kbd>{t('keys.pick')}</span>
+        {drillable && <span><kbd>{t('drill.key')}</kbd>{t('drill.hint')}</span>}
+        <span><kbd>{t('keys.closeKey')}</kbd>{t('keys.close')}</span>
       </div>
     </MenuSurface>
   )

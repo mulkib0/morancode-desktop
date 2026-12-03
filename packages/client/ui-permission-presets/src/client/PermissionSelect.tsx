@@ -14,7 +14,7 @@ import type { PresetOption } from '@deepseek-ai/dsh-permission-presets/client'
 // the standard session projection hook into this package's Client face.
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { PermissionCatalogState } from './catalog.ts'
-import { PERMISSION_ACCESS_NS } from './locales.ts'
+import { PERMISSION_ACCESS_NS, type PermissionAccessKey } from './locales.ts'
 import {
   AUTO_REVIEW_PRESET as AUTO_REVIEW,
   displayPermissionPreset,
@@ -31,6 +31,33 @@ const permissionGlyphs = new Map<string, ReactNode>([
   [FULL_ACCESS, <PermissionIconFullAccessRegular />],
   [AUTO_REVIEW, <PermissionIconAutoReviewRegular />],
 ])
+
+/** One 16px outline glyph of a menu row, drawn in currentColor. */
+function RowGlyph({ paths }: { paths: readonly string[] }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      {paths.map(d => <path key={d} d={d} />)}
+    </svg>
+  )
+}
+
+/**
+ * Menu-row glyphs of the built-in presets: an eye, a folder with a pencil,
+ * and a screen, so the three scopes differ by shape. The trigger keeps the
+ * shared permission artwork.
+ */
+const rowGlyphs = new Map<string, ReactNode>([
+  ['read-only', <RowGlyph paths={['M1.8 8s2.3-4.2 6.2-4.2S14.2 8 14.2 8s-2.3 4.2-6.2 4.2S1.8 8 1.8 8z', 'M9.9 8a1.9 1.9 0 1 1-3.8 0 1.9 1.9 0 0 1 3.8 0z']} />],
+  ['workspace-write', <RowGlyph paths={['M2 4h3.8l1.4 1.5H14v7H2z', 'M7.2 11.2l3.4-3.4 1.1 1.1-3.4 3.4H7.2z']} />],
+  [FULL_ACCESS, <RowGlyph paths={['M3.2 2.8h9.6A1.2 1.2 0 0 1 14 4v6a1.2 1.2 0 0 1-1.2 1.2H3.2A1.2 1.2 0 0 1 2 10V4a1.2 1.2 0 0 1 1.2-1.2z', 'M6 13.5h4M8 11.2v2.3']} />],
+])
+
+/** Dictionary keys of the one-line scope each built-in preset grants. */
+const SCOPE_KEYS: ReadonlyMap<string, PermissionAccessKey> = new Map([
+  ['read-only', 'preset.readOnly.description'],
+  ['workspace-write', 'preset.workspaceWrite.description'],
+  [FULL_ACCESS, 'preset.fullAccess.description'],
+] as const)
 
 /** Padlock that replaces the chevron while a sandbox ceiling fixes the Session's permission. */
 function LockGlyph() {
@@ -116,19 +143,32 @@ export function PermissionSelect({
   const busy = pick !== null || confirmation !== null
 
   const items: MenuEntry[] = catalog.options.map((option) => {
-    const icon = permissionGlyph(option.value)
+    const icon = rowGlyphs.get(option.value) ?? permissionGlyph(option.value)
     const label = permissionLabel(option.value, option.name, t)
     const badge = optionBadge(option.value, t)
+    const scope = SCOPE_KEYS.get(option.value)
+    let content: ReactNode = label
+    if (scope !== undefined) {
+      content = (
+        <span className={css.scopeLabel} aria-label={label}>
+          <span className={css.optionLabelText}>
+            {label}
+            {option.value === FULL_ACCESS && <i className={css.riskDot} aria-hidden />}
+          </span>
+          <span className={css.scope}>{t(scope)}</span>
+        </span>
+      )
+    } else if (badge !== undefined) {
+      content = (
+        <span className={css.optionLabel} aria-label={`${label} ${badge}`}>
+          <span className={css.optionLabelText}>{label}</span>
+          <span className={css.badge}>{badge}</span>
+        </span>
+      )
+    }
     return {
       id: option.value,
-      label: badge === undefined
-        ? label
-        : (
-          <span className={css.optionLabel} aria-label={`${label} ${badge}`}>
-            <span className={css.optionLabelText}>{label}</span>
-            <span className={css.badge}>{badge}</span>
-          </span>
-        ),
+      label: content,
       ...icon === undefined ? {} : { icon },
     }
   })

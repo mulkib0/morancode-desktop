@@ -43,7 +43,15 @@ export type PickVia = 'menu' | 'space' | 'enter'
 export type PickAction = 'pick' | 'drill'
 
 /** Leading glyph token of one menu candidate, mapped to its reference SVG by the menu view. */
-export type InputTriggerCandidateIcon = 'file' | 'folder' | 'session'
+export type InputTriggerCandidateIcon = 'file' | 'sheet' | 'doc' | 'pdf' | 'folder' | 'session'
+
+/** The setting value a settings row shows in place of its description. */
+export interface InputTriggerCandidateCurrent {
+  /** Display text of the value in use. */
+  readonly label: string
+  /** CSS color of a status dot before the text; no dot when absent. */
+  readonly dot?: string
+}
 
 /** One menu candidate. Pure display data — zero behavior declaration. */
 export interface InputTriggerCandidate {
@@ -62,6 +70,16 @@ export interface InputTriggerCandidate {
   readonly hint?: string
   /** Optional visual heading shared by adjacent candidates; sectioned groups omit their source-title row. */
   readonly section?: string
+  /**
+   * The row's section renders as one column of a side-by-side grid instead of
+   * a heading in the list; each row then shows its description or current
+   * value under its title. Rows of groups that carry no section open the
+   * first column. The highlight starts on the first row of the first column
+   * and the arrow keys move down each column in turn.
+   */
+  readonly column?: boolean
+  /** Value in use for a settings row; shown in place of the description in a column. */
+  readonly current?: InputTriggerCandidateCurrent
   /** Opaque source-owned pick payload. */
   readonly value?: string
   /**

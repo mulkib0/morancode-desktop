@@ -6,6 +6,13 @@
 import type { LoaderEntryState } from './loader-status.ts'
 import css from './boot-page.module.css'
 
+/**
+ * Boot text a host row may place in `globalThis.__DSH_BOOT_COPY__`, read at each render. Absent keys keep English;
+ * `reload` adds a reload button to the failure report.
+ */
+interface BootCopy { loading?: string; failed?: string; reload?: string }
+const bootCopy = (): BootCopy => (globalThis as { __DSH_BOOT_COPY__?: BootCopy }).__DSH_BOOT_COPY__ ?? {}
+
 /** Create a div with one module class and optional text. */
 function div(className: string | undefined, text?: string): HTMLDivElement {
   const el = document.createElement('div')
@@ -37,7 +44,7 @@ export class BootPage {
     this.wordmark = div(css.wordmark, 'HARNESS')
     this.spinner = div(css.spinner)
     this.spinner.dataset.dshBootSpinner = ''
-    this.hint = div(css.hint, 'Loading plugins…')
+    this.hint = div(css.hint, bootCopy().loading ?? 'Loading plugins…')
     this.card.append(this.wordmark, this.spinner, this.hint)
     this.root.append(this.card)
     container.append(this.root)
@@ -83,15 +90,22 @@ export class BootPage {
   private render(): void {
     const failed = [...this.states].filter(([, state]) => state === 'failed').map(([id]) => id)
     if (this.failure === undefined && failed.length === 0) {
+      this.hint.textContent = bootCopy().loading ?? 'Loading plugins…'
       if (this.spinner.parentElement !== this.card) {
         this.card.replaceChildren(this.wordmark, this.spinner, this.hint)
       }
       return
     }
     const report = div(css.failed)
-    report.append(div(css.failedTitle, 'Failed to load plugins'))
+    report.append(div(css.failedTitle, bootCopy().failed ?? 'Failed to load plugins'))
     for (const id of failed) report.append(div(css.failedItem, id))
     if (this.failure !== undefined) report.append(div(css.failedItem, this.failure))
+    const reload = bootCopy().reload
+    if (reload !== undefined) {
+      const button = Object.assign(document.createElement('button'), { type: 'button', textContent: reload, onclick: () => { location.reload() } })
+      button.dataset.dshBootReload = ''
+      report.append(button)
+    }
     this.card.replaceChildren(this.wordmark, report)
   }
 

@@ -42,6 +42,7 @@ import { AgentPresetSection } from './AgentPresetSection.tsx'
 import type { AgentPresetSectionInjected } from './AgentPresetSection.tsx'
 import { AgentPresetSeatController, type AgentPresetStage } from './seat-store.ts'
 import { AgentPresetSectionController } from './section-store.ts'
+import { PresetGuideDialog, presetGuide, trapPresetReaderTab } from './PresetGuideDialog.tsx'
 import { en, ja, es, fr, de, ru, pt, zh, type AgentPresetSettingsKey, type PresetLocalizedText } from './locales.ts'
 import { AGENT_PRESET_SETTINGS_NS, AgentPresetSettingsController } from './settings-store.ts'
 import { analyticsMode } from './analytics.ts'
@@ -281,6 +282,7 @@ export function apply(ctx: ClientContext): void {
     ...creatorDraft === undefined ? {} : { startCreatorDraft: creatorDraft },
     makeDefault: (id: string) => section.makeDefault(id, captureBlankSessionSync()),
     resolveText,
+    guide: { find: presetGuide, Dialog: PresetGuideDialog, trapTab: trapPresetReaderTab },
   })
 
   // Ordered after Models: choosing a model is routine, and composing an

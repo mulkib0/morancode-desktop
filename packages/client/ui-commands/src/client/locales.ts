@@ -9,8 +9,9 @@ import { builtinCommandTokens } from '@deepseek-ai/dsh-commands/builtin'
 
 /** Simplified Chinese dictionary (the key-set source of truth). */
 export const zh = {
-  'section.add': '添加',
-  'section.commands': '指令',
+  'section.create': '创建资料',
+  'section.chat': '管理对话',
+  'section.settings': '对话设置',
   'label.goal': '目标',
   'label.plan': '计划',
   'label.feedback': '反馈',
@@ -44,8 +45,9 @@ export type CommandKey = keyof typeof zh
 
 /** English dictionary, checked complete against the zh key set. */
 export const en = {
-  'section.add': 'Add',
-  'section.commands': 'Commands',
+  'section.create': 'Create materials',
+  'section.chat': 'Manage chat',
+  'section.settings': 'Chat settings',
   'label.goal': 'Goal',
   'label.plan': 'Plan',
   'label.feedback': 'Feedback',
@@ -76,8 +78,9 @@ export const en = {
 
 /** Japanese copy, checked against the English keys. */
 export const ja = {
-  'section.add': '追加',
-  'section.commands': 'コマンド',
+  'section.create': '資料を作る',
+  'section.chat': '会話を管理',
+  'section.settings': 'この会話の設定',
   'label.goal': '目標',
   'label.plan': '計画',
   'label.feedback': 'フィードバック',
@@ -108,8 +111,9 @@ export const ja = {
 
 /** Spanish dictionary, checked against the English keys. */
 export const es = {
-  'section.add': 'Añadir',
-  'section.commands': 'Comandos',
+  'section.create': 'Crear materiales',
+  'section.chat': 'Gestionar chat',
+  'section.settings': 'Ajustes del chat',
   'label.goal': 'Objetivo',
   'label.plan': 'Planificar',
   'label.feedback': 'Comentarios',
@@ -140,8 +144,9 @@ export const es = {
 
 /** French dictionary, checked against the English keys. */
 export const fr = {
-  'section.add': 'Ajouter',
-  'section.commands': 'Commandes',
+  'section.create': 'Créer des supports',
+  'section.chat': 'Gérer la discussion',
+  'section.settings': 'Réglages de la discussion',
   'label.goal': 'Objectif',
   'label.plan': 'Planifier',
   'label.feedback': 'Commentaires',
@@ -172,8 +177,9 @@ export const fr = {
 
 /** German dictionary, checked against the English keys. */
 export const de = {
-  'section.add': 'Hinzufügen',
-  'section.commands': 'Befehle',
+  'section.create': 'Material erstellen',
+  'section.chat': 'Chat verwalten',
+  'section.settings': 'Chat-Einstellungen',
   'label.goal': 'Ziel',
   'label.plan': 'Planen',
   'label.feedback': 'Rückmeldung',
@@ -204,8 +210,9 @@ export const de = {
 
 /** Russian dictionary, checked against the English keys. */
 export const ru = {
-  'section.add': 'Добавить',
-  'section.commands': 'Команды',
+  'section.create': 'Создать материалы',
+  'section.chat': 'Управление чатом',
+  'section.settings': 'Настройки чата',
   'label.goal': 'Цель',
   'label.plan': 'План',
   'label.feedback': 'Обратная связь',
@@ -236,8 +243,9 @@ export const ru = {
 
 /** Portuguese dictionary, checked against the English keys. */
 export const pt = {
-  'section.add': 'Adicionar',
-  'section.commands': 'Comandos',
+  'section.create': 'Criar materiais',
+  'section.chat': 'Gerenciar chat',
+  'section.settings': 'Configurações do chat',
   'label.goal': 'Objetivo',
   'label.plan': 'Plano',
   'label.feedback': 'Comentários',
