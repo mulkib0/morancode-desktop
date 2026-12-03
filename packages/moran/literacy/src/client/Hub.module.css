@@ -3,13 +3,10 @@
 .page {
   /* 네 영역의 색. 시안 값이며 앱 테마 토큰에는 짝이 없어 이 판에서만 정한다. */
   --lit-d1: #0f4d92;
-  --lit-d1-bg: #e6eef7;
   --lit-d2: #2f6e37;
-  --lit-d2-bg: #ddf3de;
   --lit-d3: #0f6b66;
-  --lit-d3-bg: #dcf2ef;
   --lit-d4: #8a3f86;
-  --lit-d4-bg: #f3e6f1;
+  --lit-on: #ffffff;
   flex: 1;
   min-height: 0;
   overflow: auto;
@@ -23,13 +20,10 @@
 
 :global(body[data-ds-dark-theme]) .page {
   --lit-d1: #9cc0f2;
-  --lit-d1-bg: #24324a;
   --lit-d2: #8fd49a;
-  --lit-d2-bg: #25382a;
   --lit-d3: #7fd3cc;
-  --lit-d3-bg: #213a39;
   --lit-d4: #dfa3da;
-  --lit-d4-bg: #3c2a3b;
+  --lit-on: #0f1115;
 }
 
 .head {
@@ -195,10 +189,10 @@
   flex: none;
 }
 
-.d1 { background: var(--lit-d1-bg); color: var(--lit-d1); }
-.d2 { background: var(--lit-d2-bg); color: var(--lit-d2); }
-.d3 { background: var(--lit-d3-bg); color: var(--lit-d3); }
-.d4 { background: var(--lit-d4-bg); color: var(--lit-d4); }
+.d1 { background: var(--lit-d1); color: var(--lit-on); font-weight: 500; }
+.d2 { background: var(--lit-d2); color: var(--lit-on); font-weight: 500; }
+.d3 { background: var(--lit-d3); color: var(--lit-on); font-weight: 500; }
+.d4 { background: var(--lit-d4); color: var(--lit-on); font-weight: 500; }
 
 .stats {
   display: grid;

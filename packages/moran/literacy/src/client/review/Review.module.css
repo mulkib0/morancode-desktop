@@ -15,13 +15,9 @@
   --lit-err: #c43a31;
   --lit-err-bg: #fbeeed;
   --lit-d1: #0f4d92;
-  --lit-d1-bg: #e6eef7;
   --lit-d2: #2f6e37;
-  --lit-d2-bg: #ddf3de;
-  --lit-d3: #8a5a00;
-  --lit-d3-bg: #fbf3df;
-  --lit-d4: #6b3fa0;
-  --lit-d4-bg: #efe8f8;
+  --lit-d3: #0f6b66;
+  --lit-d4: #8a3f86;
   color: var(--dsw-alias-label-primary);
 }
 
@@ -36,13 +32,9 @@
   --lit-err: #f0786e;
   --lit-err-bg: #46302f;
   --lit-d1: #9cc0f2;
-  --lit-d1-bg: #24324a;
   --lit-d2: #8fd49a;
-  --lit-d2-bg: #25382a;
-  --lit-d3: #e2b04a;
-  --lit-d3-bg: #403d35;
-  --lit-d4: #c6a6f0;
-  --lit-d4-bg: #352c45;
+  --lit-d3: #7fd3cc;
+  --lit-d4: #dfa3da;
 }
 
 .page {
@@ -714,21 +706,25 @@ fieldset.opts legend {
 }
 
 .d1 {
-  color: var(--lit-d1);
-  background: var(--lit-d1-bg);
+  color: var(--lit-on);
+  background: var(--lit-d1);
+  font-weight: 500;
 }
 
 .d2 {
-  color: var(--lit-d2);
-  background: var(--lit-d2-bg);
+  color: var(--lit-on);
+  background: var(--lit-d2);
+  font-weight: 500;
 }
 
 .d3 {
-  color: var(--lit-d3);
-  background: var(--lit-d3-bg);
+  color: var(--lit-on);
+  background: var(--lit-d3);
+  font-weight: 500;
 }
 
 .d4 {
-  color: var(--lit-d4);
-  background: var(--lit-d4-bg);
+  color: var(--lit-on);
+  background: var(--lit-d4);
+  font-weight: 500;
 }
