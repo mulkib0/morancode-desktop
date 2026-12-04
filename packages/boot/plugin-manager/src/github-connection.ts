@@ -2,6 +2,7 @@
 import { mkdir, mkdtemp, open } from 'node:fs/promises'
 import { join } from 'node:path'
 import { execa } from 'execa'
+import { commandName } from '@deepseek-ai/dsh-app-boot'
 import { scrubbedParentEnv } from '@deepseek-ai/dsh-subprocess'
 import { classifyInstallFailure } from './install-failure.ts'
 import { HTTP_USER_INFO, type ParsedInstallSpec } from './install-spec.ts'
@@ -82,7 +83,7 @@ export async function checkGitConnection(
       timeout: options.timeoutMs, cancelSignal: options.signal, killDescendants: true, killSignal: 'SIGKILL',
     })
     if (!result.failed) return undefined
-    if (result.timedOut) await log.write(`dsh: connection to ${spec.host} timed out after ${String(options.timeoutMs)}ms\n`)
+    if (result.timedOut) await log.write(`${commandName()}: connection to ${spec.host} timed out after ${String(options.timeoutMs)}ms\n`)
     if ((await log.stat()).size === 0) await log.write(result.shortMessage ?? 'Git connection check failed')
     const { size } = await log.stat()
     const bytes = Buffer.alloc(Math.min(size, options.outputBytes))

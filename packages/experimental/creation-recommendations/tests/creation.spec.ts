@@ -2,7 +2,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import { appendPluginRecord, SessionId } from '@deepseek-ai/dsh-session'
 import { defineTool } from '@deepseek-ai/dsh-tools'
-import { readFile, rm } from 'node:fs/promises'
+import { mkdir, readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { ChangeResult } from '@deepseek-ai/dsh-plugin-manager/types'
@@ -60,7 +60,7 @@ describe('interface creation', () => {
     const guide = fileURLToPath(import.meta.resolve('@deepseek-ai/dsh-creation-recommendations/references/session-tab.md'))
     expect(spec.prompt.find(block => block.type === 'text')?.text).toContain(JSON.stringify(guide))
     expect(await readFile(guide, 'utf8')).toContain('conversation.view')
-    expect(spec.cwd!.startsWith(join(f.agent.session.header.cwd!, '.dsh-created-plugins'))).toBe(true)
+    expect(spec.cwd!.startsWith(join(f.agent.session.header.cwd!, '.morancode-created-plugins'))).toBe(true)
     expect(f.manager.installBundle).toHaveBeenCalledOnce()
     const installedDirectory = f.manager.installBundle.mock.calls[0]![0]
     expect(spec.cwd).not.toBe(installedDirectory)
@@ -139,7 +139,7 @@ describe('interface creation', () => {
     await f.propose('call-creation-1', proposal, handle.agent)
     await f.act('create', 'sidebar-right', undefined, handle.agent)
     const spec = await f.entered.promise
-    expect(spec.cwd!.startsWith(join(f.ctx.profileContext.cwd, '.dsh-created-plugins'))).toBe(true)
+    expect(spec.cwd!.startsWith(join(f.ctx.profileContext.cwd, '.morancode-created-plugins'))).toBe(true)
     await f.act('cancel', 'sidebar-right', undefined, handle.agent)
     expect(f.manager.installBundle).not.toHaveBeenCalled()
   })
@@ -638,7 +638,8 @@ describe('interface creation', () => {
     await f.act('create')
     await f.complete()
     const bundleName = f.current()!.bundleName!
-    const directory = join(f.directory, 'created-plugins', bundleName.slice('@dsh-local/view-'.length))
+    const directory = join(f.directory, 'created-plugins', bundleName.slice('@morancode-local/view-'.length))
+    expect(bundleName.startsWith('@morancode-local/view-')).toBe(true)
     expect(f.manager.installBundle).toHaveBeenCalledExactlyOnceWith(directory)
     await f.act('undo')
     expect(f.current()).toMatchObject({ phase: 'removed', application: 'applied' })
@@ -656,6 +657,20 @@ describe('interface creation', () => {
     expect(f.manager.installBundle).toHaveBeenLastCalledWith(directory)
     expect(f.current()).toEqual({ callId, phase: 'installed', slot: 'page', bundleName, application: 'applied' })
     expect(f.startActivation).toHaveBeenCalledOnce()
+  })
+
+  it('restores a page created under the earlier package name from its own profile copy', async () => {
+    const bundleName = '@dsh-local/view-earlier'
+    const f = await fixture({ callId, phase: 'removed', slot: 'page', bundleName, application: 'applied' })
+    await f.propose()
+    const directory = join(f.directory, 'created-plugins', 'earlier')
+    await mkdir(directory, { recursive: true })
+    await writeBundle(directory, bundleName)
+    expect(await f.act('restore')).toEqual(settled('installed', { slot: 'page', bundleName, application: 'applied' }))
+    expect(f.manager.installBundle).toHaveBeenCalledExactlyOnceWith(directory)
+    expect(await f.act('undo')).toEqual(settled('removed', { slot: 'page', bundleName, application: 'applied' }))
+    expect(f.manager.removeBundle).toHaveBeenCalledExactlyOnceWith(bundleName)
+    expect(f.startActivation).not.toHaveBeenCalled()
   })
 
   it('refuses Restore without its profile copy or package name and records nothing', async () => {

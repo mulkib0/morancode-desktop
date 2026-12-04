@@ -3,7 +3,7 @@ import { chmodSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync }
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { decideMoranStartup, moranDshHome } from '../src/moran/account.ts'
+import { decideMoranStartup } from '../src/moran/account.ts'
 import { getMoranPublicUrl, resolveMoranHome } from '../src/moran/config.ts'
 import {
   clearMoranCredentials,
@@ -131,12 +131,6 @@ describe('account key', () => {
   it('keys by origin and username, not by token (original account-dir.test.ts)', () => {
     expect(moranAccountKey('https://www.moran.school', 'student2')).not.toBe(moranAccountKey('https://www.moran.school', 'student1'))
     expect(moranAccountKey('https://other.test', 'student1')).not.toBe(moranAccountKey('https://www.moran.school', 'student1'))
-  })
-
-  it('places the Harness home under the CLI account runtime folder', () => {
-    const decision = decideMoranStartup(teacher)
-    if (decision.kind !== 'ready') throw new Error('expected a ready teacher')
-    expect(moranDshHome('/m', decision.account)).toBe(join('/m', 'accounts', '2db83f35035d5d03', 'dsh'))
   })
 })
 

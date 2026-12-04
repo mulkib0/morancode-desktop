@@ -33,7 +33,7 @@ import {
 } from './macos-app-update-config.mjs'
 // MoRan: 식별 정보와 앱 버전을 한곳(moran-app.mjs)에서 읽는다.
 import {
-  MORAN_APP_VERSION, MORAN_ARTIFACT_PREFIX, MORAN_MICROPHONE_USAGE, MORAN_PACKAGE_NAME, MORAN_PRODUCT_NAME,
+  MORAN_APP_VERSION, MORAN_ARTIFACT_PREFIX, MORAN_DESCRIPTION, MORAN_MICROPHONE_USAGE, MORAN_PACKAGE_NAME, MORAN_PRODUCT_NAME,
   MORAN_PUBLISHER, MORAN_URL_SCHEME,
 } from './moran-app.mjs'
 // MoRan: 자동 업데이트 피드 주소.
@@ -123,6 +123,7 @@ export function createElectronBuilderConfig(
       // MoRan: 앱 버전은 dsh 버전과 따로 간다. dsh 쪽 검사는 런타임 설명서의 dsh 버전(productVersion)을 본다.
       name: MORAN_PACKAGE_NAME,
       version: MORAN_APP_VERSION,
+      description: MORAN_DESCRIPTION,
       ...packaged === undefined ? {} : { dshBuildCommit: packaged.commit, dshBuildDirty: packaged.dirty },
     },
     // MoRan: 제품 이름과 발행자.

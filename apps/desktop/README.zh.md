@@ -67,6 +67,8 @@ macOS 安装会创建 `/usr/local/bin/dsh`；目录权限需要时，系统会�
 
 命令注册是安装 Desktop 后的可选操作。卸载 Desktop 前，请通过**管理 dsh 命令… → 移除**删除其 CLI 注册；应用卸载程序不会移除该注册。更新或卸载 Desktop 前请结束 CLI 命令。CLI 运行时版本随已安装的 Desktop 版本变化。Desktop 插件命令与运行时限制见[内置命令运行时](#bundled-command-runtime)。
 
+MoRanCode Desktop 将命令安装为 `morancode`，并限定为插件管理：只接受 `plugin`、`--help` 和 `--version`，始终使用应用当前账号（或本地模式）主目录中的 Desktop profile；没有账号时提示先在应用中登录。其他 profile 和命令（`web`、`headless`、`acp`、`sdk`）以退出码 2 拒绝。`--version` 输出应用版本。
+
 <a id="closing-the-window-and-quitting"></a>
 
 ## 关闭窗口与退出

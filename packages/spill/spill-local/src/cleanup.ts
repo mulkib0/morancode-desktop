@@ -3,16 +3,16 @@ import { lstat, readdir, realpath, rmdir, unlink } from 'node:fs/promises'
 import type { Stats } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { DEFAULT_ROOT_PREFIX, isErrno } from './store.ts'
+import { DEFAULT_ROOT_PREFIX, isErrno, LEGACY_ROOT_PREFIX } from './store.ts'
 
 /**
- * A backend-generated default root name: `dsh-spill-` plus the 6-character
+ * A backend-generated default root name: `morancode-spill-` (or the legacy `dsh-spill-`) plus the 6-character
  * suffix `mkdtemp` appends. Discovery matches this
- * EXACT shape, not the bare prefix, so an unrelated `dsh-spill-test-*` fixture
- * or a foreign tool's differently-shaped `dsh-spill-…` directory is never
+ * EXACT shape, not the bare prefix, so an unrelated `morancode-spill-test-*` fixture
+ * or a foreign tool's differently-shaped `morancode-spill-…` directory is never
  * mistaken for a backend root to sweep.
  */
-const DEFAULT_ROOT_RE = new RegExp(`^${DEFAULT_ROOT_PREFIX}[A-Za-z0-9]{6}$`)
+const DEFAULT_ROOT_RE = new RegExp(`^(?:${DEFAULT_ROOT_PREFIX}|${LEGACY_ROOT_PREFIX})[A-Za-z0-9]{6}$`)
 
 /**
  * A backend-generated session directory name: `session-` plus the 12 lowercase
@@ -161,7 +161,7 @@ export interface SweepRoot {
   path: string
   /**
    * When `true`, remove the root after its empty `session-*` children are
-   * pruned. Set for DISCOVERED prior-default `dsh-spill-*` roots (one per past
+   * pruned. Set for DISCOVERED prior-default `morancode-spill-*` and `dsh-spill-*` roots (one per past
    * process — otherwise they accumulate empty forever), never for the active
    * root the live process is still writing into. Every root prunes empty session
    * directories; writes retry if that races their removal.
@@ -362,7 +362,7 @@ export async function sweepSpillRoots(options: SweepOptions): Promise<void> {
 }
 
 /**
- * Discover prior default spill roots: the `dsh-spill-<6 chars>` directories
+ * Discover prior default spill roots: the `morancode-spill-<6 chars>` and legacy `dsh-spill-<6 chars>` directories
  * directly under `base` (the OS tmpdir) that earlier default-root runs created.
  * A long-lived deployment
  * with a configured root will find none; a series of default-root runs

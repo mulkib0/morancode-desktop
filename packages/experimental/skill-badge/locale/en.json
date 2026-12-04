@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "DSH",
-    "description": "Provide the official powered-by-DSH badge skill."
+    "title": "MoRanCode",
+    "description": "Adds a \"made with MoRanCode\" graphic to the end of a doc or pull request."
   }
 }

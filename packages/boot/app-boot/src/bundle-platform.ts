@@ -1,5 +1,6 @@
 /** Host operating-system admission for optional bundle layers. */
 import { isWsl, type HostEnvironmentFacts } from '@deepseek-ai/dsh-native-command'
+import { productName } from './product-names.ts'
 
 const NODE_PLATFORMS: readonly string[] = Object.freeze([
   'aix', 'android', 'darwin', 'freebsd', 'haiku', 'linux', 'openbsd', 'sunos', 'win32', 'cygwin', 'netbsd',
@@ -12,7 +13,7 @@ export class UnsupportedBundlePlatformError extends Error {
    * @param platform Operating system of the DSH Host.
    */
   constructor(platforms: readonly string[], platform: string) {
-    super(`Bundle supports Host platforms ${platforms.join(', ')}; the DSH Host is running ${platform}`)
+    super(`Bundle supports Host platforms ${platforms.join(', ')}; the ${productName('DSH')} Host is running ${platform}`)
     this.name = 'UnsupportedBundlePlatformError'
   }
 }

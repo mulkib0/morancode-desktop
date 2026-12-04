@@ -16,7 +16,7 @@ export interface DesktopElectronBuilderConfig {
     { readonly from: string, readonly to: 'dsh/node_modules', readonly filter: readonly ['**/*'] },
   ]
   // MoRan: userData 이름과 앱 버전.
-  readonly extraMetadata: { readonly dshDesktopAppId: string, readonly name: string, readonly version: string }
+  readonly extraMetadata: { readonly dshDesktopAppId: string, readonly name: string, readonly version: string, readonly description: string }
   readonly asarUnpack: readonly string[]
   readonly extraResources: readonly [
     { readonly from: string, readonly to: 'runtime' },

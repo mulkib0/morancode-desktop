@@ -66,7 +66,7 @@ const UNAVAILABLE = {
 }
 
 /** Matches a generated branch name with the default prefix. */
-const GENERATED_BRANCH: unknown = expect.stringMatching(/^dsh-[0-9a-f]{8}$/)
+const GENERATED_BRANCH: unknown = expect.stringMatching(/^morancode-[0-9a-f]{8}$/)
 /** Abbreviated commit object name Git prints for HEAD. */
 const COMMIT: unknown = expect.stringMatching(/^[0-9a-f]{7,}$/)
 
@@ -1677,7 +1677,7 @@ describe('forgePanel leaving a worktree', () => {
     expect(queued(opened)).toEqual(['next'])
     expect(moved.checkout).toEqual({ state: 'ready', checkout: { root: repo, branch: 'main', linked: false, commit: COMMIT } })
     expect(moved.worktree).toEqual({ ...UNAVAILABLE, request: { from: null }, created })
-    expect(await branches(repo)).toEqual([created.branch, 'main'])
+    expect(await branches(repo)).toEqual(['main', created.branch])
   })
 
   it('moves the Session to the source checkout as Agent maintenance while no message waits', async () => {

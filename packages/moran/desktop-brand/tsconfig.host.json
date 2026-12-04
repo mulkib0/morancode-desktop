@@ -7,7 +7,9 @@
   },
   "files": [
     "src/boot-mark.ts",
+    "src/doc-skill.ts",
     "src/index.ts",
+    "src/prompt-identity.ts",
     "src/client/logo-paths.ts",
     "src/client/mark-drawing.ts"
   ],
@@ -17,6 +19,12 @@
     },
     {
       "path": "../../host/webserver"
+    },
+    {
+      "path": "../../core/agent"
+    },
+    {
+      "path": "../../core/system-prompt"
     }
   ]
 }

@@ -548,18 +548,19 @@ describe('startup cleanup sweep', () => {
 })
 
 describe('discoverDefaultRoots', () => {
-  it('returns only real dsh-spill-* directories, excluding symlinks and non-matches', async () => {
+  it('returns real morancode-spill-* and legacy dsh-spill-* directories, excluding symlinks and non-matches', async () => {
     const base = mkdtempSync(join(tmpdir(), 'dsh-disc-'))
     try {
-      // A real backend-shaped root (dsh-spill-<6>) via mkdtemp — the only match.
+      // Real backend-shaped roots (<prefix><6>) via mkdtemp — the only matches.
       const realRoot = mkdtempSync(join(base, DEFAULT_ROOT_PREFIX))
+      const legacyRoot = mkdtempSync(join(base, 'dsh-spill-'))
       mkdirSync(join(base, 'unrelated-dir'))
       // Names of the EXACT default shape that must still be excluded because they
       // are not real directories the backend could have created.
       writeFileSync(join(base, `${DEFAULT_ROOT_PREFIX}file01`), 'x') // matches shape but is a file
       symlinkSync(realRoot, join(base, `${DEFAULT_ROOT_PREFIX}link01`)) // matches shape but is a symlink
       const found = await discoverDefaultRoots(() => {}, base)
-      expect(found).toEqual([await realpath(realRoot)])
+      expect(found.toSorted()).toEqual([await realpath(realRoot), await realpath(legacyRoot)].toSorted())
     } finally {
       rmSync(base, { recursive: true, force: true })
     }

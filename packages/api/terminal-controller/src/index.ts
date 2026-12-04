@@ -453,7 +453,7 @@ export class TerminalController extends TypertRemoteService {
     const { platform } = await subprocess.terminalEnvironment(signal)
     // Confined shells cannot write the person's history file and must not load it. Only workspace-write grants /tmp,
     // so a read-only shell gets an empty HISTFILE and keeps no history file.
-    const historyFile = `/tmp/dsh-agent-history-${id}`
+    const historyFile = `/tmp/morancode-agent-history-${id}`
     const keepsHistory = platform === 'posix' && request.policy.mode === 'workspace-write'
     const confined = platform === 'posix' && request.policy.mode !== 'danger-full-access'
     const history = confined ? { HISTFILE: keepsHistory ? historyFile : '' } : {}

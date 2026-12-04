@@ -49,6 +49,10 @@ describe('실행기', () => {
   it('실행기는 MoRanCode Desktop 실행 파일을 띄운다', () => {
     expect(source('../cli/morancode')).toContain(`"$resources/../MacOS/${MORAN_MACOS_EXECUTABLE}" --expose-internals`)
     expect(source('../cli/morancode.cmd')).toContain(`\\${MORAN_WINDOWS_EXECUTABLE}" --expose-internals`)
+    expect(source('../cli/morancode')).toContain('"$resources/runtime/cli/moran-cli.js"')
+    expect(source('../cli/morancode.cmd')).toContain('"%~dp0..\\moran-cli.js"')
+    // 프로필을 띄울 수 있는 Host CLI를 바로 부르지 않는다.
+    for (const name of ['morancode', 'morancode.cmd']) expect(source(`../cli/${name}`)).not.toContain('dsh-desktop-host')
     expect(source('../cli/morancode.cmd')).toMatch(/\r\n/u)
   })
 

@@ -48,6 +48,8 @@ function prepareCli({ platform, arch }: DesktopTarget): void {
     prepareCommandLink(cli, arch, minimumVersion)
   }
   cpSync(join(import.meta.dirname, '..', 'lib', 'command-manager-entry.js'), join(cli, 'command-manager.js'))
+  // MoRan: 실행기가 띄우는 morancode 진입점.
+  cpSync(join(import.meta.dirname, '..', 'lib', 'cli-entry.js'), join(cli, 'moran-cli.js'))
   cpSync(join(import.meta.dirname, 'command-path.ps1'), join(cli, 'command-path.ps1'))
 }
 

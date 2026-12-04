@@ -4,6 +4,8 @@ import { spawn, type ChildProcess } from 'node:child_process'
 import { join } from 'node:path'
 import { z } from 'zod'
 import type { PlatformSession } from '@deepseek-ai/dsh-deepseek-account'
+// MoRan: 시작 실패 대화상자에 보이는 이름.
+import { MORAN_SHORT_NAME } from './moran/product-names.ts'
 import { desktopNodeEnvironment } from './node-environment.ts'
 import { parsePluginOperationRecord, type PluginOperationRecord, type PluginOperationRunId } from '@deepseek-ai/dsh-plugin-manager/diagnostic'
 
@@ -239,7 +241,7 @@ export class DesktopHostProcess {
         return
       }
       if (!isDesktopHostEvent(message)) {
-        this.fail(new Error('dsh desktop host sent an invalid IPC event'))
+        this.fail(new Error(`${MORAN_SHORT_NAME} host sent an invalid IPC event`))
         child.kill('SIGTERM')
         return
       }
@@ -248,7 +250,7 @@ export class DesktopHostProcess {
       else if (message.type === 'platform-session') this.onPlatformSession?.(message.session)
       else if (message.type === 'shutdown-complete') {
         if (this.stopping) this.shutdownCompleted = true
-        else this.fail(new Error('dsh desktop host acknowledged an unrequested shutdown'))
+        else this.fail(new Error(`${MORAN_SHORT_NAME} host acknowledged an unrequested shutdown`))
       }
       else if (message.type === 'fatal') this.fail(new DesktopHostFatalError(message.message, message.diagnostic))
       else {
@@ -261,8 +263,8 @@ export class DesktopHostProcess {
     this.exitPromise = new Promise<void>((resolve) => {
       child.once('close', (code) => {
         const suffix = this.stderr.trim() === '' ? '' : `: ${this.stderr.trim()}`
-        if (code !== 0 && code !== null) this.fail(new Error(`dsh desktop host exited with ${String(code)}${suffix}`))
-        else this.fail(new Error(`dsh desktop host stopped${suffix}`))
+        if (code !== 0 && code !== null) this.fail(new Error(`${MORAN_SHORT_NAME} host exited with ${String(code)}${suffix}`))
+        else this.fail(new Error(`${MORAN_SHORT_NAME} host stopped${suffix}`))
         resolve()
       })
     })
@@ -356,7 +358,7 @@ export class DesktopHostProcess {
     if (!await exitsWithin(exited, 5_000)) {
       child.kill('SIGKILL')
       if (!await exitsWithin(exited, 5_000)) {
-        throw new Error('dsh desktop host did not exit after SIGKILL')
+        throw new Error(`${MORAN_SHORT_NAME} host did not exit after SIGKILL`)
       }
     }
     this.child = undefined

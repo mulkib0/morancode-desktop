@@ -211,7 +211,7 @@ describe('TurnRecorder', () => {
     const repo = new TurnRecorder(ctx.sessions.create(SessionId('repo'), { meta: { cwd } }), cwd, env)
     repo.start(1)
     await repo.settled()
-    const [objects, ...others] = (await readdir(tempRoot)).filter(entry => entry.startsWith('dsh-workspace-changes-'))
+    const [objects, ...others] = (await readdir(tempRoot)).filter(entry => entry.startsWith('morancode-workspace-changes-'))
     expect(others).toEqual([])
     expect(objects).toBeDefined()
     await repo.dispose()

@@ -2,6 +2,6 @@
   "meta": {
     "title": "컴퓨터 제어",
     "description": "PTC 대화에서 에이전트가 컴퓨터를 직접 조작해요. 지금은 macOS만 되고, 손쉬운 사용과 화면 기록 권한이 필요해요.",
-    "detail": "docs/DETAIL.md"
+    "detail": "docs/ko/DETAIL.md"
   }
 }

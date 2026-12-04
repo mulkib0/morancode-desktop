@@ -8,6 +8,17 @@
 # 이 파일이 config를 덮은 행은 설정 화면의 저장이 실패하므로 config 덮기는 설정 화면에 없는 행(session-title-llm, workspace-controller)에만 쓴다.
 # 기본 모델(agent-default-model)은 덮지 않는다. moran-models가 한 번 저장한다.
 
+# ── 모델에 보이는 제품 이름 ────────────────────────────────────────
+# 모든 대화에 'DeepSeek Harness' 체크아웃·`dsh web` 안내를 넣는 개발용 행이다. 남는 이름은 moran-brand(prompt-identity.ts)가 바꾼다.
+- id: harness-dev-context
+  disabled: true
+# 기본·제작 모드의 제품 문서 스킬을 morancode-doc으로 바꾸는 리스너(desktop-brand의 doc-skill.ts)가 올라간 뒤 프리셋을 띄운다.
+# inject만 더하므로 프리셋의 config는 upstream 그대로다.
+- id: preset-standard
+  inject: [moranDocSkill]
+- id: preset-cordis
+  inject: [moranDocSkill]
+
 # ── DeepSeek 계정·모델 ─────────────────────────────────────────────
 - id: deepseek-account
   disabled: true
@@ -38,6 +49,10 @@
   disabled: true
 # 플러그인 화면의 '웹 검색 및 가져오기' 설정 카드. 고를 검색 제공자가 없고 안내문이 DeepSeek 검색을 말하므로 끈다.
 # 검색 제공자를 다시 넣을 때 같이 켠다.
+# web_fetch의 User-Agent. 값은 데스크톱 앱이 넘긴다(apps/desktop/src/moran/user-agent.ts). 없으면 기본 값이다. base 행에 config가 없다.
+- id: web-fetch-http
+  config:
+    userAgent: !!js "process.env.DSH_USER_AGENT || undefined"
 - id: ui-settings-web-search
   disabled: true
 

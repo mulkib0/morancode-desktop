@@ -3,7 +3,7 @@ import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { AgentDefaultModelConfig } from '@deepseek-ai/dsh-agent-default-model'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { accountKeyOfDshHome, moranAccountKey } from '../src/credentials.ts'
+import { accountKeyOfDesktopHome, moranAccountKey } from '../src/credentials.ts'
 import type { ContractName } from './support.ts'
 import {
   cleanup, contractResponse, defaultCredentials, mockGateway, moranHome, mount, ORIGIN, run, sse, TOKEN, writeCredentials,
@@ -60,28 +60,34 @@ describe('chat error classification', () => {
 })
 
 describe('account check', () => {
-  it('reads the account key only from an <MORAN_HOME>/accounts/<key>/dsh home', () => {
-    expect(accountKeyOfDshHome('/m/accounts/0123456789abcdef/dsh')).toBe('0123456789abcdef')
-    expect(accountKeyOfDshHome('/m/accounts/0123456789abcdef/dsh/')).toBe('0123456789abcdef')
-    expect(accountKeyOfDshHome('/tmp/dev/dsh-home')).toBeUndefined()
-    expect(accountKeyOfDshHome('/m/other/0123456789abcdef/dsh')).toBeUndefined()
-    expect(accountKeyOfDshHome(undefined)).toBeUndefined()
+  it.each(['desktop', 'dsh'])('reads the account key from an <MORAN_HOME>/accounts/<key>/%s home', (name) => {
+    expect(accountKeyOfDesktopHome(`/m/accounts/0123456789abcdef/${name}`)).toBe('0123456789abcdef')
+    expect(accountKeyOfDesktopHome(`/m/accounts/0123456789abcdef/${name}/`)).toBe('0123456789abcdef')
+    expect(accountKeyOfDesktopHome(`/m/other/0123456789abcdef/${name}`)).toBeUndefined()
+    expect(accountKeyOfDesktopHome(`/m/accounts/not-a-key/${name}`)).toBeUndefined()
+  })
+
+  it('reads no account key from any other home', () => {
+    expect(accountKeyOfDesktopHome('/tmp/dev/dsh-home')).toBeUndefined()
+    expect(accountKeyOfDesktopHome('/m/accounts/0123456789abcdef/other')).toBeUndefined()
+    expect(accountKeyOfDesktopHome('/m/local/desktop')).toBeUndefined()
+    expect(accountKeyOfDesktopHome(undefined)).toBeUndefined()
   })
 
   it('calls the gateway when the signed-in account matches the account home', async () => {
     const gateway = mockGateway()
     const home = await moranHome()
-    const dshHome = join(home, 'accounts', moranAccountKey(ORIGIN, 'teacher1'), 'dsh')
+    const dshHome = join(home, 'accounts', moranAccountKey(ORIGIN, 'teacher1'), 'desktop')
     await mkdir(dshHome, { recursive: true })
     const ctx = await mount({ MORAN_HOME: home, DSH_HOME: dshHome })
     expect((await run(ctx, { model: 'basic' })).finish).toEqual({ kind: 'stop' })
     expect(gateway.seen.map(request => request.path)).toEqual(['/api/cli/session', '/api/cli/chat/completions'])
   })
 
-  it('refuses to call when another account signed in during the run', async () => {
+  it.each(['desktop', 'dsh'])('refuses to call when another account signed in during the run of a %s home', async (name) => {
     const gateway = mockGateway()
     const home = await moranHome()
-    const dshHome = join(home, 'accounts', moranAccountKey(ORIGIN, 'teacher1'), 'dsh')
+    const dshHome = join(home, 'accounts', moranAccountKey(ORIGIN, 'teacher1'), name)
     const ctx = await mount({ MORAN_HOME: home, DSH_HOME: dshHome })
     await ctx.llm.listModels('moran')
     await writeCredentials(home, defaultCredentials({ username: 'teacher2', token: 'mrc_fixture_OTHER_account' }))

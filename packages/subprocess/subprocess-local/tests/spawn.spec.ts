@@ -1519,7 +1519,7 @@ describe('environment and spill-file hardening', () => {
       { spillDir },
     ))
     const path = result.stdout.spillPath!
-    expect(path).toMatch(/dsh-subprocess-\d+-\d+-[0-9a-f]{12}-stdout\.log$/)
+    expect(path).toMatch(/morancode-subprocess-\d+-\d+-[0-9a-f]{12}-stdout\.log$/)
     const mode = statSync(path).mode & 0o777
     expect(mode).toBe(0o600)
   })
@@ -1530,7 +1530,7 @@ describe('environment and spill-file hardening', () => {
     ))
     const dir = dirname(result.stdout.spillPath!)
     defaultSpillDir = dir
-    expect(dir).toMatch(/dsh-subprocess-/)
+    expect(dir).toMatch(/morancode-subprocess-/)
     const mode = statSync(dir).mode & 0o777
     expect(mode).toBe(0o700)
   })

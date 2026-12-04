@@ -4,7 +4,7 @@
  * keep no state; an image request resolves its bundle and document again.
  */
 import semver from 'semver'
-import { resolveBundleDir } from '@deepseek-ai/dsh-app-boot'
+import { commandName, resolveBundleDir } from '@deepseek-ai/dsh-app-boot'
 import type { ProfileContext } from '@deepseek-ai/dsh-app-boot'
 import {
   DetailFailure, detailImage, languageChain, localFiles, npmFileSourceOrder, npmFiles, readPackageDocument,
@@ -37,7 +37,7 @@ function filesOf(bundle: BundleInfo, preferred: readonly string[], options: Bund
   if (bundle.availability !== 'missing') {
     let dir: string
     try {
-      dir = resolveBundleDir('dsh', bundle.name, options.profile.installAnchor, options.profile.dir)
+      dir = resolveBundleDir(commandName(), bundle.name, options.profile.installAnchor, options.profile.dir)
     } catch (error) {
       throw new RemoteError('plugin-manager/unknown-bundle', (error as Error).message, { name: bundle.name }, { cause: error })
     }

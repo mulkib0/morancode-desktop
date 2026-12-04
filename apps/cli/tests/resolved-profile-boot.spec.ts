@@ -152,6 +152,7 @@ describe('runProfile with an application-owned profile', () => {
       expect(requireFromProfile('test-runtime')).toBe('installation')
       expect(requireFromProfile('test-local')).toBe('profile')
       expect(readFileSync(join(home, 'cordis.yml'), 'utf8')).not.toContain('stale')
+      expect(readFileSync(join(home, 'cordis.yml'), 'utf8')).toMatch(/^# dsh profile root — /u)
       expect(ctx.cmdlineArgs!.get()).toEqual(['--port', '0', '--no-open'])
       const ready = vi.fn()
       ctx.appReady!.onReady(ready)

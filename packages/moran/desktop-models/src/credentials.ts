@@ -135,7 +135,7 @@ export async function readMoranCredentials(path: string): Promise<MoranCredentia
 export async function readAccountCredentials(moranHome: string, dshHome: string | undefined): Promise<MoranAccountCredentials> {
   const credentials = await readMoranCredentials(join(moranHome, 'credentials.json'))
   if (credentials === undefined) return { kind: 'signed-out' }
-  const homeKey = accountKeyOfDshHome(dshHome)
+  const homeKey = accountKeyOfDesktopHome(dshHome)
   if (homeKey !== undefined
     && (credentials.username === undefined || moranAccountKey(credentials.publicUrl, credentials.username) !== homeKey)) {
     return { kind: 'account-changed' }
@@ -154,14 +154,15 @@ export function moranAccountKey(publicUrl: string, username: string): string {
 }
 
 /**
- * 셸이 정한 계정별 Harness 홈(`<MORAN_HOME>/accounts/<key>/dsh`)에서 계정 키를 꺼낸다.
+ * 셸이 정한 계정별 데이터 폴더(`<MORAN_HOME>/accounts/<key>/desktop`)에서 계정 키를 꺼낸다.
+ * 셸이 폴더 이름을 옮기지 못한 실행에서는 옛 이름 `dsh`가 그대로 홈이다.
  * @param dshHome - 이 실행의 `DSH_HOME`.
  * @returns 키. 홈이 그 꼴이 아니면(개발용 웹 Host 등) `undefined`.
  */
-export function accountKeyOfDshHome(dshHome: string | undefined): string | undefined {
+export function accountKeyOfDesktopHome(dshHome: string | undefined): string | undefined {
   if (dshHome === undefined || dshHome === '') return undefined
   const home = resolve(dshHome)
-  if (basename(home) !== 'dsh') return undefined
+  if (basename(home) !== 'desktop' && basename(home) !== 'dsh') return undefined
   const keyDir = dirname(home)
   const key = basename(keyDir)
   if (basename(dirname(keyDir)) !== 'accounts' || !/^[0-9a-f]{16}$/.test(key)) return undefined

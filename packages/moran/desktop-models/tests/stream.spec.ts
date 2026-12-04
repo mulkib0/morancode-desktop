@@ -26,7 +26,7 @@ describe('request', () => {
     const chat = gateway.seen.find(request => request.path === '/api/cli/chat/completions') as SeenRequest
     expect(chat.method).toBe('POST')
     expect(chat.headers.get('authorization')).toBe(`Bearer ${TOKEN}`)
-    expect(chat.headers.get('user-agent')).toMatch(/^deepseek-harness\/\S+ \(\+https:\/\/github.com\/deepseek-ai\/deepseek-harness\) MoRanCode-Desktop$/)
+    expect(chat.headers.get('user-agent')).toMatch(/^MoRanCode-Desktop\/\S+ \(\+https:\/\/www\.moran\.school\)$/)
     expect(chat.body).toEqual({
       model: 'fast',
       messages: [{ role: 'system', content: 'one-shot system' }, { role: 'user', content: 'write hello.txt' }],

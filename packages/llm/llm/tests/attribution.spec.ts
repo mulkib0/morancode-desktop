@@ -3,8 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { APP_IDENTITY, attributionHeaders, userAgent } from '@deepseek-ai/dsh-llm'
 import type { AppIdentity } from '@deepseek-ai/dsh-llm'
 
-// The default identity must not depend on the developer's exported suffix.
-beforeEach(() => { vi.stubEnv('DSH_USER_AGENT_SUFFIX', undefined) })
+// The default identity must not depend on the developer's exported values.
+beforeEach(() => {
+  vi.stubEnv('DSH_USER_AGENT', undefined)
+  vi.stubEnv('DSH_USER_AGENT_SUFFIX', undefined)
+})
 afterEach(() => { vi.unstubAllEnvs() })
 
 const manifest = createRequire(import.meta.url)('../package.json') as { version: string }
@@ -62,6 +65,32 @@ describe('DSH_USER_AGENT_SUFFIX', () => {
   it.each(['dsh-profile/my web', 'dsh-profile/web\r\nx-injected: 1', 'dsh-profile/(web)', 'dsh-profile/a/b'])('rejects %j', (value) => {
     vi.stubEnv('DSH_USER_AGENT_SUFFIX', value)
     expect(() => userAgent()).toThrow('DSH_USER_AGENT_SUFFIX must be an RFC 9110 product token')
+  })
+})
+
+describe('DSH_USER_AGENT', () => {
+  const launched = 'Fork-Desktop/1.0.61 (+https://example.com)'
+
+  it('replaces the whole default User-Agent, suffix included, and leaves APP_IDENTITY unchanged', () => {
+    vi.stubEnv('DSH_USER_AGENT', launched)
+    vi.stubEnv('DSH_USER_AGENT_SUFFIX', 'dsh-profile/desktop')
+    expect(attributionHeaders()).toEqual({ 'user-agent': launched })
+    expect(APP_IDENTITY.product).toBe('deepseek-harness')
+  })
+
+  it('does not apply to an identity the caller passes', () => {
+    vi.stubEnv('DSH_USER_AGENT', launched)
+    expect(userAgent(forkIdentity)).toBe('fork-agent/9.9.9 (+https://example.com/fork-agent)')
+  })
+
+  it('keeps the default when it is empty', () => {
+    vi.stubEnv('DSH_USER_AGENT', '')
+    expect(userAgent()).toBe(`deepseek-harness/${manifest.version} (+https://github.com/deepseek-ai/deepseek-harness)`)
+  })
+
+  it.each([' Fork/1', 'Fork/1\r\nx-injected: 1', 'Fork/1 (open', 'Fork/1 (a(b))', 'Fork/1/2'])('rejects %j', (value) => {
+    vi.stubEnv('DSH_USER_AGENT', value)
+    expect(() => userAgent()).toThrow('DSH_USER_AGENT must be an RFC 9110 User-Agent value')
   })
 })
 

@@ -33,7 +33,8 @@ vi.mock('../scripts/prepare-command-link.ts', () => ({ prepareCommandLink: state
 vi.mock('node:fs', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:fs')>()
   return { ...actual, cpSync: (...args: Parameters<typeof actual.cpSync>) => {
-    if (String(args[0]).endsWith(join('lib', 'command-manager-entry.js'))) {
+    if (String(args[0]).endsWith(join('lib', 'cli-entry.js'))) actual.writeFileSync(args[1], 'morancode entry fixture')
+    else if (String(args[0]).endsWith(join('lib', 'command-manager-entry.js'))) {
       if (state.failure === 'cli') throw new Error('command manager copy failed')
       actual.writeFileSync(args[1], 'command manager fixture')
     } else actual.cpSync(...args)
@@ -88,6 +89,7 @@ it.each(['mac-arm64', 'mac-x64', 'win-x64'] as const)('prepares %s with one pnpm
   expect(existsSync(join(runtime, 'bin', 'node'))).toBe(true)
   expect(existsSync(join(runtime, 'cli', 'bin', windows ? 'dsh.cmd' : 'dsh'))).toBe(true)
   expect(readFileSync(join(runtime, 'cli', 'command-manager.js'), 'utf8')).toBe('command manager fixture')
+  expect(readFileSync(join(runtime, 'cli', 'moran-cli.js'), 'utf8')).toBe('morancode entry fixture')
   expect(existsSync(join(runtime, 'cli', 'command-path.ps1'))).toBe(true)
   expect(JSON.parse(readFileSync(join(runtime, 'versions.json'), 'utf8'))).toEqual({
     schemaVersion: 1, node: '24.18.1', pnpm: '11.7.0',

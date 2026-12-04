@@ -119,7 +119,7 @@ it.each(['portable-bundle', 'foreign-nested-row'] as const)('validates and insta
   await vi.waitFor(() => { expect(receipt()?.phase).toBe('installed') }, { timeout: 20_000 })
   expect(receipt()?.data?.application).toBe('applied')
   expect(starts[0]?.agentPreset).toBe('cordis')
-  expect(starts[0]?.cwd?.startsWith(join(home, '.dsh-created-plugins'))).toBe(true)
+  expect(starts[0]?.cwd?.startsWith(join(home, '.morancode-created-plugins'))).toBe(true)
   await rm(starts[0]!.cwd!, { recursive: true })
   const name = receipt()?.data?.bundleName
   if (typeof name !== 'string') throw new Error('the installed card records no bundle name')

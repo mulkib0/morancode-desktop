@@ -67,6 +67,8 @@ On macOS, installation creates `/usr/local/bin/dsh` and requests administrator a
 
 Command registration is optional after installing Desktop. Use **Manage dsh Command… → Remove** before uninstalling Desktop to remove its CLI registration; the application uninstaller does not remove it. Finish CLI commands before updating or uninstalling Desktop. The CLI runtime version follows the installed Desktop release. See [bundled command runtime](#bundled-command-runtime) for Desktop plugin commands and runtime limitations.
 
+MoRanCode Desktop installs the command as `morancode` and narrows it to plugin management: it accepts `plugin`, `--help`, and `--version`, always uses the Desktop profile in the home of the account (or the local mode) the app is using, and asks the user to sign in to the app first when there is none. Other profiles and commands (`web`, `headless`, `acp`, `sdk`) are refused with exit code 2. `--version` prints the app version.
+
 <a id="closing-the-window-and-quitting"></a>
 
 ## Closing the window and quitting

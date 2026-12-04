@@ -1,7 +1,7 @@
 /** Select Official bundle packages from the running installation without importing provider code. */
 import { existsSync, globSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { bundlePatchPaths, type ProfileManifest } from '@deepseek-ai/dsh-app-boot'
+import { bundlePatchPaths, runtimeName, type ProfileManifest } from '@deepseek-ai/dsh-app-boot'
 
 interface WorkspaceManifest extends ProfileManifest {
   main?: string
@@ -43,7 +43,7 @@ export function officialBundleInstallTarget(name: string, installAnchor: string,
   const { file, manifest } = selected
   const directory = realpathSync(dirname(file))
   if (manifest.version !== version || manifest.private === true || manifest.dsh?.bundle === undefined) {
-    throw new Error(`Official bundle ${name}: ${file} must declare a public bundle at DSH version ${version}`)
+    throw new Error(`Official bundle ${name}: ${file} must declare a public bundle at ${runtimeName('DSH')} version ${version}`)
   }
   const main = typeof manifest.main === 'string' ? resolve(directory, manifest.main) : undefined
   if (main === undefined || !existsSync(main) || !statSync(main).isFile()) {

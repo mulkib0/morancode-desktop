@@ -40,6 +40,11 @@ function keyOf(keys: readonly RecommendationKey[], value: string): Recommendatio
   return keys.find(key => key === value)
 }
 
+/** Pages created before the rename keep their source in the earlier folder. */
+function sourceNote(text: string, bundleName: string): string {
+  return bundleName.startsWith('@dsh-local/') ? text.replace('.morancode-created-plugins/', '.dsh-created-plugins/') : text
+}
+
 function LocationPicker({ value, disabled, onChange, t }: {
   value: LocationChoice
   disabled: boolean
@@ -119,7 +124,7 @@ export function PageCardBody({ proposal, decision, summary, Folded, act, infoDis
       <p>{t('creationMethod')}</p>
       <p><strong>{t('creationCost')}</strong></p>
       <p>{t('creationBackground')}</p>
-      {data?.bundleName !== undefined && <p>{t('sourceRetained')}</p>}
+      {data?.bundleName !== undefined && <p>{sourceNote(t('sourceRetained'), data.bundleName)}</p>}
     </div>}
     <div className={css.body}>
       {summary}

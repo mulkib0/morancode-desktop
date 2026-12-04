@@ -7,7 +7,7 @@
 
 import { APP_IDENTITY, attributionHeaders, LlmAdapter, LlmError } from '@deepseek-ai/dsh-llm'
 import type {
-  GenerateOptions, LlmModelInfo, LlmProviderInfo, LlmResolvedModelInfo, PreparedAdapterCall, StreamChunk,
+  AppIdentity, GenerateOptions, LlmModelInfo, LlmProviderInfo, LlmResolvedModelInfo, PreparedAdapterCall, StreamChunk,
 } from '@deepseek-ai/dsh-llm'
 import {
   aliasDescription, aliasFor, aliasInputModalities, aliasModelInfo, aliasName, FIXTURE_ALIASES, listedAliases,
@@ -55,14 +55,18 @@ interface Failure {
   readonly at: number
 }
 
+/** 런처가 `DSH_USER_AGENT`를 넘기지 않은 실행(웹으로 띄운 개발 실행, 테스트)의 사용자 에이전트. 앱 버전을 모르므로 런타임 버전을 쓴다. */
+const FALLBACK_IDENTITY: AppIdentity = { product: 'MoRanCode-Desktop', version: APP_IDENTITY.version, url: 'https://www.moran.school' }
+
 /**
- * MoRan 서버로 가는 요청의 머리. 사용자 에이전트는 DSH 귀속 헤더에 앱 이름을 꼬리로 붙인다. 계정 서비스의 `fetch`도 쓴다.
+ * MoRan 서버로 가는 요청의 머리. 사용자 에이전트는 데스크톱 앱이 `DSH_USER_AGENT`로 넘긴 값이다(`apps/desktop/src/moran/user-agent.ts`).
+ * 계정 서비스의 `fetch`도 쓴다.
  * @param token - 이번 요청의 토큰.
  * @returns 귀속 헤더와 `authorization`.
  */
 export function requestHeaders(token: string): Record<string, string> {
   return {
-    ...attributionHeaders({ product: APP_IDENTITY.product, version: APP_IDENTITY.version, url: APP_IDENTITY.url, suffix: 'MoRanCode-Desktop' }),
+    ...attributionHeaders(process.env.DSH_USER_AGENT ? APP_IDENTITY : FALLBACK_IDENTITY),
     authorization: `Bearer ${token}`,
   }
 }

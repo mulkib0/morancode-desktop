@@ -912,7 +912,7 @@ interface GuideExample {
   readonly hintKey: PluginManagerLocaleKey
 }
 
-/** The spec form the install guide shows, with an example the person can drop into the field. */
+/** The spec form the install guide shows, with an example the person can drop into the field; an empty example draws neither. */
 const GUIDE_EXAMPLES = [
   { key: 'id', titleKey: 'installGuideIdTitle', exampleKey: 'installGuideIdExample', hintKey: 'installGuideIdHint' },
 ] as const satisfies readonly GuideExample[]
@@ -1272,20 +1272,24 @@ function InstallDialog({
                       <div className={css.guideMain}>
                         <span className={css.guideTitle}>{t(titleKey)}</span>
                         <span className={css.guideHint}>{t(hintKey)}</span>
-                        <span className={css.guideExample}>
-                          <span className={css.guideExampleLabel}>{t('installGuideExampleLabel')}</span>
-                          <code>{t(exampleKey)}</code>
-                        </span>
+                        {t(exampleKey) === '' ? null : (
+                          <span className={css.guideExample}>
+                            <span className={css.guideExampleLabel}>{t('installGuideExampleLabel')}</span>
+                            <code>{t(exampleKey)}</code>
+                          </span>
+                        )}
                       </div>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        aria-label={t('installGuideFillAria', { example: t(exampleKey) })}
-                        disabled={checking}
-                        onClick={() => { onEditSpec(t(exampleKey)) }}
-                      >
-                        {t('installGuideFill')}
-                      </Button>
+                      {t(exampleKey) === '' ? null : (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          aria-label={t('installGuideFillAria', { example: t(exampleKey) })}
+                          disabled={checking}
+                          onClick={() => { onEditSpec(t(exampleKey)) }}
+                        >
+                          {t('installGuideFill')}
+                        </Button>
+                      )}
                     </li>
                   ))}
                 </ol>
