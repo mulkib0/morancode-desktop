@@ -66,6 +66,9 @@ function phaseLabel(phase: PluginFiberPhase, t: Translate): string {
   return phase === null ? t('unobserved') : t(PHASE_KEYS[phase])
 }
 
+/** Package scope of official modules, whose card titles carry no module-name tooltip. */
+const OFFICIAL_SCOPE = '@deepseek-ai/'
+
 /** Compact technical names for Settings without changing their module identity. */
 function moduleShortName(moduleName: string): string {
   const unscoped = moduleName.startsWith('@') ? moduleName.slice(moduleName.indexOf('/') + 1) : moduleName
@@ -158,7 +161,7 @@ function PluginCard({
         onClick={() => { onToggle(rowKey) }}
       >
         <span className={css.cardMainRow}>
-          <strong className={css.cardTitle} title={moduleName}>{title}</strong>
+          <strong className={css.cardTitle} title={moduleName.startsWith(OFFICIAL_SCOPE) ? undefined : moduleName}>{title}</strong>
           <span className={css.cardTrailing}>
             {trailing}
             <IconChevronDownOutlineRegular className={css.chevron} size={12} aria-hidden="true" />

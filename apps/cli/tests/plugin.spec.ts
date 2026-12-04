@@ -97,6 +97,20 @@ it('names the exact grant command for each package a compatibility check refused
   ])
 })
 
+it('suggests no profile option under a configured command name', async () => {
+  const { stderr } = fixture()
+  vi.stubEnv('DSH_COMMAND_NAME', 'renamed')
+  vi.stubEnv('DSH_PRODUCT_NAME', 'Renamed App')
+  vi.mocked(runPluginCommand).mockResolvedValue({
+    exitCode: 1, output: '', truncated: false, logPath: '/profile/log',
+    incompatible: [{ name: '@example/plugin', version: '1.2.3', runtimeVersion: '0.1.0', requirements: {} }],
+  })
+  expect(await runPlugin('test', ['add', '@example/plugin'])).toBe(1)
+  expect(stderr.mock.calls[0]?.[0]).toBe(
+    'renamed: to accept the risk, run: renamed plugin allow-version @example/plugin@1.2.3 --runtime-version 0.1.0 --accept-risk\n',
+  )
+})
+
 it('forwards all other commands unchanged and retains package diagnostics', async () => {
   const { stderr } = fixture()
   vi.mocked(runPluginCommand).mockResolvedValue({ exitCode: 127, output: '', truncated: false, logPath: '/profile/log' })

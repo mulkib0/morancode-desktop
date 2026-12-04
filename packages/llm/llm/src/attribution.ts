@@ -50,6 +50,22 @@ function launchSuffix(): string | undefined {
   return value
 }
 
+// RFC 9110 §10.1.5 `User-Agent = product *( RWS ( product / comment ) )`, with one non-nested comment form.
+const USER_AGENT = new RegExp(String.raw`^${PRODUCT.source.slice(1, -1)}(?: (?:${PRODUCT.source.slice(1, -1)}|\([!-'*-[\]-~ ]*\)))*$`)
+
+/**
+ * Read the launching application's complete `User-Agent` replacement on each use, for the reason {@link launchSuffix}
+ * gives. It applies to the default identity only and leaves {@link APP_IDENTITY} itself unchanged.
+ * @returns the validated `DSH_USER_AGENT`, or undefined when unset or empty.
+ * @throws Error when the value is not an RFC 9110 `User-Agent` value.
+ */
+function launchUserAgent(): string | undefined {
+  const value = process.env.DSH_USER_AGENT
+  if (value === undefined || value === '') return undefined
+  if (!USER_AGENT.test(value)) throw new Error(`DSH_USER_AGENT must be an RFC 9110 User-Agent value; got ${JSON.stringify(value)}`)
+  return value
+}
+
 /**
  * The harness's own identity: the default every adapter sends. Its `suffix`
  * reads `DSH_USER_AGENT_SUFFIX`. Deployments
@@ -67,11 +83,14 @@ export const APP_IDENTITY: AppIdentity = {
 /**
  * The standard `User-Agent` value: `product/version (+url)`, then ` suffix` when present. The
  * parenthesized `+url` comment is the conventional self-identification form
- * (RFC 9110 §10.1.5 product + comment syntax).
+ * (RFC 9110 §10.1.5 product + comment syntax). For the default identity, `DSH_USER_AGENT`
+ * replaces the whole value, suffix included.
  * @param identity - the identity to render; defaults to {@link APP_IDENTITY}.
  * @returns the ready-to-send header value.
  */
 export function userAgent(identity: AppIdentity = APP_IDENTITY): string {
+  const launched = identity === APP_IDENTITY ? launchUserAgent() : undefined
+  if (launched !== undefined) return launched
   const base = `${identity.product}/${identity.version} (+${identity.url})`
   return identity.suffix === undefined ? base : `${base} ${identity.suffix}`
 }

@@ -423,6 +423,22 @@ describe('PluginInventorySettingsTab', () => {
     expect(filteredSecondary.getAttribute('aria-expanded')).toBe('true')
   })
 
+  it('names the module in a title tooltip unless the module is official', async () => {
+    await renderReady({
+      entries: [],
+      agentPresets: [{
+        id: 'tooltips',
+        isDefault: true,
+        rows: [
+          { entryId: 'official', moduleName: '@deepseek-ai/dsh-official-tool', enabled: true, fiberPhase: null },
+          { entryId: 'community', moduleName: '@acme/community-tool', enabled: true, fiberPhase: null },
+        ],
+      }],
+    })
+    expect(screen.getByText('official-tool').getAttribute('title')).toBeNull()
+    expect(screen.getByText('community-tool').getAttribute('title')).toBe('@acme/community-tool')
+  })
+
   it('shows the entry id only where it adds to the title', async () => {
     await renderReady({
       entries: [

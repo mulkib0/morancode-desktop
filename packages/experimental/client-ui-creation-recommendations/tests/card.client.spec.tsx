@@ -152,7 +152,7 @@ it.each([true, false])('explains cost and background creation without starting w
 })
 
 it('offers cancellation beside the location during generation, then waits for cleanup before retrying', async () => {
-  const value = props({ phase: 'creating', data: { slot: 'page', bundleName: '@dsh-local/view-fixture' } })
+  const value = props({ phase: 'creating', data: { slot: 'page', bundleName: '@morancode-local/view-fixture' } })
   const pending = Promise.withResolvers<ActionCardResult | undefined>()
   value.act.mockImplementation(() => pending.promise)
   const { rerender } = render(<PageCardBody {...value} />)
@@ -171,6 +171,13 @@ it('offers cancellation beside the location during generation, then waits for cl
   rerender(<PageCardBody {...props({ phase: 'installing', data: { slot: 'page' } })} />)
   expect(screen.getByRole('status').textContent).toBe(zh.installing)
   expect(screen.queryByRole('button', { name: '取消创建' })).toBeNull()
+})
+
+it('names the earlier source folder on a page created before the rename', () => {
+  render(<PageCardBody {...props({ phase: 'installed', data: { slot: 'page', bundleName: '@dsh-local/view-fixture' } })} />)
+  fireEvent.click(screen.getByRole('button', { name: zh.creationInfo }))
+  expect(screen.getByText(zh.sourceRetained.replace('.morancode-created-plugins/', '.dsh-created-plugins/'))).toBeTruthy()
+  expect(screen.queryByText(zh.sourceRetained)).toBeNull()
 })
 
 it.each(['failed', 'interrupted', 'cancelled', 'unconfirmed'] as const)('offers an explicit retry after %s', async (phase) => {
@@ -198,7 +205,7 @@ it('offers only Undo, beside the location, on installed and earlier kept plugins
 })
 
 it('offers only Restore on a removed card, labels it while pending and explains missing page files', async () => {
-  const value = props({ phase: 'removed', data: { slot: 'page', bundleName: '@dsh-local/view-fixture', application: 'applied' } })
+  const value = props({ phase: 'removed', data: { slot: 'page', bundleName: '@morancode-local/view-fixture', application: 'applied' } })
   const pending = Promise.withResolvers<ActionCardResult | undefined>()
   value.act.mockImplementation(() => pending.promise)
   render(<PageCardBody {...value} />)

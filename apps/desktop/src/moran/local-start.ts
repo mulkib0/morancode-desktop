@@ -1,11 +1,11 @@
 /**
- * 로그인 없이 연 실행(로컬 모드)의 표시 파일과 Harness 홈.
+ * 로그인 없이 연 실행(로컬 모드)의 표시 파일과 Host 환경.
  *
  * 환영 창의 'API 키로 시작'을 고르면 `<MORAN_HOME>/desktop-local-start.json`을 쓴다. 다음 실행부터는
  * `credentials.json`이 쓸 수 있는 계정이 아닐 때 이 표시가 있으면 환영 창 없이 로컬 모드로 연다.
  * moran CLI와 같이 쓰는 `credentials.json`은 읽기만 하고 건드리지 않는다.
  *
- * 로컬 모드의 작업 기록은 `<MORAN_HOME>/local/dsh`에 따로 둔다. 계정 폴더(`accounts/<key>/dsh`)와 섞이지 않고,
+ * 로컬 모드의 작업 기록은 `<MORAN_HOME>/local/desktop`에 따로 둔다(`desktop-home.ts`). 계정 폴더(`accounts/<key>/desktop`)와 섞이지 않고,
  * 나중에 로그인해도 로컬 기록은 계정 폴더로 옮겨지지 않는다(지워지지도 않는다).
  *
  * Host는 `MORAN_DESKTOP_LOCAL=1`로 로컬 모드를 안다: MoRan 레이어(`packages/moran/desktop-models/moran.patch.yml`)가
@@ -15,6 +15,8 @@
 import { chmodSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { resolveMoranHome } from './config.ts'
+import { MORAN_NAME_ENVIRONMENT } from './product-names.ts'
+import { moranUserAgent, MORAN_USER_AGENT_ENV } from './user-agent.ts'
 
 /** 표시 파일 이름. */
 export const MORAN_LOCAL_START_FILENAME = 'desktop-local-start.json'
@@ -58,7 +60,7 @@ export function writeMoranLocalStart(filePath: string = moranLocalStartPath(), n
 }
 
 /**
- * 표시를 지운다. 없는 파일은 그대로 둔다. 로컬 작업 기록(`local/dsh`)은 지우지 않는다.
+ * 표시를 지운다. 없는 파일은 그대로 둔다. 로컬 작업 기록(`local/desktop`)은 지우지 않는다.
  * @param filePath - 표시 파일 경로.
  */
 export function clearMoranLocalStart(filePath: string = moranLocalStartPath()): void {
@@ -66,22 +68,21 @@ export function clearMoranLocalStart(filePath: string = moranLocalStartPath()): 
 }
 
 /**
- * 로컬 모드의 Harness 홈. 계정 폴더(`accounts/`) 밖에 둔다.
- * @param moranHome - MoRan 홈 폴더.
- * @returns `DSH_HOME`으로 쓸 절대 경로.
- */
-export function moranLocalDshHome(moranHome: string): string {
-  return join(moranHome, 'local', 'dsh')
-}
-
-/**
- * Host에 넘길 환경에서 로컬 모드 변수를 이 실행의 모드로 맞춘다. 로그인 셸에서 읽은 값이나 앞선 실행이 남긴 값이
- * 모드와 어긋나지 않게 Host를 띄울 때마다 덮는다.
+ * Host에 넘길 환경에서 로컬 모드 변수를 이 실행의 모드로, 진단에 보이는 제품 이름과 User-Agent를 이 앱의 값으로 맞춘다. 로그인 셸에서 읽은 값이나
+ * 앞선 실행이 남긴 값이 어긋나지 않게 Host를 띄울 때마다 덮는다.
  * @param environment - Host가 물려받을 환경.
  * @param local - 이 실행이 로컬 모드인지.
+ * @param appVersion - 묶음에 들어간 앱 버전(`apps/desktop/tsdown.config.ts`). 묶지 않은 소스(테스트)에서는 없고, 그때는 User-Agent를 넣지 않는다.
  * @returns 변수를 넣거나 뺀 새 환경.
  */
-export function moranHostEnvironment(environment: NodeJS.ProcessEnv, local: boolean): NodeJS.ProcessEnv {
-  const { [MORAN_LOCAL_ENV]: _inherited, ...rest } = environment
-  return local ? { ...rest, [MORAN_LOCAL_ENV]: '1' } : rest
+export function moranHostEnvironment(
+  environment: NodeJS.ProcessEnv, local: boolean, appVersion: string | undefined = process.env.MORAN_APP_VERSION,
+): NodeJS.ProcessEnv {
+  const { [MORAN_LOCAL_ENV]: _inheritedLocal, [MORAN_USER_AGENT_ENV]: _inheritedUserAgent, ...rest } = environment
+  return {
+    ...rest,
+    ...MORAN_NAME_ENVIRONMENT,
+    ...local ? { [MORAN_LOCAL_ENV]: '1' } : {},
+    ...appVersion === undefined ? {} : { [MORAN_USER_AGENT_ENV]: moranUserAgent(appVersion) },
+  }
 }

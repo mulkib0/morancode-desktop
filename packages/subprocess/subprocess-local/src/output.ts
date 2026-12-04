@@ -40,7 +40,7 @@ let defaultSpillDir: string | undefined
  * external cleanup).
  */
 function privateSpillDir(): string {
-  defaultSpillDir ??= mkdtempSync(join(tmpdir(), 'dsh-subprocess-'))
+  defaultSpillDir ??= mkdtempSync(join(tmpdir(), 'morancode-subprocess-'))
   return defaultSpillDir
 }
 
@@ -203,7 +203,7 @@ export class OutputCollector {
         // process did not create.
         const file = join(
           spill.dir,
-          `dsh-subprocess-${process.pid}-${++spillCounter}-${randomBytes(6).toString('hex')}-${this.label}.log`,
+          `morancode-subprocess-${process.pid}-${++spillCounter}-${randomBytes(6).toString('hex')}-${this.label}.log`,
         )
         const fd = openSync(file, 'wx', 0o600)
         this.spillFile = file

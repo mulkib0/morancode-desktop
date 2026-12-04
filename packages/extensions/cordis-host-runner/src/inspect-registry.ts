@@ -183,7 +183,7 @@ export class CordisInspectRegistryService extends Service {
     signal.throwIfAborted()
     const gateway = this.ctx.get('typertGateway')
     if (gateway !== undefined && !gateway.hasLiveClient()) {
-      throw new Error(`Client inspect query ${providerId}.${methodName} has no connected Harness page. Open or reconnect the Harness page, then retry.`)
+      throw new Error(`Client inspect query ${providerId}.${methodName} has no connected app window. Open or reconnect the app window, then retry.`)
     }
     const requestId = `inspect-${this.nextRequest++}` as CordisInspectRequestId
     const request: CordisInspectQueryRequest = {
@@ -219,7 +219,7 @@ export class CordisInspectRegistryService extends Service {
       const pending = this.pending.get(requestId)
       if (pending === undefined) return
       const detail = pending.failure === undefined
-        ? 'Open or reconnect the Harness page, then retry.'
+        ? 'Open or reconnect the app window, then retry.'
         : `Client failure: ${pending.failure}`
       pending.settle({
         ok: false,

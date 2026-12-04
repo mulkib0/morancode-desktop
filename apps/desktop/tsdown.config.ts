@@ -58,6 +58,14 @@ export default defineConfig([
     codeSplitting: false,
     deps: { alwaysBundle: ['@deepseek-ai/dsh-atomic-write'] },
   },
+  // MoRan: 터미널 명령 진입점(실행기 cli/morancode가 띄운다). 앱 버전을 묶음에 넣는다.
+  {
+    entry: ['lib/types/moran/cli-entry.js'],
+    plugins: [packagedImportsPlugin({ packages: new Set(), nodeBuiltins: true })],
+    define: clientVersionDefine,
+    outDir: 'lib', format: ['esm'], platform: 'node', target: 'es2024',
+    fixedExtension: false, dts: false, clean: false, codeSplitting: false,
+  },
   {
     entry: ['lib/types/main.js'],
     plugins: [packagedImportsPlugin(mainProcessImports)],

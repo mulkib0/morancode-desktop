@@ -1,11 +1,9 @@
 /**
- * 시작 때 계정 판정과 계정별 Harness 홈. 네트워크를 쓰지 않고 `credentials.json`만 본다.
+ * 시작 때 계정 판정. 네트워크를 쓰지 않고 `credentials.json`만 본다.
  * 토큰이 서버에서 끊겼는지는 여기서 알 수 없고, Host가 뜬 뒤 모델 호출이 401을 받을 때 드러난다.
  */
 
-import { join } from 'node:path'
 import type { MoranCredentials } from './credentials.ts'
-import { moranAccountKey } from './device-flow.ts'
 
 /** 앱을 열 수 있는 역할. 그 밖의 값(파일에 적힌 다른 글자 포함)은 `role-denied`다. */
 export const MORAN_ALLOWED_ROLES: readonly NonNullable<MoranCredentials['role']>[] = ['teacher', 'student']
@@ -61,14 +59,4 @@ export function decideMoranStartup(credentials: MoranCredentials | undefined, lo
       },
     },
   }
-}
-
-/**
- * CLI 계정 런타임 폴더(`<MORAN_HOME>/accounts/<key>`) 아래 데스크톱 전용 Harness 홈.
- * @param moranHome - MoRan 홈 폴더.
- * @param account - 앱을 여는 계정.
- * @returns `DSH_HOME`으로 쓸 절대 경로.
- */
-export function moranDshHome(moranHome: string, account: MoranActiveAccount): string {
-  return join(moranHome, 'accounts', moranAccountKey(account.publicUrl, account.info.username), 'dsh')
 }

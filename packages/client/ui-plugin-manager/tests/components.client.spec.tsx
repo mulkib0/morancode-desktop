@@ -1679,6 +1679,16 @@ describe('PluginManagerPage', () => {
     expect(screen.queryByText(en.installGuideIdHint)).toBeNull()
   })
 
+  it('draws no example and no fill button for a locale with an empty example', () => {
+    const { setLanguage } = renderTab({ install: { ...IDLE_INSTALL, open: true } })
+    setLanguage({ ...en, installGuideIdExample: '' })
+    fireEvent.click(screen.getByRole('button', { name: en.installGuideToggle }))
+    expect(screen.getByText(en.installGuideIdHint)).toBeTruthy()
+    expect(screen.queryByText(en.installGuideExampleLabel.trim())).toBeNull()
+    expect(screen.queryByRole('button', { name: en.installGuideFill })).toBeNull()
+    expect(document.querySelector('[data-install-guide] button')).toBeNull()
+  })
+
   it('opens a bundle\'s page with its facts and rows, and uninstalls from it', () => {
     const { actions, set } = renderTab({
       packages: [pkg({

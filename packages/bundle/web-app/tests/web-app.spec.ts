@@ -141,6 +141,21 @@ describe('web-app runtime glue', () => {
     expect(ctx.webApp.getAdvertisedUrl()).toBe('http://127.0.0.1:4567')
   })
 
+  it('names a configured command in the URL line', async () => {
+    vi.stubEnv('DSH_COMMAND_NAME', 'renamed')
+    onTestFinished(() => { vi.unstubAllEnvs() })
+    stageDist()
+    const ctx = new Context()
+    onTestFinished(() => ctx.fiber.dispose())
+    const { server } = fakeHttpServer()
+    ctx.provide('webServer', server)
+    provideConnection(ctx)
+    provideLoader(ctx)
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+    apply(ctx, new Config({ openBrowser: false, printUrl: true, surfaceContext: false }))
+    await vi.waitFor(() => { expect(log).toHaveBeenCalledWith('renamed web: http://127.0.0.1:4567/?token=test-token') })
+  })
+
   it('advertises and opens the configured public root behind a prefix-stripping proxy', async () => {
     stageDist()
     const ctx = new Context()

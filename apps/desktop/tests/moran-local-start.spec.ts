@@ -6,9 +6,10 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { decideMoranStartup } from '../src/moran/account.ts'
 import type { MoranCredentials } from '../src/moran/credentials.ts'
 import {
-  clearMoranLocalStart, MORAN_LOCAL_ENV, moranHostEnvironment, moranLocalDshHome, moranLocalStartPath,
+  clearMoranLocalStart, MORAN_LOCAL_ENV, moranHostEnvironment, moranLocalStartPath,
   readMoranLocalStart, writeMoranLocalStart,
 } from '../src/moran/local-start.ts'
+import { MORAN_NAME_ENVIRONMENT } from '../src/moran/product-names.ts'
 
 const roots: string[] = []
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }) })
@@ -78,16 +79,15 @@ describe('시작 판정', () => {
 })
 
 describe('로컬 모드의 홈과 Host 환경', () => {
-  it('Harness 홈은 계정 폴더 밖의 local/dsh다', () => {
-    expect(moranLocalDshHome('/m')).toBe(join('/m', 'local', 'dsh'))
-    expect(moranLocalDshHome('/m').startsWith(join('/m', 'accounts'))).toBe(false)
-  })
-
   it('로컬 모드면 변수를 1로 넣고, 계정 모드면 물려받은 값도 뺀다', () => {
     const inherited = { PATH: '/bin', DSH_HOME: '/h', [MORAN_LOCAL_ENV]: 'stale' }
-    expect(moranHostEnvironment(inherited, true)).toEqual({ PATH: '/bin', DSH_HOME: '/h', MORAN_DESKTOP_LOCAL: '1' })
-    expect(moranHostEnvironment(inherited, false)).toEqual({ PATH: '/bin', DSH_HOME: '/h' })
-    expect(moranHostEnvironment({ PATH: '/bin' }, true)).toEqual({ PATH: '/bin', MORAN_DESKTOP_LOCAL: '1' })
+    expect(moranHostEnvironment(inherited, true)).toEqual({ ...MORAN_NAME_ENVIRONMENT, PATH: '/bin', DSH_HOME: '/h', MORAN_DESKTOP_LOCAL: '1' })
+    expect(moranHostEnvironment(inherited, false)).toEqual({ ...MORAN_NAME_ENVIRONMENT, PATH: '/bin', DSH_HOME: '/h' })
+    expect(moranHostEnvironment({ PATH: '/bin' }, true)).toEqual({ ...MORAN_NAME_ENVIRONMENT, PATH: '/bin', MORAN_DESKTOP_LOCAL: '1' })
+    // User-Agent는 앱 버전을 알 때만 넣고, 물려받은 값은 늘 덮거나 뺀다.
+    expect(moranHostEnvironment({ DSH_USER_AGENT: 'stale' }, false)).toEqual({ ...MORAN_NAME_ENVIRONMENT })
+    expect(moranHostEnvironment({ DSH_USER_AGENT: 'stale' }, false, '1.0.61'))
+      .toEqual({ ...MORAN_NAME_ENVIRONMENT, DSH_USER_AGENT: 'MoRanCode-Desktop/1.0.61 (+https://www.moran.school)' })
     // 받은 환경은 바꾸지 않는다.
     expect(inherited[MORAN_LOCAL_ENV]).toBe('stale')
   })

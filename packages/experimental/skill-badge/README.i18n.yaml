@@ -3,41 +3,41 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/experimental/skill-badge/README.md
 /:
-  en: c32f79a869ebd48a
-  zh: 44e64fb59fa75e57
+  en: 26b31b7312d5b8af
+  zh: be1609d3cf0f6e17
 /deepseek-ai-dsh-skill-badge:
   en: 2e49dd1b621b834d
   zh: 1eb37e3b23098c77
 /deepseek-ai-dsh-skill-badge/summary:
-  en: 49bdd760ee9e4370
-  zh: 2a4e68a7ef28d3e6
+  en: daaeee033dcf4bee
+  zh: 1adfbf1fe75e5967
 /deepseek-ai-dsh-skill-badge/table-of-contents:
   en: d152484eb41ac6b4
   zh: 09388d293f9be9cb
 /deepseek-ai-dsh-skill-badge/use-this-package:
-  en: 0da087eb29c565b0
-  zh: ec86044ef1255440
+  en: b343a0cd2f22f489
+  zh: 57e8e7af671ac580
 /deepseek-ai-dsh-skill-badge/use-this-package/when-to-choose-it:
-  en: 4e424f3ab2a8b5b1
-  zh: e38162f15f0a8354
+  en: e6df3bc2760d12a8
+  zh: d3cd60ec28bda5df
 /deepseek-ai-dsh-skill-badge/use-this-package/enable-the-plugin:
-  en: a52d308db24e47bc
-  zh: 4e79dae8fa75e484
+  en: 45ee58a7a2b5436f
+  zh: 9ad15e8b63dd4df0
 /deepseek-ai-dsh-skill-badge/use-this-package/what-the-badge-skill-provides:
-  en: 7144db5613266a9b
-  zh: d1b7edf6c1253e9a
+  en: 615636a71062a5f3
+  zh: 245329258cf09068
 /deepseek-ai-dsh-skill-badge/use-this-package/observable-success-and-failures:
-  en: dd749b384f657fa8
-  zh: d2ab3f5adf29bd33
+  en: 26b85f19febb6610
+  zh: 2ac0c7045f370bbe
 /deepseek-ai-dsh-skill-badge/understand-the-implementation:
   en: 63465b0133f30e85
   zh: 84bebb7c1fe0ceba
 /deepseek-ai-dsh-skill-badge/understand-the-implementation/design-concept:
-  en: 52ff92fad6d26ee9
-  zh: 071c7859c158513d
+  en: d425d97a4362d579
+  zh: cf035012f9d95357
 /deepseek-ai-dsh-skill-badge/understand-the-implementation/source-map:
-  en: 259b9b2073da8ddd
-  zh: e0d621f0a3b0470c
+  en: 8d666a261822059e
+  zh: 7fba2927772bcada
 /deepseek-ai-dsh-skill-badge/further-exploration:
   en: 1b5434b8bcbd5b0b
   zh: d170cddf3837e655
@@ -48,8 +48,8 @@
   en: 5b5bcb4fc0513bef
   zh: 67a1d939c6a18c2e
 /deepseek-ai-dsh-skill-badge/known-limitations-and-deferred-work:
-  en: c7e405ebbc1d4602
-  zh: 05a57fb4359da265
+  en: a64f9b896f807660
+  zh: 7aa4209e7458a733
 /deepseek-ai-dsh-skill-badge/known-limitations-and-deferred-work/dev-note:
   en: e67f633dc6fe7773
   zh: 3bb0c20c93f16f98

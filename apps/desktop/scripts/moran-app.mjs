@@ -33,6 +33,12 @@ export const MORAN_DISPLAY_VERSION = moranDisplayVersion(MORAN_APP_VERSION)
 /** .app·.exe 이름, NSIS 표시 이름, 바로가기 이름의 바탕. */
 export const MORAN_PRODUCT_NAME = 'MoRanCode Desktop'
 
+/**
+ * 패키징된 `package.json`의 `description`. Windows 설치기·제거기의 FileDescription, 바로가기 설명, 제거 항목의 Comments에 실린다.
+ * 작업 관리자에 설치기 이름으로도 보이므로 소개문 대신 제품 이름을 쓴다.
+ */
+export const MORAN_DESCRIPTION = MORAN_PRODUCT_NAME
+
 /** 웹 클라이언트 창 제목(`DSH_CLIENT_TITLE`). */
 export const MORAN_CLIENT_TITLE = 'MoRanCode'
 

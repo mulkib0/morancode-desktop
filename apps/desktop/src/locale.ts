@@ -1747,12 +1747,13 @@ const MORAN_FULL_NAME_KEYS: ReadonlySet<string> = new Set(['aboutMenu', 'aboutPr
 
 /**
  * MoRan: swap the product name in every shipped dictionary in one place, so upstream
- * dictionary bodies stay untouched. Lower-case `dsh` command names are identifiers and stay.
+ * dictionary bodies stay untouched. Lower-case `dsh` command names are identifiers and stay, except in the
+ * startup message that names `dsh web` as a running instance.
  * @param dicts - Shell dictionaries by locale id.
  * @returns The same dictionaries with "DeepSeek Harness" and "DSH" naming MoRanCode.
  */
 function moranRebrand<T extends Record<string, DesktopMessages>>(dicts: T): T {
-  const swap = (key: string, text: string): string => text
+  const swap = (key: string, text: string): string => (key === 'startupAddressInUse' ? text.replaceAll(/\bdsh\b/gu, 'MoRanCode') : text)
     .replaceAll('DeepSeek Harness', MORAN_FULL_NAME_KEYS.has(key) ? 'MoRanCode Desktop' : 'MoRanCode')
     .replaceAll(/\bDSH\b/gu, 'MoRanCode')
   return Object.fromEntries(Object.entries(dicts).map(([id, messages]) => [

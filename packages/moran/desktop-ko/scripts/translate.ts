@@ -71,6 +71,11 @@ const PACKAGE_CONTEXT: Record<string, string> = {
   'ui-cordis': '플러그인 개발 화면(Cordis 플러그인 구조 보기)',
   'message-quotes': '메시지 인용',
   'session-log-export': '대화 기록 내려받기',
+  'client-ui-voice-input': '음성 입력(말을 글로 받아쓰기): 입력창의 마이크 단추, 처음 준비 안내, 모델 내려받기 진행과 오류 조언, 설정 화면. 음성 인식은 이 컴퓨터에서 돈다(원문의 "machine running DSH"는 "이 컴퓨터")',
+  'client-ui-action-cards': '맞춤 추천 카드의 틀(답 아래에 붙는 제안 카드의 공통 단추와 상태)',
+  'client-ui-creation-recommendations': '맞춤 추천: 계속 쓸 개인 페이지·작은 도구를 만들자고 제안하는 카드와 만드는 과정·되돌리기',
+  'client-ui-plugin-recommendations': '맞춤 추천: 부족한 기능을 채울 플러그인을 켜자고 제안하는 카드',
+  'cua': '컴퓨터 제어(에이전트가 Mac 앱을 직접 조작): 권한 설정 화면, 앱 접근 승인 위험 안내, 앱별 허용 목록. "Computer use"는 "컴퓨터 제어", macOS 권한 이름은 "손쉬운 사용"(Accessibility)과 "화면 기록"(Screen Recording)',
   'desktop-shell': 'Electron 데스크톱 셸: macOS 메뉴, 트레이, 종료 확인, 시작 실패 창, 환영(로그인) 창, 업데이트 창. 메뉴 항목은 macOS 한국어 표준 이름을 따른다',
 }
 

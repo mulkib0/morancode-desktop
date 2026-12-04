@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-skill-badge",
-  "description": "Bundled dsh badge skill provider for DeepSeek Harness",
+  "description": "Bundled MoRanCode badge skill provider",
   "version": "0.2.2-rc.5",
   "publishConfig": {
     "access": "public"

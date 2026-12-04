@@ -16,7 +16,7 @@ MoRanCode Desktop의 모델 프로바이더(행 `moran-models`, Host 쪽), 계�
 ## 자격 증명
 
 - `<MORAN_HOME 또는 QWEN_HOME 또는 ~/.moran>/credentials.json`을 요청마다 읽는다. 토큰은 `authorization` 헤더에만 싣고 `process.env`·설정·로그·오류 글·세션 로그에 넣지 않는다. 서버 오류 글에 토큰이 들어 있으면 `[redacted]`로 지운다.
-- `DSH_HOME`이 `<MORAN_HOME>/accounts/<key>/dsh` 꼴이면 파일의 `publicUrl`·`username`으로 계산한 키와 대조한다. 다르면 부르지 않고 "앱을 다시 시작" 오류를 낸다. 그 꼴이 아니면(개발용 웹 Host) 대조를 건너뛴다.
+- `DSH_HOME`이 `<MORAN_HOME>/accounts/<key>/desktop` 꼴이면(폴더를 옮기지 못한 실행에서는 옛 이름 `dsh`) 파일의 `publicUrl`·`username`으로 계산한 키와 대조한다. 다르면 부르지 않고 "앱을 다시 시작" 오류를 낸다. 그 꼴이 아니면(개발용 웹 Host) 대조를 건너뛴다.
 
 ## 계정 서비스 `moranAccount`
 

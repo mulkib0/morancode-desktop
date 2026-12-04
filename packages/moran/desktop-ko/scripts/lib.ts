@@ -19,12 +19,20 @@ export const DICTS = join(PKG, 'src/client/dicts')
 /** 중간 산출물 폴더(뽑은 영어, Neon 원문, 검증 보고). `MORAN_KO_WORK`로 바꾼다. */
 export const WORK = resolve(ROOT, process.env.MORAN_KO_WORK ?? '.review/orchestration/desktop-app/work/p2-ko')
 
-/** 사전을 찾는 패키지 폴더. 데스크톱 구성에서 켜지는 클라이언트 쪽만 둔다. */
+/**
+ * 사전을 찾는 패키지 폴더. 데스크톱 구성에서 켜지는 클라이언트 쪽과, 교사가 켤 수 있는 실험 번들
+ * 가운데 번역한 것(음성 입력, 맞춤 추천, 컴퓨터 제어)의 클라이언트 쪽만 둔다.
+ */
 export const SCAN_ROOTS = [
   'packages/client',
   'packages/extensions/ui-cordis',
   'packages/session/message-quotes',
   'packages/session-query/session-log-export',
+  'packages/experimental/client-ui-action-cards',
+  'packages/experimental/client-ui-creation-recommendations',
+  'packages/experimental/client-ui-plugin-recommendations',
+  'packages/experimental/client-ui-voice-input',
+  'packages/experimental/cua',
 ]
 
 /**

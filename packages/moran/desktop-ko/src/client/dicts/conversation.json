@@ -374,7 +374,7 @@
   "queue.remove": "대기 중인 메시지 제거",
   "queue.steer": "대기 중인 메시지로 중간 지시",
   "queue.steer.unavailable": "에이전트가 실행 중일 때만 중간 지시를 보낼 수 있어요",
-  "error.sessionInUse": "이 대화는 이미 다른 MoRanCode 인스턴스(예: dsh web 또는 데스크톱 앱)에서 사용 중일 수 있어요. 실행 중인 다른 MoRanCode 인스턴스를 종료한 뒤 다시 시도하세요.",
+  "error.sessionInUse": "다른 MoRanCode 창에서 이 대화를 쓰고 있어요. 그 창을 닫고 다시 시도하세요.",
   "queue.editFailed": "메시지를 수정하지 못했어요. 이미 전송이 시작되었을 수 있어요.",
   "queue.removeFailed": "메시지를 제거하지 못했어요. 이미 전송이 시작되었을 수 있어요.",
   "queue.steerFailed": "중간 지시를 보내지 못했어요. 다시 시도하세요.",

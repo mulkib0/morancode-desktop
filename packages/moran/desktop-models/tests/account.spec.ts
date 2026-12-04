@@ -87,7 +87,15 @@ describe('moranAccount.fetch', () => {
     expect(request?.path).toBe('/api/cli/session')
     expect(request?.headers.get('authorization')).toBe(`Bearer ${TOKEN}`)
     expect(request?.headers.get('x-moran-lesson')).toBe('l1')
-    expect(request?.headers.get('user-agent')).toContain('MoRanCode-Desktop')
+    expect(request?.headers.get('user-agent')).toMatch(/^MoRanCode-Desktop\/\S+ \(\+https:\/\/www\.moran\.school\)$/)
+  })
+
+  it('sends the User-Agent the desktop app passed, without the profile suffix', async () => {
+    const gateway = mockGateway()
+    const userAgent = 'MoRanCode-Desktop/1.0.61 (+https://www.moran.school)'
+    const ctx = await mount({ MORAN_HOME: await moranHome(), DSH_USER_AGENT: userAgent, DSH_USER_AGENT_SUFFIX: 'dsh-profile/desktop' })
+    await ctx.moranAccount.fetch('/api/cli/session')
+    expect(gateway.seen[0]?.headers.get('user-agent')).toBe(userAgent)
   })
 
   it('returns a non-2xx response as it is', async () => {

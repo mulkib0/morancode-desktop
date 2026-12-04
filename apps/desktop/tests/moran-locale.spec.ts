@@ -35,6 +35,8 @@ describe('MoRan Korean shell dictionary', () => {
     for (const id of ['en', 'zh', 'ja', 'es', 'fr', 'de', 'ru', 'pt', 'ko']) {
       for (const [key, text] of Object.entries(resolveDesktopLocale(id).messages)) {
         expect(text, `${id}.${key}`).not.toMatch(/DeepSeek Harness|\bDSH\b/u)
+        // 시작 실패 대화(fatal-recovery.ts의 제목·본문).
+        if (key === 'startupFailed' || key === 'startupAddressInUse') expect(text, `${id}.${key}`).not.toMatch(/\bdsh\b/iu)
       }
     }
     const english = resolveDesktopLocale('en').messages

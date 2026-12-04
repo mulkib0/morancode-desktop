@@ -6,14 +6,16 @@
  * - 인자 없이: 정본 + 번역(`<WORK>/ko/desktop-shell.json`) + 검토 수정(`scripts/fixes.json`의
  *   `desktop-shell`)을 합쳐 키·자리표시자를 검사하고, `locale.ts`의 `MoRan: ko 사전` 표시 사이를
  *   새로 쓴다. 표시 밖의 줄은 건드리지 않는다.
+ * - `--check`: 검사만 하고 쓰지 않는다.
  *
- * 실행: `pnpm exec tsx packages/moran/desktop-ko/scripts/shell.ts [--prepare]`
+ * 실행: `pnpm exec tsx packages/moran/desktop-ko/scripts/shell.ts [--prepare | --check]`
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { runInNewContext } from 'node:vm'
 import { type Dict, PKG, ROOT, WORK, readJson, writeJson } from './lib.ts'
-import { DEEPSEEK, FORBIDDEN, placeholders, sameMultiset } from './checks.ts'
+import { moranCommandCopy } from '../../../../apps/desktop/src/moran/command-copy.ts'
+import { FORBIDDEN, hasProductName, placeholders, sameMultiset } from './checks.ts'
 
 const LOCALE_TS = join(ROOT, 'apps/desktop/src/locale.ts')
 const BEGIN = '// MoRan: ko 사전 시작.'
@@ -47,13 +49,19 @@ for (const [key, text] of Object.entries(en)) {
   const value = fixes[key]?.ko ?? overrides[key]?.ko ?? neon[key]
   if (value === undefined) { problems.push(`빠짐: ${key}`); continue }
   if (!sameMultiset(placeholders(text), placeholders(value))) problems.push(`자리표시자: ${key}`)
-  if (FORBIDDEN.some(re => re.test(value)) || DEEPSEEK.test(value) || /\bDSH\b|Harness/.test(value)) problems.push(`제품 이름·금지어: ${key} = ${value}`)
+  // 터미널 명령 문구(cliCommand*)의 `dsh`는 `locale.ts`가 보일 때 `morancode`로 바꾸므로 바뀐 문구를 본다.
+  const shown = moranCommandCopy({ ko: { [key]: value } }).ko[key]
+  if (FORBIDDEN.some(re => re.test(value)) || hasProductName('desktop-shell', key, shown)) problems.push(`제품 이름·금지어: ${key} = ${value}`)
   ko[key] = value
 }
 for (const key of Object.keys(overrides)) if (!(key in en)) problems.push(`정본 키가 영어 사전에 없다: ${key}`)
 if (problems.length > 0) {
   console.log(problems.join('\n'))
   process.exit(1)
+}
+if (process.argv.includes('--check')) {
+  console.log(`셸 ko ${Object.keys(ko).length}키 검사 통과(쓰지 않음)`)
+  process.exit(0)
 }
 
 const quote = (s: string): string => `'${s.replace(/\\/g, '\\\\').replace(/'/g, '\\\'').replace(/\n/g, '\\n')}'`

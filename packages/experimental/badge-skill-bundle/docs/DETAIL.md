@@ -1,1 +1,1 @@
-![DSH badge skill feature preview](preview.svg)
+![MoRanCode badge feature preview](preview.svg)

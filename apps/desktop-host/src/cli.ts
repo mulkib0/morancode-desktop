@@ -33,11 +33,17 @@ export async function runDesktopCli(supportDir: string): Promise<void> {
   })
 }
 
-if (import.meta.main) {
+/**
+ * Install process signals and run the CLI from its packaged or prepared runtime directory.
+ * @param runtimeDir - Directory holding the runtime's `node_modules`.
+ * @returns Completion of the selected CLI command.
+ */
+export async function launchDesktopCli(runtimeDir: string): Promise<void> {
   if (process.platform === 'win32') {
     const { installWindowsCliSignals } = await import('./windows-cli-signals.ts')
     await installWindowsCliSignals()
   }
-  const runtimeDir = resolve(import.meta.dirname, '../../../..')
   await runDesktopCli(join(dirname(runtimeArchivePath(runtimeDir) ?? runtimeDir), 'runtime'))
 }
+
+if (import.meta.main) await launchDesktopCli(resolve(import.meta.dirname, '../../../..'))

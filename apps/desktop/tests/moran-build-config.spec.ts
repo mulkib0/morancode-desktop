@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { createElectronBuilderConfig } from '../scripts/electron-builder-config.mjs'
 import { localMacOSPackageEnvironment, validateDesktopPackageEnvironment } from '../scripts/desktop-package-environment.mjs'
 import {
-  MORAN_APP_ID, MORAN_APP_VERSION, MORAN_PACKAGE_NAME, MORAN_PRODUCT_NAME, moranArtifactName,
+  MORAN_APP_ID, MORAN_APP_VERSION, MORAN_DESCRIPTION, MORAN_PACKAGE_NAME, MORAN_PRODUCT_NAME, moranArtifactName,
 } from '../scripts/moran-app.mjs'
 import { moranPackages } from '../scripts/moran-packages.ts'
 
@@ -50,6 +50,12 @@ describe('MoRanCode Desktop 빌더 설정', () => {
     const appInfo = new AppInfo(packager, undefined)
     expect(appInfo.productName).toBe(MORAN_PRODUCT_NAME)
     expect(appInfo.companyName).toBe('MoRan')
+    // 설치기·제거기 FileDescription과 바로가기 설명은 병합된 manifest의 description이다(apps/desktop/package.json 값이 아니다).
+    expect(MORAN_DESCRIPTION).toBe('MoRanCode Desktop')
+    expect(config.extraMetadata.description).toBe(MORAN_DESCRIPTION)
+    expect(new AppInfo(Object.defineProperties(new Packager({ projectDir: tmpdir() }), {
+      config: { value: config }, metadata: { value: { ...metadata as object, ...config.extraMetadata } },
+    }), undefined).description).toBe(MORAN_DESCRIPTION)
     expect(appInfo.copyright).toBe(`Copyright © ${String(new Date().getFullYear())} MoRan`)
     expect(moranArtifactName(MORAN_APP_VERSION, 'mac-arm64', '-unsigned', 'dmg')).toBe(`morancode-desktop-${MORAN_APP_VERSION}-mac-arm64-unsigned.dmg`)
   })

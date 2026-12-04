@@ -10,7 +10,9 @@
   ],
   "exclude": [
     "src/index.ts",
-    "src/boot-mark.ts"
+    "src/boot-mark.ts",
+    "src/doc-skill.ts",
+    "src/prompt-identity.ts"
   ],
   "references": [
     {
