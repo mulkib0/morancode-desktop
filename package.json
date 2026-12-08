@@ -157,6 +157,7 @@
     "verify-plugin-record-callers": "tsx scripts/verify-plugin-record-callers.ts",
     "verify-plugin-entry-exports": "tsx scripts/verify-plugin-entry-exports.ts",
     "verify-design-tokens": "tsx scripts/verify-design-tokens.ts",
+    "verify-client-architecture": "tsx scripts/verify-client-architecture.ts",
     "verify-cordis-config": "tsx scripts/verify-cordis-config.ts",
     "rescope-vendor": "tsx scripts/rescope-vendor.ts",
     "rescope-vendor:check": "tsx scripts/rescope-vendor.ts --check",
