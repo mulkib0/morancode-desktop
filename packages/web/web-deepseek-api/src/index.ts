@@ -10,8 +10,7 @@
  * account token goes to the account route's origin, or outside an account conversation without that route to the origin
  * of its default base URL. An operation that needs a mounted route whose settings do not resolve fails instead of
  * changing its endpoint or credential. A capability with its own `*BaseURL` or `*ApiKeyEnv` uses only that endpoint and
- * key instead, whatever its billing
- * ([rationale](../../../../.agents/notes/implemented/architecture/2026-10-29-web-provider-selection.md#credential-resolution)).
+ * key instead, whatever its billing.
  * Both providers report themselves not ready when their next operation would have no credential.
  * @module @deepseek-ai/dsh-web-deepseek-api
  */

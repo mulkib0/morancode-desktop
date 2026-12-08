@@ -350,12 +350,6 @@ describe('gate graph validation', () => {
     expect(scripts['verify-persistence-formats']).toBe('tsx scripts/persistence-formats.ts')
   })
 
-  it('keeps package-group subsystem ownership in the documentation gate', () => {
-    const ids = withPnpmEntrypoint(() => gatesForMode('doc-sync').map(subject => subject.id))
-
-    expect(ids).toContain('subsystem-pages')
-  })
-
   it('keeps the package README Summary limit in the documentation gate', () => {
     const ids = withPnpmEntrypoint(() => gatesForMode('doc-sync').map(subject => subject.id))
 
@@ -384,6 +378,7 @@ describe('gate graph validation', () => {
       'dsh-package-licenses', 'node-next-types',
       'optional-dependency-imports', 'client-packages', 'installer-locales', 'locale-metadata', 'client-ui-i18n', 'client-route-resolution', 'no-bare-dispatcher',
       'plugin-record-callers', 'no-unknown-casts', 'no-top-level-await', 'plugin-entry-exports',
+      'design-tokens', 'client-architecture', 'package-hygiene',
       'cordis-config', 'runtime-closure',
     ])
   })

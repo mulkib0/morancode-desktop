@@ -164,8 +164,7 @@ export class Session implements SessionFace {
   private events: SessionEventStream | undefined
 
   /**
-   * Per-session projection value store (push model; see the session-projection
-   * subsystem page, docs/subsystems/session-projection.md): finished whole
+   * Per-session projection value store (push model): finished whole
    * values computed on the Host, seeded by the tail page's
    * projections block and updated by Session Controller control frames;
    * Host-sequenced writes merge under higher-seq-wins and cached list blocks

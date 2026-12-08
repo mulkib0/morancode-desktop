@@ -7,7 +7,7 @@
  * and the executor's deadline kills the command.
  *
  * TODO(permissions): deployment policy belongs in `tools/pre-execute` and
- * sandboxing executors; see docs/architecture.md § Where new behavior goes.
+ * sandboxing executors.
  * @module @deepseek-ai/dsh-tool-bash
  */
 

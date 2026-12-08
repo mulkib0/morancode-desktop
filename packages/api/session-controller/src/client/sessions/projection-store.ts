@@ -1,6 +1,5 @@
 /**
- * Generic per-session projection value store (push model; see the
- * session-projection subsystem page, docs/subsystems/session-projection.md):
+ * Generic per-session projection value store (push model):
  * the host is the only computation site; the client holds finished whole
  * values per key in one of two row kinds. A `sequenced` row
  * (`{ value, seq }`) comes from the connected Host — a follow opening
@@ -22,13 +21,11 @@ import { Notifier } from './notifier.ts'
 // (`/types`, zero imports), never the package root: the root's dsh-agent →
 // dsh-session chain would drag the host `Context.sessions` merge into the
 // client program (one program must not hold both sides). No second
-// client-side "views" table (rejected in the Alternatives of
-// .agents/notes/proposed/architecture/2026-07-27-session-projection-and-command-log.md).
+// client-side "views" table.
 export type { SessionProjectionMap } from '@deepseek-ai/dsh-session-projection/types'
 
 /**
- * The fifth framework hook seat (see the session-projection subsystem page,
- * docs/subsystems/session-projection.md): key-addressed
+ * The fifth framework hook seat: key-addressed
  * projection reader delivered through the standard kit. `undefined` uniformly
  * means capability absent — host unit unmounted, or no baseline/frame has
  * carried the key yet. The selector overload mirrors useSession (per-key uSES
