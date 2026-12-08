@@ -158,6 +158,7 @@
     "verify-plugin-entry-exports": "tsx scripts/verify-plugin-entry-exports.ts",
     "verify-design-tokens": "tsx scripts/verify-design-tokens.ts",
     "verify-client-architecture": "tsx scripts/verify-client-architecture.ts",
+    "verify-package-hygiene": "tsx scripts/verify-package-hygiene.ts",
     "verify-cordis-config": "tsx scripts/verify-cordis-config.ts",
     "rescope-vendor": "tsx scripts/rescope-vendor.ts",
     "rescope-vendor:check": "tsx scripts/rescope-vendor.ts --check",

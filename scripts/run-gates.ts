@@ -428,6 +428,7 @@ function sharedHygieneGates(): Gate[] {
     pnpmScript('plugin-entry-exports', 'verify-plugin-entry-exports', { label: 'plugin entry exports' }),
     pnpmScript('design-tokens', 'verify-design-tokens', { label: 'DESIGN.md token policy' }),
     pnpmScript('client-architecture', 'verify-client-architecture', { label: 'client component architecture' }),
+    pnpmScript('package-hygiene', 'verify-package-hygiene', { label: 'package source hygiene' }),
   ]
 }
 
