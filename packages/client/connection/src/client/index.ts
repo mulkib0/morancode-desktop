@@ -19,6 +19,10 @@ export type { ConnectionInteractions } from '../connect-protocol.ts'
 export type { ConnectionWebSocket, ConnectionWebSocketFactory } from './socket.ts'
 
 declare module '@deepseek-ai/cordis' {
+  interface Context {
+    /** Client Connection handle (typed alias for the client `'connection'` service, distinct from Host's `HostConnectionHandle`). */
+    clientConnection: ConnectionHandle
+  }
   interface Events {
     /**
      * A connection generation was established. Wire-derived caches must
@@ -334,6 +338,7 @@ export function installConnection(ctx: Context, options: ConnectionInstallOption
     },
   }
   ctx.provide('connection', handle)
+  ctx.provide('clientConnection', handle)
 }
 
 /**

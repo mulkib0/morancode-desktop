@@ -625,4 +625,17 @@ describe('connection client apply', () => {
     }
   })
 
+  it('provides typed clientConnection alias without casts and withdraws it on dispose', async () => {
+    const ctx = new Context()
+    const fiber = ctx.plugin({ apply, inject: [] })
+    await fiber
+    const typed: ConnectionHandle | undefined = ctx.get('clientConnection')
+    expect(typed).toBeDefined()
+    expect(typed).toBe(ctx.get('connection'))
+    expect(typed?.state.getSnapshot()).toBeUndefined()
+    await fiber.dispose()
+    expect(ctx.get('clientConnection')).toBeUndefined()
+    expect(ctx.get('connection')).toBeUndefined()
+  })
+
 })
