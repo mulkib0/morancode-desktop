@@ -1,7 +1,6 @@
 /**
  * Centralize the non-secret product identity every provider request sends as `User-Agent`, keeping
- * adapters from drifting. See
- * `docs/subsystems/llm-streaming.md#appidentity--app-attribution`.
+ * adapters from drifting.
  *
  * App-attribution vocabulary for provider requests.
  * @module @deepseek-ai/dsh-llm/attribution

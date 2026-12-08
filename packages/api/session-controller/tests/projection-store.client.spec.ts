@@ -1,6 +1,5 @@
 /**
- * Projection value store (push model; session-projection subsystem page:
- * docs/subsystems/session-projection.md): the higher-seq-wins rule among
+ * Projection value store (push model): the higher-seq-wins rule among
  * sequenced writes (a stale baseline cannot overwrite a newer push frame; a
  * replayed frame cannot regress), cached list values yielding to every
  * sequenced write regardless of seq, capability absence as undefined,
