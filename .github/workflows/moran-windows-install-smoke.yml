@@ -1,0 +1,714 @@
+# 초안(2026-12-08, t2-smoke). 오케스트레이터가 브랜치 ci/moran-windows-package 의
+# .github/workflows/moran-windows-install-smoke.yml 로 올려 푸시로 돌린다.
+#
+# 이미 만든 MoRanCode Desktop Windows x64 unsigned 설치 파일(같은 저장소의 다른 실행이 남긴 artifact)을
+# GitHub 호스팅 windows-2025 에서 실제로 깔고, 띄우고, 지워 본다. 다시 빌드하지 않는다.
+#
+# 도는 때:
+# - push: 브랜치 ci/moran-windows-package 에 이 파일이 바뀐 커밋이 오면. inputs 가 비므로 원본 실행 47991950145 를 쓴다.
+#   같은 커밋을 다시 돌릴 때는 gh run rerun.
+# - workflow_dispatch: 이 파일이 기본 브랜치(main)에 들어간 뒤에만 쓸 수 있다.
+#
+# 보는 것: SHA-256, 조용한 설치(/S)의 종료 코드·시간·위치·크기, 실행 파일 VersionInfo, 시작 메뉴 바로가기,
+# 제거 항목 레지스트리, morancode.cmd --version, 앱이 60초 살아 있는지와 창·스크린샷, 조용한 제거 뒤 정리.
+# 보지 못하는 것: SmartScreen(artifact 로 받은 파일에는 Mark-of-the-Web 이 없다), Smart App Control, 사람 눈으로 본 화면.
+#
+# 앱은 로그인 없이 환영 창까지만 띄운다. MORAN_HOME 은 빈 임시 폴더, MORAN_PUBLIC_URL 은 닿지 않는 로컬 주소라
+# 로그인 단추를 누르지 않는 한 www.moran.school 로 나가지 않는다. 비밀값은 github.token 하나만 쓴다(artifact 받기).
+
+name: MoRan Desktop · Windows x64 · install smoke
+
+on:
+  push:
+    branches: [ci/moran-windows-package]
+    paths: [.github/workflows/moran-windows-install-smoke.yml]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: '설치 파일 artifact(moran-windows-x64-unsigned-*)를 남긴 같은 저장소의 실행 번호'
+        type: string
+        default: '47991950145'
+        required: true
+
+permissions:
+  actions: read
+
+concurrency:
+  group: moran-windows-install-smoke
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    name: Install, launch and uninstall the unsigned Windows installer
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      # push 에는 inputs 가 없어 빈 문자열이 된다. 그때 기본 실행 번호로 푼다.
+      SOURCE_RUN_ID: ${{ inputs.run_id || '47991950145' }}
+      # apps/desktop/scripts/moran-app.mjs 의 MORAN_PRODUCT_NAME, MORAN_PUBLISHER.
+      EXPECTED_PRODUCT: MoRanCode Desktop
+      EXPECTED_PUBLISHER: MoRan
+      # electron-builder 가 appId school.moran.morancode 로 만드는 GUID(UUID v5). 제거 항목 키 이름이다.
+      EXPECTED_UNINSTALL_KEY: 2b6766ee-0be5-5ba6-adfc-11590754a2cb
+      # electron-builder appInfo.updaterCacheDirName(패키지 이름 morancode-desktop + -updater). 설치기 기록 폴더가 이 아래에 있다.
+      UPDATER_CACHE_NAME: morancode-desktop-updater
+      WATCH_SECONDS: '60'
+      DSH_TELEMETRY_DISABLED: '1'
+    steps:
+      - name: 1. Record source run and runner session, write helpers
+        run: |
+          if ($env:SOURCE_RUN_ID -notmatch '^\d+$') {
+            Write-Output "::error::run_id must be digits, got '$env:SOURCE_RUN_ID'"
+            exit 1
+          }
+          $smoke = Join-Path $env:RUNNER_TEMP 'moran-smoke'
+          $lib = Join-Path $env:RUNNER_TEMP 'moran-smoke-lib.ps1'
+          $cs = Join-Path $env:RUNNER_TEMP 'moran-smoke-windows.cs'
+          New-Item -ItemType Directory -Force -Path $smoke, (Join-Path $smoke 'sections'), (Join-Path $smoke 'details') | Out-Null
+          "SMOKE_DIR=$smoke" >> $env:GITHUB_ENV
+          "SMOKE_LIB=$lib" >> $env:GITHUB_ENV
+          "SMOKE_CS=$cs" >> $env:GITHUB_ENV
+          "INSTALLER_DIR=$(Join-Path $env:RUNNER_TEMP 'moran-installer')" >> $env:GITHUB_ENV
+          "SMOKE_STARTED=$([DateTime]::Now.ToString('o'))" >> $env:GITHUB_ENV
+          $env:SMOKE_DIR = $smoke
+          $env:SMOKE_CS = $cs
+          # 보이는 최상위 창을 프로세스 번호로 찾는다(.NET MainWindowHandle 은 창 하나만 준다).
+          Set-Content -LiteralPath $cs -Encoding utf8 -Value @'
+          using System;
+          using System.Collections.Generic;
+          using System.Runtime.InteropServices;
+          using System.Text;
+
+          public static class MoranSmokeWindows {
+            [StructLayout(LayoutKind.Sequential)]
+            public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
+            private delegate bool EnumProc(IntPtr window, IntPtr parameter);
+            [DllImport("user32.dll")] private static extern bool EnumWindows(EnumProc callback, IntPtr parameter);
+            [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
+            [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowTextW(IntPtr window, StringBuilder text, int capacity);
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassNameW(IntPtr window, StringBuilder text, int capacity);
+            [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr window, out RECT rect);
+
+            public static string[] Describe(int[] processIds) {
+              HashSet<int> wanted = new HashSet<int>(processIds);
+              List<string> lines = new List<string>();
+              EnumWindows(delegate (IntPtr window, IntPtr parameter) {
+                uint processId;
+                GetWindowThreadProcessId(window, out processId);
+                if (!wanted.Contains((int)processId) || !IsWindowVisible(window)) return true;
+                StringBuilder title = new StringBuilder(512);
+                GetWindowTextW(window, title, title.Capacity);
+                StringBuilder className = new StringBuilder(256);
+                GetClassNameW(window, className, className.Capacity);
+                RECT rect;
+                GetWindowRect(window, out rect);
+                lines.Add(String.Join("\t", new string[] {
+                  window.ToInt64().ToString(), processId.ToString(), className.ToString(), title.ToString().Replace("\t", " "),
+                  rect.Left.ToString(), rect.Top.ToString(), (rect.Right - rect.Left).ToString(), (rect.Bottom - rect.Top).ToString() }));
+                return true;
+              }, IntPtr.Zero);
+              return lines.ToArray();
+            }
+          }
+          '@
+          Set-Content -LiteralPath $lib -Encoding utf8 -Value @'
+          $ErrorActionPreference = 'Stop'
+
+          function Write-Detail([string]$Key, [string]$Text) {
+            Set-Content -LiteralPath (Join-Path $env:SMOKE_DIR "details/$Key.txt") -Value $Text -Encoding utf8
+          }
+
+          function Write-Section([string]$Key, [string]$Markdown) {
+            Set-Content -LiteralPath (Join-Path $env:SMOKE_DIR "sections/$Key.md") -Value $Markdown -Encoding utf8
+          }
+
+          function Save-State([string]$Name, $Value) {
+            $Value | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $env:SMOKE_DIR "$Name.json") -Encoding utf8
+          }
+
+          function Read-State([string]$Name) {
+            $path = Join-Path $env:SMOKE_DIR "$Name.json"
+            if (-not (Test-Path -LiteralPath $path)) { return $null }
+            return Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+          }
+
+          function Format-Bytes([long]$Bytes) {
+            return '{0:N1} MiB ({1:N0} bytes)' -f ($Bytes / 1MB), $Bytes
+          }
+
+          function Get-UninstallEntries {
+            $root = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall'
+            if (-not (Test-Path -LiteralPath $root)) { return @() }
+            return @(Get-ChildItem -LiteralPath $root | ForEach-Object { Get-ItemProperty -LiteralPath $_.PSPath } |
+              Where-Object { $_.DisplayName -like "$env:EXPECTED_PRODUCT*" })
+          }
+
+          function Get-AppShortcuts {
+            $shell = New-Object -ComObject WScript.Shell
+            $found = foreach ($root in @([Environment]::GetFolderPath('Programs'), [Environment]::GetFolderPath('Desktop'))) {
+              if (-not (Test-Path -LiteralPath $root)) { continue }
+              Get-ChildItem -LiteralPath $root -Recurse -Filter '*.lnk' -Force -ErrorAction SilentlyContinue |
+                Where-Object { $_.BaseName -like '*MoRan*' } |
+                ForEach-Object { [ordered]@{ path = $_.FullName; target = $shell.CreateShortcut($_.FullName).TargetPath } }
+            }
+            return @($found)
+          }
+
+          function Get-AppProcesses([string]$Directory) {
+            $prefix = $Directory.TrimEnd('\') + '\'
+            return @(Get-Process | Where-Object { $_.Path -and $_.Path.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase) })
+          }
+
+          function Get-AppWindows([int[]]$Ids) {
+            if ($Ids.Count -eq 0) { return @() }
+            if (-not ('MoranSmokeWindows' -as [type])) { Add-Type -Path $env:SMOKE_CS }
+            return @([MoranSmokeWindows]::Describe($Ids) | ForEach-Object {
+                $field = $_ -split "`t"
+                [pscustomobject]@{
+                  Handle = [long]$field[0]; ProcessId = [int]$field[1]; Class = $field[2]; Title = $field[3]
+                  Left = [int]$field[4]; Top = [int]$field[5]; Width = [int]$field[6]; Height = [int]$field[7]
+                }
+              } | Where-Object { $_.Width -ge 100 -and $_.Height -ge 100 })
+          }
+
+          # 화면(또는 그 일부)을 PNG 로 남기고, 화면이 한 가지 색뿐인지(창 없는 세션) 알 수 있게 표본 색 수를 돌려준다.
+          function Save-Screen([string]$Path, [int]$Left, [int]$Top, [int]$Width, [int]$Height) {
+            Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+            if ($Width -le 0 -or $Height -le 0) {
+              $bounds = [System.Windows.Forms.SystemInformation]::VirtualScreen
+              $Left = $bounds.Left; $Top = $bounds.Top; $Width = $bounds.Width; $Height = $bounds.Height
+            }
+            $bitmap = [System.Drawing.Bitmap]::new($Width, $Height)
+            $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+            try {
+              $graphics.CopyFromScreen($Left, $Top, 0, 0, $bitmap.Size)
+              $colors = [System.Collections.Generic.HashSet[int]]::new()
+              $stepX = [Math]::Max(1, [int]($Width / 32))
+              $stepY = [Math]::Max(1, [int]($Height / 32))
+              for ($x = 0; $x -lt $Width; $x += $stepX) {
+                for ($y = 0; $y -lt $Height; $y += $stepY) { [void]$colors.Add($bitmap.GetPixel($x, $y).ToArgb()) }
+              }
+              $bitmap.Save($Path, [System.Drawing.Imaging.ImageFormat]::Png)
+              return "$(Split-Path -Leaf $Path) ${Width}x${Height}, 표본 색 $($colors.Count)가지"
+            } finally {
+              $graphics.Dispose()
+              $bitmap.Dispose()
+            }
+          }
+          '@
+          . $lib
+          Add-Type -AssemblyName System.Windows.Forms
+          $screen = [System.Windows.Forms.SystemInformation]::VirtualScreen
+          $session = (Get-Process -Id $PID).SessionId
+          $explorer = @(Get-Process -Name explorer -ErrorAction SilentlyContinue).Count
+          $runUrl = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:SOURCE_RUN_ID"
+          $facts = [ordered]@{
+            sourceRun = $runUrl; event = "$env:GITHUB_EVENT_NAME ($env:GITHUB_REF_NAME)"; image = "$env:ImageOS $env:ImageVersion"
+            user = $env:USERNAME; sessionId = $session; userInteractive = [Environment]::UserInteractive
+            explorerProcesses = $explorer; virtualScreen = "$($screen.Width)x$($screen.Height)"; powershell = $PSVersionTable.PSVersion.ToString()
+          }
+          Save-State 'runner' $facts
+          $facts | ConvertTo-Json | Write-Output
+          Write-Section '1-runner' ("### 러너`n`n| | |`n|---|---|`n| 원본 실행 | [$env:SOURCE_RUN_ID]($runUrl) |`n| 트리거 | $env:GITHUB_EVENT_NAME ($env:GITHUB_REF_NAME) |`n" +
+            "| 이미지 | $env:ImageOS $env:ImageVersion |`n| 세션 | 사용자 $env:USERNAME, 세션 $session, UserInteractive $([Environment]::UserInteractive), explorer $explorer개, 화면 $($screen.Width)x$($screen.Height) |`n")
+
+      - name: 2. Download installer artifact from the source run
+        id: download
+        uses: actions/download-artifact@v8.0.1
+        with:
+          pattern: moran-windows-x64-unsigned-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/moran-installer
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ env.SOURCE_RUN_ID }}
+
+      - name: 3. Verify installer SHA-256 against the artifact
+        id: verify
+        run: |
+          . $env:SMOKE_LIB
+          $files = @(Get-ChildItem -LiteralPath $env:INSTALLER_DIR -File)
+          $files | Format-Table Name, Length -AutoSize | Out-String -Width 300 | Write-Output
+          $candidates = @($files | Where-Object { $_.Name -match '^morancode-desktop-\d+\.\d+\.\d+-win-x64-unsigned\.exe$' })
+          if ($candidates.Count -ne 1) {
+            Write-Detail 'verify' "artifact 안의 설치 파일이 $($candidates.Count)개(하나여야 함)"
+            throw "Expected one morancode-desktop-<version>-win-x64-unsigned.exe, found $($candidates.Count)"
+          }
+          $installer = $candidates[0]
+          $version = [regex]::Match($installer.Name, '^morancode-desktop-(\d+\.\d+\.\d+)-').Groups[1].Value
+          "INSTALLER=$($installer.FullName)" >> $env:GITHUB_ENV
+          "APP_VERSION=$version" >> $env:GITHUB_ENV
+          $sumFile = Join-Path $env:INSTALLER_DIR "$($installer.Name).sha256"
+          if (-not (Test-Path -LiteralPath $sumFile)) {
+            Write-Detail 'verify' "``$($installer.Name).sha256`` 이 artifact 에 없음"
+            throw "Missing $sumFile"
+          }
+          $actual = (Get-FileHash -LiteralPath $installer.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          $expected = ((Get-Content -LiteralPath $sumFile -Raw).Trim() -split '\s+')[0].ToLowerInvariant()
+          $sumsFile = Join-Path $env:INSTALLER_DIR 'SHA256SUMS'
+          $public = if (Test-Path -LiteralPath $sumsFile) { ((Get-Content -LiteralPath $sumsFile -Raw).Trim() -split '\s+')[0].ToLowerInvariant() } else { '' }
+          $signature = (Get-AuthenticodeSignature -LiteralPath $installer.FullName).Status.ToString()
+          $zone = 'unknown'
+          try { $zone = @(Get-Item -LiteralPath $installer.FullName -Stream * | Where-Object Stream -eq 'Zone.Identifier').Count -gt 0 } catch { Write-Output "stream check: $($_.Exception.Message)" }
+          Save-State 'artifact' ([ordered]@{
+            installer = $installer.FullName; version = $version; bytes = $installer.Length; sha256 = $actual
+            sha256File = $expected; sha256Sums = $public; signature = $signature; markOfTheWeb = $zone
+          })
+          Write-Output "installer=$($installer.Name) version=$version bytes=$($installer.Length) sha256=$actual .sha256=$expected SHA256SUMS=$public signature=$signature motw=$zone"
+          Write-Section '2-artifact' ("### 설치 파일`n`n| | |`n|---|---|`n| 파일 | ``$($installer.Name)`` |`n| 버전 | $version |`n| 크기 | $(Format-Bytes $installer.Length) |`n" +
+            "| SHA-256 | ``$actual`` |`n| .sha256 | ``$expected`` |`n| SHA256SUMS(공개 이름) | ``$public`` |`n| Authenticode | $signature |`n| Mark-of-the-Web | $zone |`n")
+          if ($actual -ne $expected) {
+            Write-Detail 'verify' "SHA-256 불일치: 실제 ``$actual``, .sha256 ``$expected``"
+            throw 'SHA-256 does not match the .sha256 file'
+          }
+          if ($public -and $public -ne $actual) {
+            Write-Detail 'verify' "SHA256SUMS 불일치: 실제 ``$actual``, SHA256SUMS ``$public``"
+            throw 'SHA-256 does not match SHA256SUMS'
+          }
+          Write-Detail 'verify' "``$actual`` 일치, $(Format-Bytes $installer.Length), 서명 $signature"
+
+      - name: 4. Install silently (/S) and record location, size and registration
+        id: install
+        if: steps.verify.outcome == 'success'
+        timeout-minutes: 16
+        run: |
+          . $env:SMOKE_LIB
+          # 조용한 설치는 사용자 단위다(perMachine: false). /D 를 주지 않으면 HKCU\Software\<GUID> 의 InstallLocation,
+          # 없으면 %LOCALAPPDATA%\Programs\<제품 이름> 에 깔린다(electron-builder multiUser.nsh setInstallModePerUser).
+          $defaultDir = Join-Path $env:LOCALAPPDATA "Programs\$env:EXPECTED_PRODUCT"
+          if (@(Get-UninstallEntries).Count -gt 0 -or (Test-Path -LiteralPath $defaultDir)) {
+            Write-Output "::warning::An earlier installation exists before the smoke: $defaultDir"
+          }
+          $watch = [Diagnostics.Stopwatch]::StartNew()
+          $process = Start-Process -FilePath $env:INSTALLER -ArgumentList '/S' -PassThru -WindowStyle Hidden
+          $null = $process.Handle
+          $finished = $process.WaitForExit(900000)
+          $watch.Stop()
+          if (-not $finished) { $process.Kill($true) }
+          $exitCode = if ($finished) { $process.ExitCode } else { $null }
+          $seconds = [Math]::Round($watch.Elapsed.TotalSeconds, 1)
+          $entries = @(Get-UninstallEntries)
+          $entry = $entries | Select-Object -First 1
+          $installDir = if ($entry -and $entry.InstallLocation) { $entry.InstallLocation.TrimEnd('\') } else { $defaultDir }
+          $executable = Join-Path $installDir "$env:EXPECTED_PRODUCT.exe"
+          $bytes = 0
+          $fileCount = 0
+          if (Test-Path -LiteralPath $installDir) {
+            $measure = Get-ChildItem -LiteralPath $installDir -Recurse -File -Force | Measure-Object -Property Length -Sum
+            $bytes = [long]$measure.Sum
+            $fileCount = $measure.Count
+            Get-ChildItem -LiteralPath $installDir -Force | Format-Table Mode, Length, Name -AutoSize | Out-String -Width 300 |
+              Set-Content -LiteralPath (Join-Path $env:SMOKE_DIR 'install-dir-top.txt') -Encoding utf8
+          }
+          # installer-directories.nsh 는 <설치 폴더>.new-<GUID> 에 풀고 이름을 바꾼다. 끝난 뒤 남으면 안 된다.
+          $parent = Split-Path -Parent $installDir
+          $leftovers = @(if (Test-Path -LiteralPath $parent) {
+              Get-ChildItem -LiteralPath $parent -Directory -Force |
+                Where-Object { $_.Name -like "$env:EXPECTED_PRODUCT.new-*" -or $_.Name -like "$env:EXPECTED_PRODUCT.old-*" } |
+                ForEach-Object FullName
+            })
+          $key = if ($entry) { $entry.PSChildName } else { '' }
+          $installKey = if ($key) { Get-ItemProperty -LiteralPath "HKCU:\Software\$key" -ErrorAction SilentlyContinue } else { $null }
+          $state = [ordered]@{
+            exitCode = $exitCode; finished = $finished; seconds = $seconds
+            defaultDir = $defaultDir; installDir = $installDir; executable = $executable; executableExists = (Test-Path -LiteralPath $executable)
+            bytes = $bytes; fileCount = $fileCount; stagingLeftovers = $leftovers
+            uninstallEntries = $entries.Count; uninstallKey = $key
+            entry = if ($entry) { [ordered]@{
+                DisplayName = $entry.DisplayName; DisplayVersion = $entry.DisplayVersion; Publisher = $entry.Publisher
+                InstallLocation = $entry.InstallLocation; UninstallString = $entry.UninstallString
+                QuietUninstallString = $entry.QuietUninstallString; DisplayIcon = $entry.DisplayIcon } } else { $null }
+            installKeyLocation = if ($installKey) { $installKey.InstallLocation } else { $null }
+            shortcuts = @(Get-AppShortcuts)
+          }
+          Save-State 'install' $state
+          $state | ConvertTo-Json -Depth 6 | Write-Output
+          $shortcutText = (@($state.shortcuts | ForEach-Object { "``$($_.path)`` → ``$($_.target)``" }) -join '<br>')
+          Write-Section '3-install' ("### 조용한 설치`n`n| | |`n|---|---|`n| 명령 | ``<설치 파일> /S`` |`n| 종료 코드 | $exitCode |`n| 걸린 시간 | $seconds 초 |`n" +
+            "| 설치 폴더 | ``$installDir`` |`n| 크기 | $(Format-Bytes $bytes), 파일 $fileCount 개 |`n| 실행 파일 | ``$executable`` |`n" +
+            "| 제거 항목 | ``HKCU\...\Uninstall\$key`` |`n| UninstallString | ``$($state.entry.UninstallString)`` |`n| QuietUninstallString | ``$($state.entry.QuietUninstallString)`` |`n" +
+            "| HKCU\Software\<GUID> InstallLocation | ``$($state.installKeyLocation)`` |`n| 바로가기 | $shortcutText |`n| 남은 임시 폴더 | $($leftovers -join ', ') |`n")
+          $problems = [System.Collections.Generic.List[string]]::new()
+          if (-not $finished) { $problems.Add('15분 안에 끝나지 않음') }
+          elseif ($exitCode -ne 0) { $problems.Add("종료 코드 $exitCode") }
+          if (-not $state.executableExists) { $problems.Add("실행 파일 없음 ``$executable``") }
+          if ($entries.Count -eq 0) { $problems.Add('제거 항목(HKCU Uninstall) 없음') }
+          if ($entries.Count -gt 1) { $problems.Add("제거 항목이 $($entries.Count)개") }
+          if ($leftovers.Count -gt 0) { $problems.Add("임시 폴더가 남음: $($leftovers -join ', ')") }
+          if ($installDir -ne $defaultDir) { Write-Output "::warning::Installed to $installDir instead of the per-user default $defaultDir" }
+          if ($problems.Count -gt 0) {
+            Write-Detail 'install' ($problems -join '; ')
+            throw "Silent install failed: $($problems -join '; ')"
+          }
+          Write-Detail 'install' "종료 코드 0, $seconds 초, ``$installDir``, $(Format-Bytes $bytes)"
+
+      - name: 5. Check product name, version, publisher and Start menu shortcut
+        id: metadata
+        if: always() && steps.install.outcome == 'success'
+        run: |
+          . $env:SMOKE_LIB
+          $state = Read-State 'install'
+          $info = (Get-Item -LiteralPath $state.executable).VersionInfo
+          $signature = (Get-AuthenticodeSignature -LiteralPath $state.executable).Status.ToString()
+          $programs = [Environment]::GetFolderPath('Programs')
+          $startMenu = @($state.shortcuts | Where-Object { $_ -and $_.path -and $_.path.StartsWith($programs, [StringComparison]::OrdinalIgnoreCase) })
+          $startMenuOk = @($startMenu | Where-Object { $_.target -eq $state.executable }).Count -gt 0
+          # 기대값이 비면 기록만 한다. * 가 있으면 -like, 아니면 -eq.
+          $rows = @(
+            @('실행 파일 이름', (Split-Path -Leaf $state.executable), "$env:EXPECTED_PRODUCT.exe"),
+            @('ProductName', $info.ProductName, $env:EXPECTED_PRODUCT),
+            @('FileVersion', $info.FileVersion, "$env:APP_VERSION*"),
+            @('ProductVersion', $info.ProductVersion, "$env:APP_VERSION*"),
+            @('CompanyName', $info.CompanyName, $env:EXPECTED_PUBLISHER),
+            @('FileDescription', $info.FileDescription, ''),
+            @('LegalCopyright', $info.LegalCopyright, ''),
+            @('Authenticode(설치된 exe)', $signature, ''),
+            @('제거 항목 DisplayName', $state.entry.DisplayName, $env:EXPECTED_PRODUCT),
+            @('제거 항목 DisplayVersion', $state.entry.DisplayVersion, $env:APP_VERSION),
+            @('제거 항목 Publisher', $state.entry.Publisher, $env:EXPECTED_PUBLISHER),
+            @('제거 항목 키(GUID)', $state.uninstallKey, $env:EXPECTED_UNINSTALL_KEY),
+            @('시작 메뉴 바로가기 → 실행 파일', $(if ($startMenuOk) { 'yes' } else { 'no' }), 'yes')
+          )
+          $failed = [System.Collections.Generic.List[string]]::new()
+          $table = "### 이름·버전·발행자`n`n| 항목 | 값 | 기대 | 판정 |`n|---|---|---|---|`n"
+          foreach ($row in $rows) {
+            $name, $value, $want = $row
+            $verdict = if (-not $want) { '기록' } elseif ($want.Contains('*')) { if ("$value" -like $want) { '맞음' } else { '다름' } } elseif ("$value" -eq $want) { '맞음' } else { '다름' }
+            if ($verdict -eq '다름') { $failed.Add("$name=$value(기대 $want)") }
+            Write-Output ("{0}: {1} [{2}] {3}" -f $name, $value, $want, $verdict)
+            $table += "| $name | ``$value`` | $want | $verdict |`n"
+          }
+          Write-Section '4-metadata' $table
+          if ($failed.Count -gt 0) {
+            Write-Detail 'metadata' ($failed -join '; ')
+            throw "Metadata mismatch: $($failed -join '; ')"
+          }
+          Write-Detail 'metadata' "$($info.ProductName) $($info.FileVersion), $($info.CompanyName), 바로가기 있음"
+
+      - name: 6. Run bundled CLI launcher (morancode.cmd --version)
+        id: cli
+        if: always() && steps.install.outcome == 'success'
+        timeout-minutes: 3
+        env:
+          MORAN_HOME: ${{ runner.temp }}\moran-home
+        run: |
+          . $env:SMOKE_LIB
+          $state = Read-State 'install'
+          # apps/desktop/scripts/prepare-runtime.ts prepareCli → resources\runtime\cli\bin\morancode.cmd
+          $launcher = Join-Path $state.installDir 'resources\runtime\cli\bin\morancode.cmd'
+          if (-not (Test-Path -LiteralPath $launcher)) {
+            Write-Detail 'cli' "실행기 없음 ``$launcher``"
+            throw "Missing $launcher"
+          }
+          $stdout = Join-Path $env:SMOKE_DIR 'cli-version.stdout.txt'
+          $stderr = Join-Path $env:SMOKE_DIR 'cli-version.stderr.txt'
+          $process = Start-Process -FilePath $env:ComSpec -ArgumentList "/d /s /c `"`"$launcher`" --version`"" -PassThru -NoNewWindow `
+            -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          $null = $process.Handle
+          if (-not $process.WaitForExit(120000)) {
+            $process.Kill($true)
+            Write-Detail 'cli' '2분 안에 끝나지 않음'
+            throw 'morancode.cmd --version timed out'
+          }
+          $text = "$(Get-Content -LiteralPath $stdout -Raw)".Trim()
+          $errorText = "$(Get-Content -LiteralPath $stderr -Raw)".Trim()
+          Write-Output "exit=$($process.ExitCode) stdout='$text' stderr='$errorText'"
+          Write-Section '5-cli' "### CLI 실행기`n`n| | |`n|---|---|`n| 실행기 | ``$launcher`` |`n| 종료 코드 | $($process.ExitCode) |`n| 출력 | ``$text`` |`n| 오류 출력 | ``$errorText`` |`n"
+          if ($process.ExitCode -ne 0 -or $text -ne $env:APP_VERSION) {
+            Write-Detail 'cli' "종료 코드 $($process.ExitCode), 출력 '$text'(기대 '$env:APP_VERSION')"
+            throw 'morancode.cmd --version did not print the app version'
+          }
+          Write-Detail 'cli' "``$text``, 종료 코드 0"
+
+      - name: 7. Launch installed app and watch it for 60 seconds
+        id: launch
+        if: always() && steps.install.outcome == 'success'
+        timeout-minutes: 5
+        env:
+          # apps/desktop/src/moran/config.ts: 빈 MoRan 홈이면 환영 창(로그인 전)에서 멈춘다.
+          MORAN_HOME: ${{ runner.temp }}\moran-home
+          # 로그인 단추를 누르지 않으므로 쓰이지 않지만, 혹시 쓰여도 바깥(www.moran.school)으로 나가지 않게 닿지 않는 주소를 준다.
+          MORAN_PUBLIC_URL: http://127.0.0.1:9
+          ELECTRON_ENABLE_LOGGING: '1'
+        run: |
+          . $env:SMOKE_LIB
+          $state = Read-State 'install'
+          $appDir = Join-Path $env:SMOKE_DIR 'app'
+          $shots = Join-Path $env:SMOKE_DIR 'screenshots'
+          New-Item -ItemType Directory -Force -Path $appDir, $shots, $env:MORAN_HOME | Out-Null
+          Remove-Item Env:\ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue
+          $process = Start-Process -FilePath $state.executable -WorkingDirectory $state.installDir -PassThru `
+            -RedirectStandardOutput (Join-Path $appDir 'stdout.log') -RedirectStandardError (Join-Path $appDir 'stderr.log')
+          $null = $process.Handle
+          $timeline = [System.Collections.Generic.List[string]]::new()
+          $seen = [ordered]@{}
+          $firstShot = ''
+          $watch = [Diagnostics.Stopwatch]::StartNew()
+          while ($watch.Elapsed.TotalSeconds -lt [int]$env:WATCH_SECONDS) {
+            Start-Sleep -Seconds 5
+            $second = [int]$watch.Elapsed.TotalSeconds
+            $processes = @(Get-AppProcesses $state.installDir)
+            $windows = @(Get-AppWindows ([int[]]@($processes | ForEach-Object Id)))
+            foreach ($window in $windows) {
+              $label = "'$($window.Title)' [$($window.Class)] $($window.Width)x$($window.Height)"
+              if (-not $seen.Contains($label)) { $seen[$label] = $second }
+            }
+            $main = if ($process.HasExited) { "exited($($process.ExitCode))" } else { 'alive' }
+            $line = '{0,3}s main={1} processes={2} windows={3} {4}' -f $second, $main, $processes.Count, $windows.Count,
+              (($windows | ForEach-Object { "'$($_.Title)' $($_.Width)x$($_.Height)" }) -join ', ')
+            $timeline.Add($line)
+            Write-Output $line
+            if (-not $firstShot -and $windows.Count -gt 0 -and $second -ge 15) {
+              $first = $windows[0]
+              try {
+                $firstShot = Save-Screen (Join-Path $shots "screen-${second}s.png") 0 0 0 0
+                $null = Save-Screen (Join-Path $shots "window-${second}s.png") $first.Left $first.Top $first.Width $first.Height
+              } catch {
+                $firstShot = "실패: $($_.Exception.Message)"
+                Write-Output "::warning::Screenshot failed: $($_.Exception.Message)"
+              }
+            }
+            if ($process.HasExited -and $processes.Count -eq 0) { break }
+          }
+          $finalShot = ''
+          try { $finalShot = Save-Screen (Join-Path $shots 'screen-final.png') 0 0 0 0 } catch { $finalShot = "실패: $($_.Exception.Message)" }
+          $alive = -not $process.HasExited
+          $exitCode = if ($process.HasExited) { $process.ExitCode } else { $null }
+          $timeline | Set-Content -LiteralPath (Join-Path $appDir 'timeline.txt') -Encoding utf8
+          Save-State 'launch' ([ordered]@{
+            processId = $process.Id; alive = $alive; exitCode = $exitCode; watchedSeconds = [int]$watch.Elapsed.TotalSeconds
+            windows = @($seen.Keys | ForEach-Object { [ordered]@{ window = $_; firstSeenSecond = $seen[$_] } })
+            screenshot = $firstShot; finalScreenshot = $finalShot
+          })
+          $windowText = (@($seen.Keys | ForEach-Object { "$_ ($($seen[$_])초)" }) -join '<br>')
+          Write-Section '6-launch' ("### 앱 실행`n`n| | |`n|---|---|`n| 실행 파일 | ``$($state.executable)`` |`n| 격리 | MORAN_HOME=``$env:MORAN_HOME``, MORAN_PUBLIC_URL=``$env:MORAN_PUBLIC_URL`` |`n" +
+            "| 결과 | $(if ($alive) { "$($watch.Elapsed.TotalSeconds.ToString('0'))초 뒤에도 살아 있음" } else { "끝남, 종료 코드 $exitCode" }) |`n| 본 창 | $windowText |`n" +
+            "| 스크린샷 | $firstShot |`n| 마지막 화면 | $finalShot |`n`n<details><summary>5초마다 본 것</summary>`n`n``````text`n$($timeline -join "`n")`n```````n</details>`n")
+          if (-not $alive) {
+            Write-Detail 'launch' "$([int]$watch.Elapsed.TotalSeconds)초 안에 끝남, 종료 코드 $exitCode(앱 로그는 artifact 의 logs/, app/stderr.log)"
+            throw "App exited early with code $exitCode"
+          }
+          Write-Detail 'launch' "$([int]$watch.Elapsed.TotalSeconds)초 뒤에도 살아 있음"
+
+      - name: 8. Check app window and screenshot
+        id: window
+        if: always() && steps.install.outcome == 'success'
+        run: |
+          . $env:SMOKE_LIB
+          $launch = Read-State 'launch'
+          if (-not $launch) {
+            Write-Detail 'window' '앱 실행 기록 없음'
+            throw 'No launch record'
+          }
+          $windows = @($launch.windows)
+          Write-Output "windows: $($windows.Count)"
+          $windows | ForEach-Object { Write-Output "  $($_.window) first seen at $($_.firstSeenSecond)s" }
+          Write-Output "screenshot: $($launch.screenshot)"
+          Write-Output "final: $($launch.finalScreenshot)"
+          if ("$($launch.finalScreenshot)" -match '표본 색 1가지') {
+            Write-Output '::warning::The final screenshot has a single color; the runner session may have no visible desktop.'
+          }
+          if ($windows.Count -eq 0) {
+            Write-Detail 'window' "보이는 창 없음(마지막 화면: $($launch.finalScreenshot))"
+            throw 'No visible app window'
+          }
+          Write-Detail 'window' "창 $($windows.Count)개: $(@($windows | ForEach-Object { $_.window }) -join ', '); $($launch.screenshot)"
+
+      - name: 9. Stop app processes
+        if: always() && steps.install.outcome == 'success'
+        run: |
+          . $env:SMOKE_LIB
+          $state = Read-State 'install'
+          $running = @(Get-AppProcesses $state.installDir)
+          Write-Output "running app processes: $($running.Count)"
+          foreach ($process in $running) { if ($process.MainWindowHandle -ne 0) { [void]$process.CloseMainWindow() } }
+          $deadline = (Get-Date).AddSeconds(15)
+          while ((Get-Date) -lt $deadline -and @(Get-AppProcesses $state.installDir).Count -gt 0) { Start-Sleep -Milliseconds 500 }
+          $left = @(Get-AppProcesses $state.installDir)
+          if ($left.Count -gt 0) {
+            Write-Output "force-stopping $($left.Count) processes: $(@($left | ForEach-Object { "$($_.ProcessName)#$($_.Id)" }) -join ', ')"
+            $left | Stop-Process -Force -ErrorAction SilentlyContinue
+            Start-Sleep -Seconds 2
+          }
+          "running=$($running.Count) closedByWindow=$($left.Count -eq 0) forced=$($left.Count)" |
+            Set-Content -LiteralPath (Join-Path $env:SMOKE_DIR 'app-stop.txt') -Encoding utf8
+
+      - name: 10. Collect app, installer and system logs
+        if: always() && steps.verify.outcome == 'success'
+        env:
+          MORAN_HOME: ${{ runner.temp }}\moran-home
+        run: |
+          . $env:SMOKE_LIB
+          $out = Join-Path $env:SMOKE_DIR 'logs'
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          # Electron userData 는 %APPDATA%\<제품 이름>(main.ts 의 app.setAppLogsPath() → <userData>\logs), 제거기는 패키지 이름 폴더도 지운다.
+          $roots = [ordered]@{
+            'userdata-product' = Join-Path $env:APPDATA $env:EXPECTED_PRODUCT
+            'userdata-package' = Join-Path $env:APPDATA 'morancode-desktop'
+            'updater-cache' = Join-Path $env:LOCALAPPDATA $env:UPDATER_CACHE_NAME
+            'moran-home' = $env:MORAN_HOME
+          }
+          $notes = [System.Collections.Generic.List[string]]::new()
+          foreach ($name in $roots.Keys) {
+            $root = $roots[$name]
+            if (-not (Test-Path -LiteralPath $root)) { $notes.Add("$name 없음: $root"); continue }
+            $notes.Add("$name 있음: $root")
+            Get-ChildItem -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue |
+              Select-Object FullName, Length, LastWriteTime | Format-Table -AutoSize | Out-String -Width 400 |
+              Set-Content -LiteralPath (Join-Path $out "$name-tree.txt") -Encoding utf8
+            foreach ($sub in @('logs', 'Crashpad', 'installer-logs')) {
+              $source = Join-Path $root $sub
+              if (Test-Path -LiteralPath $source) { Copy-Item -LiteralPath $source -Destination (Join-Path $out "$name-$sub") -Recurse -Force }
+            }
+            Get-ChildItem -LiteralPath $root -Recurse -Force -Filter '*.log' -ErrorAction SilentlyContinue |
+              Where-Object { $_.FullName -notmatch '\\(logs|Crashpad|installer-logs)\\' } |
+              ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $out "$name-$($_.Name)") -Force }
+          }
+          $since = [DateTime]::Parse($env:SMOKE_STARTED)
+          try {
+            Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $since; Level = 1, 2, 3 } -ErrorAction Stop |
+              Select-Object -First 100 TimeCreated, ProviderName, Id, LevelDisplayName, Message | Format-List | Out-String -Width 400 |
+              Set-Content -LiteralPath (Join-Path $out 'application-events.txt') -Encoding utf8
+          } catch {
+            "no Application warnings or errors since $since ($($_.Exception.Message))" | Set-Content -LiteralPath (Join-Path $out 'application-events.txt') -Encoding utf8
+          }
+          $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+          $notes.Add("사용자 PATH 에 runtime\cli\bin: $($userPath -like '*runtime\cli\bin*')")
+          $notes | Set-Content -LiteralPath (Join-Path $out 'locations.txt') -Encoding utf8
+          $notes | Write-Output
+
+      - name: 11. Uninstall silently and check removal
+        id: uninstall
+        if: always() && steps.verify.outcome == 'success'
+        timeout-minutes: 8
+        run: |
+          . $env:SMOKE_LIB
+          $state = Read-State 'install'
+          $installDir = if ($state) { $state.installDir } else { Join-Path $env:LOCALAPPDATA "Programs\$env:EXPECTED_PRODUCT" }
+          $entries = @(Get-UninstallEntries)
+          if ($entries.Count -eq 0) {
+            $message = if (Test-Path -LiteralPath $installDir) { "제거 항목이 없는데 설치 폴더가 남음 ``$installDir``" } else { '설치된 것이 없어 제거하지 않음' }
+            Write-Detail 'uninstall' $message
+            throw $message
+          }
+          $entry = $entries[0]
+          $key = $entry.PSChildName
+          $match = [regex]::Match("$($entry.QuietUninstallString)", '^"([^"]+)"\s*(.*)$')
+          if (-not $match.Success) {
+            Write-Detail 'uninstall' "QuietUninstallString 꼴이 다름: ``$($entry.QuietUninstallString)``"
+            throw "Unexpected QuietUninstallString: $($entry.QuietUninstallString)"
+          }
+          # 앱이 돌고 있으면 제거기가 조용히 끝나 버린다(installer.nsh customCheckAppRunning, 종료 코드 2).
+          Get-AppProcesses $installDir | Stop-Process -Force -ErrorAction SilentlyContinue
+          $watch = [Diagnostics.Stopwatch]::StartNew()
+          $arguments = if ($match.Groups[2].Value.Trim()) { $match.Groups[2].Value.Trim() } else { '/S' }
+          $process = Start-Process -FilePath $match.Groups[1].Value -ArgumentList $arguments -PassThru -WindowStyle Hidden
+          $null = $process.Handle
+          [void]$process.WaitForExit(300000)
+          $launcherExit = if ($process.HasExited) { $process.ExitCode } else { 'still running' }
+          # NSIS 제거기는 자기를 %TEMP% 로 복사해 거기서 이어 돈다. 처음 프로세스가 끝나도 지우기는 아직일 수 있어 결과를 기다린다.
+          $deadline = (Get-Date).AddSeconds(300)
+          do {
+            $done = (-not (Test-Path -LiteralPath $installDir)) -and (@(Get-UninstallEntries).Count -eq 0)
+            if ($done) { break }
+            Start-Sleep -Seconds 2
+          } while ((Get-Date) -lt $deadline)
+          $watch.Stop()
+          $seconds = [Math]::Round($watch.Elapsed.TotalSeconds, 1)
+          $dirGone = -not (Test-Path -LiteralPath $installDir)
+          $entryGone = @(Get-UninstallEntries).Count -eq 0
+          $installKeyGone = -not (Test-Path -LiteralPath "HKCU:\Software\$key")
+          $shortcutsLeft = @(Get-AppShortcuts)
+          $userDataGone = -not (Test-Path -LiteralPath (Join-Path $env:APPDATA $env:EXPECTED_PRODUCT))
+          $remaining = if ($dirGone) { '' } else { (@(Get-ChildItem -LiteralPath $installDir -Recurse -Force -ErrorAction SilentlyContinue | Select-Object -First 20 | ForEach-Object FullName) -join ', ') }
+          Save-State 'uninstall' ([ordered]@{
+            command = $entry.QuietUninstallString; launcherExitCode = $launcherExit; seconds = $seconds
+            installDirRemoved = $dirGone; uninstallEntryRemoved = $entryGone; installKeyRemoved = $installKeyGone
+            shortcutsLeft = $shortcutsLeft; userDataRemoved = $userDataGone; remaining = $remaining
+          })
+          Write-Output "launcherExit=$launcherExit seconds=$seconds dirGone=$dirGone entryGone=$entryGone installKeyGone=$installKeyGone shortcutsLeft=$($shortcutsLeft.Count) userDataGone=$userDataGone"
+          Write-Section '7-uninstall' ("### 조용한 제거`n`n| | |`n|---|---|`n| 명령 | ``$($entry.QuietUninstallString)`` |`n| 첫 프로세스 종료 코드 | $launcherExit |`n| 걸린 시간 | $seconds 초 |`n" +
+            "| 설치 폴더 지워짐 | $dirGone |`n| 제거 항목 지워짐 | $entryGone |`n| HKCU\Software\<GUID> 지워짐 | $installKeyGone |`n| 남은 바로가기 | $($shortcutsLeft.Count) |`n" +
+            "| %APPDATA%\$env:EXPECTED_PRODUCT 지워짐 | $userDataGone |`n| 남은 파일(앞 20개) | $remaining |`n")
+          $problems = [System.Collections.Generic.List[string]]::new()
+          if ($launcherExit -ne 0) { $problems.Add("제거기 종료 코드 $launcherExit") }
+          if (-not $dirGone) { $problems.Add('설치 폴더가 남음') }
+          if (-not $entryGone) { $problems.Add('제거 항목이 남음') }
+          if ($shortcutsLeft.Count -gt 0) { $problems.Add("바로가기 $($shortcutsLeft.Count)개가 남음") }
+          if ($problems.Count -gt 0) {
+            Write-Detail 'uninstall' ($problems -join '; ')
+            throw "Silent uninstall failed: $($problems -join '; ')"
+          }
+          Write-Detail 'uninstall' "$seconds 초, 폴더·제거 항목·바로가기 지워짐(사용자 데이터 지워짐: $userDataGone)"
+
+      - name: 12. Write step summary table
+        if: always()
+        env:
+          OUTCOME_DOWNLOAD: ${{ steps.download.outcome }}
+          OUTCOME_VERIFY: ${{ steps.verify.outcome }}
+          OUTCOME_INSTALL: ${{ steps.install.outcome }}
+          OUTCOME_METADATA: ${{ steps.metadata.outcome }}
+          OUTCOME_CLI: ${{ steps.cli.outcome }}
+          OUTCOME_LAUNCH: ${{ steps.launch.outcome }}
+          OUTCOME_WINDOW: ${{ steps.window.outcome }}
+          OUTCOME_UNINSTALL: ${{ steps.uninstall.outcome }}
+        run: |
+          $smoke = if ($env:SMOKE_DIR) { $env:SMOKE_DIR } else { Join-Path $env:RUNNER_TEMP 'moran-smoke' }
+          New-Item -ItemType Directory -Force -Path $smoke | Out-Null
+          $checks = @(
+            @('download', '1. artifact 받기', $env:OUTCOME_DOWNLOAD),
+            @('verify', '2. SHA-256 대조', $env:OUTCOME_VERIFY),
+            @('install', '3. 조용한 설치(/S)', $env:OUTCOME_INSTALL),
+            @('metadata', '4. 이름·버전·발행자·바로가기', $env:OUTCOME_METADATA),
+            @('cli', '5. morancode.cmd --version', $env:OUTCOME_CLI),
+            @('launch', '6. 앱 60초 생존', $env:OUTCOME_LAUNCH),
+            @('window', '7. 창·스크린샷', $env:OUTCOME_WINDOW),
+            @('uninstall', '8. 조용한 제거', $env:OUTCOME_UNINSTALL)
+          )
+          $labels = @{ success = '✅ 통과'; failure = '❌ 실패'; skipped = '⏭️ 건너뜀'; cancelled = '⏹️ 취소' }
+          $summary = [System.Text.StringBuilder]::new()
+          [void]$summary.AppendLine("## MoRan Desktop Windows 설치 검사 $env:APP_VERSION (원본 실행 $env:SOURCE_RUN_ID)")
+          [void]$summary.AppendLine()
+          [void]$summary.AppendLine('| 검사 | 결과 | 내용 |')
+          [void]$summary.AppendLine('|---|---|---|')
+          foreach ($check in $checks) {
+            $key, $name, $outcome = $check
+            $detailFile = Join-Path $smoke "details/$key.txt"
+            $detail = '로그 참고'
+            if (Test-Path -LiteralPath $detailFile) {
+              $detail = "$(Get-Content -LiteralPath $detailFile -Raw)".Trim()
+            } elseif ($key -eq 'download' -and $outcome -eq 'success') {
+              $detail = "실행 $env:SOURCE_RUN_ID 의 moran-windows-x64-unsigned-*"
+            } elseif ($outcome -eq 'skipped') {
+              $detail = '앞 검사가 실패해 돌지 않음'
+            }
+            $detail = $detail -replace '\r?\n', ' ' -replace '\|', '\|'
+            $label = if ($labels.ContainsKey("$outcome")) { $labels["$outcome"] } else { "$outcome" }
+            [void]$summary.AppendLine("| $name | $label | $detail |")
+            Write-Output ("{0,-34} {1,-9} {2}" -f $name, $outcome, $detail)
+          }
+          [void]$summary.AppendLine()
+          [void]$summary.AppendLine("증거(로그·스크린샷·앱 로그): artifact ``moran-windows-install-smoke-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT``. SmartScreen·Smart App Control·사람 눈으로 본 화면은 이 검사가 보지 않는다.")
+          [void]$summary.AppendLine()
+          $sections = Join-Path $smoke 'sections'
+          if (Test-Path -LiteralPath $sections) {
+            Get-ChildItem -LiteralPath $sections -Filter '*.md' | Sort-Object Name | ForEach-Object {
+              [void]$summary.AppendLine((Get-Content -LiteralPath $_.FullName -Raw))
+            }
+          }
+          $text = $summary.ToString()
+          Set-Content -LiteralPath (Join-Path $smoke 'summary.md') -Value $text -Encoding utf8
+          Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value $text -Encoding utf8
+
+      - name: 13. Upload smoke evidence (logs, screenshots, app logs)
+        if: always()
+        uses: actions/upload-artifact@v7.0.1
+        with:
+          name: moran-windows-install-smoke-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/moran-smoke
+          if-no-files-found: warn
+          retention-days: 14
