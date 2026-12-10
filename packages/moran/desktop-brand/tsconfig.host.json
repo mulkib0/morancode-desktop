@@ -10,6 +10,7 @@
     "src/doc-skill.ts",
     "src/index.ts",
     "src/prompt-identity.ts",
+    "src/response-language.ts",
     "src/client/logo-paths.ts",
     "src/client/mark-drawing.ts"
   ],
