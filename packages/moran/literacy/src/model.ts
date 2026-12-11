@@ -18,8 +18,13 @@ export interface LiteracyAccount {
   readonly name: string | null
   /** moran.school 아이디. 없으면 `null`. */
   readonly username: string | null
-  /** 학교 이름. 없으면 `null`. */
+  /** 학교 이름. 없으면 `null`. 연수 코드 계정이면 연수 이름이다. */
   readonly organization: string | null
+  /**
+   * 연수 코드로 받은 자격(`credentials.json`의 `kind: 'training'`)일 때만 `true`. 서버가 그 토큰의 리터러시 API를 거절하므로
+   * 화면은 수업 기능 대신 한 줄 안내를 그린다.
+   */
+  readonly training?: true
 }
 
 /** 수업의 검증 상태: 쓸 수 있음 / 경고가 남음(배포 전에 고칠 것) / 오류로 쓸 수 없음. */

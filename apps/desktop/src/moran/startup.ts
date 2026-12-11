@@ -2,7 +2,8 @@
  * Host보다 앞서는 MoRan 로그인 단계. `main.ts`의 부트스트랩이 `main()` 전에 부른다.
  * 1. `credentials.json`만 보고(네트워크 없음) 앱을 열 수 있는 계정인지 판정한다. 계정이 없고 로그인 없이 시작하기 표시
  *    (`local-start.ts`)가 있으면 로컬 모드로 연다.
- * 2. 둘 다 아니면 환영 창에서 기기 로그인을 받거나 'API 키로 시작'(로그인 없이 시작하기)을 받는다. 창을 닫으면 앱을 끝낸다.
+ * 2. 둘 다 아니면 환영 창에서 기기 로그인, '연수 코드로 시작', 'API 키로 시작'(로그인 없이 시작하기) 가운데 하나를 받는다. 창을 닫으면 앱을 끝낸다.
+ *    저장된 연수 코드 자격의 기간이 끝나 환영 창으로 왔으면 창이 그 사실을 한 번 알린다.
  * 3. `process.env.DSH_HOME`을 계정 모드는 `<MORAN_HOME>/accounts/<key>/desktop`, 로컬 모드는 `<MORAN_HOME>/local/desktop`으로 정한다.
  *    `main()`의 `resolveDesktopPaths()`와 Host가 이 값을 그대로 쓴다. 로컬 모드에서는 `MORAN_DESKTOP_LOCAL=1`도 둔다.
  * 로그인 뒤(또는 로그인 없이 시작하기를 고른 뒤) 환영 창은 진행 상태로 남아 있다가 작업 창이 처음 보일 때 닫힌다.
@@ -11,7 +12,7 @@
 
 import { app, BrowserWindow, clipboard, shell } from 'electron'
 import type { DesktopLocale } from '../locale.ts'
-import { WELCOME_IPC } from '../welcome-api.ts'
+import { WELCOME_IPC, type WelcomeNotice } from '../welcome-api.ts'
 import { openWelcomeWindow } from '../welcome-window.ts'
 import { decideMoranStartup, type MoranAccountInfo, type MoranActiveAccount } from './account.ts'
 import { getMoranPublicUrl, resolveMoranHome } from './config.ts'
@@ -45,8 +46,9 @@ export async function ensureMoranAccount(locale: DesktopLocale): Promise<void> {
   const credentialsPath = moranCredentialsPath(moranHome)
   const localStartPath = moranLocalStartPath(moranHome)
   const decision = decideMoranStartup(readMoranCredentials(credentialsPath), readMoranLocalStart(localStartPath))
+  const notice = decision.kind === 'sign-in' && decision.reason === 'training-expired' ? 'training-expired' : undefined
   const start = decision.kind === 'ready' ? decision.account
-    : decision.kind === 'local' ? 'local' : await startThroughWelcome(locale, credentialsPath, localStartPath)
+    : decision.kind === 'local' ? 'local' : await startThroughWelcome(locale, credentialsPath, localStartPath, notice)
   // main()의 프로필 만들기와 진단 문구가 이 이름을 쓴다.
   Object.assign(process.env, MORAN_NAME_ENVIRONMENT)
   // 옛 이름의 홈을 옮기는 일은 여기서, Host가 홈을 열기 전에 한 번 한다.
@@ -64,7 +66,7 @@ export async function ensureMoranAccount(locale: DesktopLocale): Promise<void> {
 }
 
 async function startThroughWelcome(
-  locale: DesktopLocale, credentialsPath: string, localStartPath: string,
+  locale: DesktopLocale, credentialsPath: string, localStartPath: string, notice: WelcomeNotice | undefined,
 ): Promise<MoranActiveAccount | 'local'> {
   // 창이 열리기 전에 만든 상태도 열린 뒤의 창으로 보낸다.
   const target: { window?: BrowserWindow } = {}
@@ -80,11 +82,17 @@ async function startThroughWelcome(
     },
   })
   let entered = false
+  let pendingNotice = notice
   let chooseLocal: () => void = () => {}
   const localChosen = new Promise<'local'>((resolve) => { chooseLocal = () => { resolve('local') } })
   const welcome = await openWelcomeWindow(locale, {
     analyticsEnabled: () => Promise.resolve(false),
-    takeNotice: () => Promise.resolve(undefined),
+    // 알림은 한 번만 준다(창을 다시 그려도 다시 뜨지 않게).
+    takeNotice: () => {
+      const taken = pendingNotice
+      pendingNotice = undefined
+      return Promise.resolve(taken)
+    },
     startSignIn: () => controller.start(),
     cancelSignIn: id => controller.cancel(id),
     copySignInLink: id => controller.copyLink(id),
@@ -96,6 +104,8 @@ async function startThroughWelcome(
       chooseLocal()
       return Promise.resolve()
     },
+    // '연수 코드로 시작': 저장까지 끝나면 controller.signedIn이 풀려 계정 모드로 넘어간다.
+    redeemTrainingCode: code => controller.redeemTraining(code),
   })
   target.window = welcome
   const focus = (): void => {

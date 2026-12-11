@@ -5,6 +5,8 @@
  * 로그인 정보 삭제 실패 문구와 그 영어, 로그인 주소 라벨 영어는 Gemini 4 Neon Medium에게 받았다(work/p1-shell/copy-neon-shell.md).
  * 로그인 없이 시작하기(`local*`)와 로컬 모드의 로그인 확인(`signIn*`)도 Neon Medium에게 받았다(work/p6-restore-shell/copy-neon-1.md).
  * 학생 로그인을 연 뒤의 `teacherOnly`·`denied*`(제목·배지·본문)도 Neon Medium에게 받았다(ai-literacy/work/A0-account/copy-neon-1.md).
+ * 연수 코드 문구(`training*`, `back`, 셸 `trainingExpired*`)는 Neon 사용 한도가 차서(2026-12-11) 직접 쓰고 humanize-ui-copy 검사를 거쳤다
+ * (지시문: `.review/training-code/copy-neon-prompt.md`).
  */
 
 import type { MoranWelcomeMessages } from '../welcome-api.ts'
@@ -41,6 +43,10 @@ export interface MoranShellMessages {
   readonly updateFailed: string
   readonly updateOpenDownload: string
   readonly updateLater: string
+  /** 연수 코드 기간이 끝나 모델 호출이 거절됐을 때의 다시 로그인 대화상자. */
+  readonly trainingExpiredTitle: string
+  readonly trainingExpiredBody: string
+  readonly trainingExpiredConfirm: string
 }
 
 /** MoRan 셸이 쓰는 문구 한 벌. */
@@ -87,6 +93,25 @@ const ko: MoranMessages = {
     localHelp: '설정의 모델 탭에서 API 키를 넣으세요.',
     localOpening: 'MoRanCode를 여는 중이에요…',
     localFailed: '시작 설정을 저장하지 못했어요. 다시 시도하세요.',
+    trainingStart: '연수 코드로 시작',
+    trainingHelp: '가입 없이 30일 동안 쓸 수 있어요.',
+    trainingTitle: '연수 코드를 넣으세요',
+    trainingBody: '연수 안내에 적힌 6자리 코드예요.',
+    trainingCodeLabel: '연수 코드',
+    trainingPlaceholder: 'ABC-123',
+    trainingSubmit: '시작',
+    trainingChecking: '확인하는 중…',
+    back: '처음으로',
+    trainingErrors: {
+      invalid_code: '없는 코드예요. 다시 확인하세요.',
+      code_closed: '코드 입력이 마감됐어요. 연수 담당자에게 물어보세요.',
+      code_full: '정원이 다 찼어요. 연수 담당자에게 물어보세요.',
+      rate_limited: '시도가 너무 많아요. 잠시 후 다시 시도하세요.',
+      network: 'MoRan 서버에 연결하지 못했어요. 인터넷 연결을 확인하세요.',
+      server: '시작하지 못했어요. 잠시 후 다시 시도하세요.',
+      storage: '로그인 정보를 저장하지 못했어요. 다시 시도하세요.',
+    },
+    trainingExpired: '연수 코드 기간이 끝났어요. 새 코드를 넣거나 로그인하세요.',
   },
   shell: {
     signOutTitle: '로그아웃할까요?',
@@ -119,6 +144,9 @@ const ko: MoranMessages = {
     updateFailed: '업데이트를 확인하지 못했어요. 인터넷 연결을 확인한 뒤 다시 시도하세요.',
     updateOpenDownload: '다운로드 페이지 열기',
     updateLater: '나중에',
+    trainingExpiredTitle: '연수 코드 기간이 끝났어요',
+    trainingExpiredBody: '앱을 다시 시작하면 첫 화면에서 새 코드를 넣거나 로그인할 수 있어요. 작업 기록은 지워지지 않아요.',
+    trainingExpiredConfirm: '다시 시작',
   },
 }
 
@@ -158,6 +186,25 @@ const en: MoranMessages = {
     localHelp: 'Add your API key in the Models tab of Settings.',
     localOpening: 'Opening MoRanCode…',
     localFailed: "Couldn't save the startup setting. Try again.",
+    trainingStart: 'Start with a training code',
+    trainingHelp: 'Use it for 30 days, no account needed.',
+    trainingTitle: 'Enter your training code',
+    trainingBody: "It's the 6-character code in your training guide.",
+    trainingCodeLabel: 'Training code',
+    trainingPlaceholder: 'ABC-123',
+    trainingSubmit: 'Start',
+    trainingChecking: 'Checking…',
+    back: 'Back',
+    trainingErrors: {
+      invalid_code: "That code doesn't exist. Check it and try again.",
+      code_closed: 'This code is closed. Ask your training coordinator.',
+      code_full: 'This code is full. Ask your training coordinator.',
+      rate_limited: 'Too many attempts. Try again in a moment.',
+      network: "Couldn't reach the MoRan server. Check your internet connection.",
+      server: "Couldn't start. Try again in a moment.",
+      storage: "Couldn't save the sign-in info. Try again.",
+    },
+    trainingExpired: 'Your training code has expired. Enter a new code or sign in.',
   },
   shell: {
     signOutTitle: 'Sign out?',
@@ -190,6 +237,9 @@ const en: MoranMessages = {
     updateFailed: 'Could not check for updates. Check your connection and try again.',
     updateOpenDownload: 'Open download page',
     updateLater: 'Later',
+    trainingExpiredTitle: 'Your training code has expired',
+    trainingExpiredBody: "Restart the app to enter a new code or sign in. Your work history won't be deleted.",
+    trainingExpiredConfirm: 'Restart',
   },
 }
 

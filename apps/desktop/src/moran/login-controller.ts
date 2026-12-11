@@ -1,12 +1,13 @@
 /**
  * 환영 창 한 개가 쓰는 MoRan 기기 로그인 상태 기계.
  * 순서: 코드 요청 → 브라우저 열기 → 승인 폴링 → 세션 조회 → (교사·학생이 아니면 새 토큰을 끊고 거절) → 이전 토큰 끊기 → `credentials.json` 쓰기.
- * 렌더러에는 `WelcomeLoginView`만 보낸다. 토큰과 `device_code`는 이 모듈 밖으로 나가지 않는다.
+ * 연수 코드로 시작(`redeemTraining`)은 코드 교환 → 이전 토큰 끊기 → `credentials.json` 쓰기이고, 같은 `signedIn`으로 계정 모드에 들어간다.
+ * 렌더러에는 `WelcomeLoginView`와 `WelcomeTrainingResult`만 보낸다. 토큰과 `device_code`는 이 모듈 밖으로 나가지 않는다.
  */
 
 import { randomUUID } from 'node:crypto'
 import type { SignInAttemptId } from '@deepseek-ai/dsh-deepseek-account/types'
-import type { MoranLoginErrorCode, WelcomeLoginAttempt, WelcomeLoginView } from '../welcome-api.ts'
+import type { MoranLoginErrorCode, WelcomeLoginAttempt, WelcomeLoginView, WelcomeTrainingResult } from '../welcome-api.ts'
 import { decideMoranStartup, type MoranActiveAccount } from './account.ts'
 import { readMoranCredentials, writeMoranCredentials } from './credentials.ts'
 import {
@@ -18,6 +19,8 @@ import {
   type MoranDeviceFlowErrorCode,
   type PollDeviceTokenOptions,
 } from './device-flow.ts'
+import { normalizeTrainingCode } from './training-code.ts'
+import { MoranTrainingError, redeemTrainingCode, type MoranTrainingGrant } from './training-redeem.ts'
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>
 
@@ -68,6 +71,8 @@ function errorCodeOf(error: unknown): MoranLoginErrorCode {
 /** 한 번에 한 시도만 진행한다. 새로 시작하면 앞 시도를 취소한다. */
 export class MoranLoginController {
   private attempt: ActiveAttempt | undefined
+  /** 진행 중인 연수 코드 교환. 두 번 눌러도 한 번만 낸다. */
+  private redeeming: { readonly result: Promise<WelcomeTrainingResult>; readonly abort: AbortController } | undefined
   private readonly options: MoranLoginControllerOptions
   private readonly signedInResolvers = Promise.withResolvers<MoranActiveAccount>()
   /** 허용된 역할(`MORAN_ALLOWED_ROLES`)의 로그인이 `credentials.json`에 저장되면 풀린다. */
@@ -124,6 +129,69 @@ export class MoranLoginController {
   /** 창이 닫힐 때 진행 중인 시도를 멈춘다. */
   dispose(): void {
     this.attempt?.abort.abort()
+    this.redeeming?.abort.abort()
+  }
+
+  /**
+   * 연수 코드로 시작한다. 진행 중인 기기 로그인 시도는 멈춘다(두 로그인이 `credentials.json`을 두고 겨루지 않게).
+   * 꼴이 맞지 않는 코드는 서버에 내지 않고 `invalid_code`다. 진행 중이면 그 교환의 결과를 같이 받는다.
+   * @param input - 사용자가 넣은 글.
+   * @returns 저장까지 끝났으면 `ok`(그 뒤 `signedIn`이 풀린다), 아니면 화면 문구를 고를 실패 코드.
+   */
+  redeemTraining(input: string): Promise<WelcomeTrainingResult> {
+    if (this.redeeming !== undefined) return this.redeeming.result
+    const code = normalizeTrainingCode(input)
+    if (code === undefined) return Promise.resolve({ ok: false, error: 'invalid_code' })
+    this.attempt?.abort.abort()
+    const abort = new AbortController()
+    const result = this.runRedeem(code, abort.signal).finally(() => { this.redeeming = undefined })
+    this.redeeming = { result, abort }
+    return result
+  }
+
+  private async runRedeem(code: string, signal: AbortSignal): Promise<WelcomeTrainingResult> {
+    const { publicUrl, fetchImpl } = this.options
+    const fetchOption = fetchImpl === undefined ? {} : { fetchImpl }
+    let grant: MoranTrainingGrant
+    try {
+      grant = await redeemTrainingCode({
+        publicUrl, code, signal, ...fetchOption,
+        ...(this.options.clientName === undefined ? {} : { clientName: this.options.clientName }),
+      })
+    } catch (error) {
+      console.error('moran login: training code failed', describeError(error))
+      return { ok: false, error: error instanceof MoranTrainingError ? error.code : 'server' }
+    }
+    const fields = {
+      token: grant.token, publicUrl,
+      username: grant.username,
+      role: grant.role,
+      ...(grant.name === null ? {} : { name: grant.name }),
+      // 연수 이름은 /session의 organization과 같은 값이다. 계정 표시가 이름 자리에 쓴다.
+      ...(grant.label === null ? {} : { organization: grant.label }),
+      kind: 'training' as const,
+      expiresAt: grant.expiresAt,
+    }
+    const account = decideMoranStartup({ version: 1, ...fields, savedAt: '' }, false, (this.options.now ?? Date.now)())
+    if (account.kind !== 'ready' || signal.aborted) {
+      // 서버 시계로 이미 끝난 자격이거나 창이 닫혔다. 받은 토큰은 남기지 않는다.
+      await revokeMoranToken({ publicUrl, token: grant.token, ...fetchOption })
+      return { ok: false, error: 'server' }
+    }
+    const previous = readMoranCredentials(this.options.credentialsPath)
+    if (previous !== undefined && previous.token !== grant.token) {
+      // 기기 로그인과 같이 덮이는 이전 토큰을 서버에서도 끊는다. 실패해도 시작은 막지 않는다.
+      await revokeMoranToken({ publicUrl: previous.publicUrl, token: previous.token, ...fetchOption })
+    }
+    try {
+      writeMoranCredentials(fields, this.options.credentialsPath)
+    } catch (error) {
+      console.error('moran login: could not save credentials', describeError(error))
+      await revokeMoranToken({ publicUrl, token: grant.token, ...fetchOption })
+      return { ok: false, error: 'storage' }
+    }
+    this.signedInResolvers.resolve(account.account)
+    return { ok: true }
   }
 
   private update(attempt: ActiveAttempt, next: Partial<Omit<WelcomeLoginAttempt, 'id'>>): void {

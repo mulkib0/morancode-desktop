@@ -45,8 +45,14 @@ const DEFAULT_DESCRIPTIONS: Readonly<Record<string, string>> = {
   superdeep: '가장 깊이 분석해요. 까다로운 문제 해결과 긴 연구에 알맞아요.',
 }
 
-/** 처음 저장하는 기본 모델. 목록에 없으면 목록 가운데 것을 쓴다. */
+/** 처음 저장하는 기본 모델. 목록에 없으면 {@link FALLBACK_DEFAULT_ALIAS}, 그것도 없으면 목록 첫 것을 쓴다. */
 export const PREFERRED_DEFAULT_ALIAS = 'basic'
+
+/**
+ * `basic`이 없을 때의 기본 모델. 연수 코드 계정은 `ultrafast`·`deep` 둘만 받는데, 비싼 `deep`이 아니라 가벼운 쪽을 고른다
+ * (moran `docs/morancode-training-code-2026-12-11.md` '앱').
+ */
+export const FALLBACK_DEFAULT_ALIAS = 'ultrafast'
 
 /** 어댑터가 서버의 `purpose` 별칭으로 바꿔 주는 가상 모델 id. 레이어가 보조 기능 행에 쓴다. */
 export const VIRTUAL_ALIASES = ['aux', 'vision'] as const
@@ -184,8 +190,10 @@ export const FIXTURE_ALIASES: readonly MoranAlias[] = PICKER_ALIASES
 /**
  * 처음 저장할 기본 별칭.
  * @param listed - 보이는 별칭(정렬됨, 비어 있지 않음).
- * @returns `basic`, 없으면 가운데 것.
+ * @returns `basic`, 없으면 `ultrafast`, 없으면 첫 것(가장 가벼운 모델). 목록이 비었으면 undefined.
  */
 export function defaultAlias(listed: readonly MoranAlias[]): MoranAlias | undefined {
-  return listed.find(alias => alias.alias === PREFERRED_DEFAULT_ALIAS) ?? listed[Math.floor((listed.length - 1) / 2)]
+  return listed.find(alias => alias.alias === PREFERRED_DEFAULT_ALIAS)
+    ?? listed.find(alias => alias.alias === FALLBACK_DEFAULT_ALIAS)
+    ?? listed[0]
 }

@@ -38,6 +38,7 @@ describe('환영 창: 로그인 없이 시작하기', () => {
   ] as const)('%s: 로그인 단추 아래에 보조 단추와 도움말이 있다', (language, label, help) => {
     const view = mount(language, () => Promise.resolve())
     const buttons = [...document.querySelectorAll('#entry-actions button')].map(button => button.id)
+    // 연수 코드로 시작은 API 목에 redeemTrainingCode가 없으면 그리지 않는다(moran-welcome-training.client.spec.tsx).
     expect(buttons).toEqual(['sign-in', 'start-local'])
     expect(document.getElementById('start-local')?.textContent).toBe(label)
     expect(document.getElementById('start-local')?.className).toContain('mr-secondary')

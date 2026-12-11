@@ -3,7 +3,7 @@
  *
  * 지금은 `<MORAN_HOME>/credentials.json`을 `@morancode/desktop-models`의 `readMoranCredentials`와 같은 규칙
  * (`version: 1`, 비지 않은 `token`)으로 읽고, 그 파일에 Desktop이 함께 적는 `role` · `name` · `username` ·
- * `organization`을 꺼낸다. desktop-models에 Host 계정 서비스가 생기면 `readLiteracyAccount`의 몸만 그 서비스 호출로 바꾼다.
+ * `organization`과 연수 코드 표시(`kind: 'training'`)를 꺼낸다. desktop-models에 Host 계정 서비스가 생기면 `readLiteracyAccount`의 몸만 그 서비스 호출로 바꾼다.
  * 토큰은 읽기만 하고 돌려주지 않는다.
  * @module @morancode/literacy/account
  */
@@ -38,7 +38,10 @@ async function readCredentialFacts(path: string): Promise<Omit<LiteracyAccount, 
   const record = parsed as Record<string, unknown>
   if (record.version !== 1 || typeof record.token !== 'string' || record.token.trim() === '') return SIGNED_OUT
   const role = record.role === 'teacher' || record.role === 'student' ? record.role : null
-  return { role, name: textOf(record.name), username: textOf(record.username), organization: textOf(record.organization) }
+  return {
+    role, name: textOf(record.name), username: textOf(record.username), organization: textOf(record.organization),
+    ...(record.kind === 'training' ? { training: true } : {}),
+  }
 }
 
 function textOf(value: unknown): string | null {

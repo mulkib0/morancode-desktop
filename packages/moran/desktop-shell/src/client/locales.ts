@@ -5,7 +5,8 @@
  * its title and body omit the period and the cause because the gateway also returns 402 for other reasons, and came
  * from Neon Medium in every locale (work/p5-polish/copy-neon-1.md, user decision 2026-12-01). The More menu and account
  * settings keys came from Neon Medium in every locale (work/p6-restore-rail/copy-neon-1.md). `account.classroom` only joins
- * the affiliation and the classroom name with the same separator as `account.affiliation`.
+ * the affiliation and the classroom name with the same separator as `account.affiliation`. The training-code keys
+ * (`account.training*`, 2026-12-11) were written directly because the Neon quota was spent; ko was checked with humanize-ui-copy.
  */
 
 /** English baseline; every other locale mirrors its keys. */
@@ -35,6 +36,8 @@ export const en = {
   'account.signedOut.title': "You're not signed in",
   'account.signedOut.description': 'You started with an API key. Sign in with a moran.school account to use MoRan models.',
   'account.signIn.moran': 'Sign in with a moran.school account',
+  'account.training': 'Training code',
+  'account.training.left': 'Training code · {days} days left',
   'connection.connected': 'Connected',
   'connection.connecting': 'Reconnecting',
   'connection.disconnected': 'Disconnected',
@@ -81,6 +84,8 @@ export const zh: Record<MoranShellKey, string> = {
   'account.signedOut.title': '尚未登录',
   'account.signedOut.description': '当前通过 API 密钥启动。登录 moran.school 账号即可使用 MoRan 模型。',
   'account.signIn.moran': '使用 moran.school 账号登录',
+  'account.training': '培训码',
+  'account.training.left': '培训码 · 剩余 {days} 天',
   'connection.connected': '已连接',
   'connection.connecting': '正在重新连接',
   'connection.disconnected': '连接已断开',
@@ -124,6 +129,8 @@ export const ko: Record<MoranShellKey, string> = {
   'account.signedOut.title': '로그인하지 않았어요',
   'account.signedOut.description': 'API 키로 시작했어요. MoRan 모델을 쓰려면 moran.school 계정으로 로그인하세요.',
   'account.signIn.moran': 'moran.school 계정으로 로그인',
+  'account.training': '연수 코드',
+  'account.training.left': '연수 코드 · {days}일 남음',
   'connection.connected': '연결됨',
   'connection.connecting': '다시 연결 중',
   'connection.disconnected': '연결 끊김',
@@ -167,6 +174,8 @@ export const ja: Record<MoranShellKey, string> = {
   'account.signedOut.title': 'サインインしていません',
   'account.signedOut.description': 'API キーで開始しました。MoRan モデルを使うには、moran.school アカウントでサインインしてください。',
   'account.signIn.moran': 'moran.school アカウントでサインイン',
+  'account.training': '研修コード',
+  'account.training.left': '研修コード · 残り {days} 日',
   'connection.connected': '接続済み',
   'connection.connecting': '再接続中',
   'connection.disconnected': '切断',
@@ -210,6 +219,8 @@ export const es: Record<MoranShellKey, string> = {
   'account.signedOut.title': 'No has iniciado sesión',
   'account.signedOut.description': 'Empezaste con una clave de API. Inicia sesión con una cuenta de moran.school para usar los modelos de MoRan.',
   'account.signIn.moran': 'Iniciar sesión con una cuenta de moran.school',
+  'account.training': 'Código de formación',
+  'account.training.left': 'Código de formación · quedan {days} días',
   'connection.connected': 'Conectado',
   'connection.connecting': 'Reconectando',
   'connection.disconnected': 'Desconectado',
@@ -253,6 +264,8 @@ export const fr: Record<MoranShellKey, string> = {
   'account.signedOut.title': "Vous n'êtes pas connecté",
   'account.signedOut.description': 'Vous avez démarré avec une clé API. Connectez-vous avec un compte moran.school pour utiliser les modèles MoRan.',
   'account.signIn.moran': 'Se connecter avec un compte moran.school',
+  'account.training': 'Code de formation',
+  'account.training.left': 'Code de formation · {days} jours restants',
   'connection.connected': 'Connecté',
   'connection.connecting': 'Reconnexion',
   'connection.disconnected': 'Déconnecté',
@@ -296,6 +309,8 @@ export const de: Record<MoranShellKey, string> = {
   'account.signedOut.title': 'Nicht angemeldet',
   'account.signedOut.description': 'Sie haben mit einem API-Schlüssel gestartet. Melden Sie sich mit einem moran.school-Konto an, um MoRan-Modelle zu nutzen.',
   'account.signIn.moran': 'Mit moran.school-Konto anmelden',
+  'account.training': 'Schulungscode',
+  'account.training.left': 'Schulungscode · noch {days} Tage',
   'connection.connected': 'Verbunden',
   'connection.connecting': 'Wiederverbinden',
   'connection.disconnected': 'Getrennt',
@@ -339,6 +354,8 @@ export const ru: Record<MoranShellKey, string> = {
   'account.signedOut.title': 'Вы не вошли в аккаунт',
   'account.signedOut.description': 'Вы начали работу с API-ключом. Войдите в аккаунт moran.school, чтобы использовать модели MoRan.',
   'account.signIn.moran': 'Войти с аккаунтом moran.school',
+  'account.training': 'Код обучения',
+  'account.training.left': 'Код обучения · осталось дней: {days}',
   'connection.connected': 'Подключено',
   'connection.connecting': 'Переподключение',
   'connection.disconnected': 'Отключено',
@@ -382,6 +399,8 @@ export const pt: Record<MoranShellKey, string> = {
   'account.signedOut.title': 'Você não está conectado',
   'account.signedOut.description': 'Você iniciou com uma chave de API. Entre com uma conta moran.school para usar os modelos MoRan.',
   'account.signIn.moran': 'Entrar com uma conta moran.school',
+  'account.training': 'Código de formação',
+  'account.training.left': 'Código de formação · faltam {days} dias',
   'connection.connected': 'Conectado',
   'connection.connecting': 'Reconectando',
   'connection.disconnected': 'Desconectado',

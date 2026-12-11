@@ -47,6 +47,30 @@ describe('chat error classification', () => {
     expect((await run(ctx, { model: 'basic' })).finish).toMatchObject({ kind: 'error', failure: { status, ...failure } })
   })
 
+  it.each([
+    // 서버 글이 있으면 그대로(QUOTA 고정 문구·예산 카드로 덮이지 않게 HTTP_402), 없으면 앱 글.
+    [{ error: { code: 'training_limit', type: 'invalid_request_error', message: '심화 모델 한도($20)를 다 썼어요. 빠름 모델은 계속 쓸 수 있어요.' } },
+      '심화 모델 한도($20)를 다 썼어요. 빠름 모델은 계속 쓸 수 있어요.'],
+    [{ error: { code: 'training_limit' } }, '이 모델의 연수 코드 한도를 다 썼어요. 다른 모델은 계속 쓸 수 있어요.'],
+  ])('maps a training-code limit 402 to HTTP_402 with the server text: %j', async (body, message) => {
+    const gateway = mockGateway()
+    gateway.chat = () => new Response(JSON.stringify(body), { status: 402 })
+    const ctx = await mount({ MORAN_HOME: await moranHome() })
+    expect((await run(ctx, { model: 'deep' })).finish).toEqual({ kind: 'error', failure: { code: 'HTTP_402', status: 402, message } })
+  })
+
+  it.each([
+    [{ error: { code: 'training_expired', message: '연수 코드로 쓸 수 있는 기간(14일)이 끝났어요.' } }, '연수 코드로 쓸 수 있는 기간(14일)이 끝났어요.'],
+    [{ error: { code: 'training_expired' } }, '연수 코드로 쓸 수 있는 기간(30일)이 끝났어요.'],
+  ])('maps an expired training code to the re-sign-in code with the period message: %j', async (body, message) => {
+    const gateway = mockGateway()
+    gateway.chat = () => new Response(JSON.stringify(body), { status: 401 })
+    const ctx = await mount({ MORAN_HOME: await moranHome() })
+    expect((await run(ctx, { model: 'deep' })).finish).toEqual({
+      kind: 'error', failure: { code: 'ACCOUNT_TOKEN_INVALID', status: 401, message },
+    })
+  })
+
   it('reads credentials on every call, so a CLI re-login is used without a restart', async () => {
     const gateway = mockGateway()
     const home = await moranHome()

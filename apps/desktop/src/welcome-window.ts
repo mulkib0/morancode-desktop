@@ -51,6 +51,9 @@ export function welcomeWindowOptions(platform: NodeJS.Platform, locale: DesktopL
 
 let disposeActiveHandlers: (() => void) | undefined
 
+/** 연수 코드 입력으로 받는 가장 긴 글(`ABC-123`에 공백을 넉넉히 둔 값). */
+const MAX_TRAINING_INPUT = 64
+
 /**
  * Open the process's sole welcome window with desktop-owned operations.
  * Replaces IPC ownership immediately; the caller closes the previous native window.
@@ -68,7 +71,7 @@ export async function openWelcomeWindow(locale: DesktopLocale, operations: Welco
     active = false
     for (const channel of [
       WELCOME_IPC.analyticsEnabled, WELCOME_IPC.analytics, WELCOME_IPC.takeNotice, WELCOME_IPC.saveApiKey,
-      WELCOME_IPC.skip, WELCOME_IPC.start, WELCOME_IPC.cancel, WELCOME_IPC.copyLink,
+      WELCOME_IPC.skip, WELCOME_IPC.start, WELCOME_IPC.cancel, WELCOME_IPC.copyLink, WELCOME_IPC.redeemTraining,
     ]) {
       ipcMain.removeHandler(channel)
     }
@@ -114,6 +117,13 @@ export async function openWelcomeWindow(locale: DesktopLocale, operations: Welco
     assertSender(event)
     if (typeof id !== 'string') throw new Error('desktop welcome: invalid attempt')
     return operations.copySignInLink(id as SignInAttemptId)
+  })
+  // MoRan: 연수 코드로 시작. 긴 글은 코드가 아니므로 main으로 넘기지 않고 `invalid_code`로 답한다.
+  ipcMain.handle(WELCOME_IPC.redeemTraining, async (event, code: unknown) => {
+    assertSender(event)
+    if (operations.redeemTrainingCode === undefined) throw new Error('desktop welcome: training codes are unavailable')
+    if (typeof code !== 'string' || code.length > MAX_TRAINING_INPUT) return { ok: false, error: 'invalid_code' }
+    return operations.redeemTrainingCode(code)
   })
   window.once('closed', disposeHandlers)
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))

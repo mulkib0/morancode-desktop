@@ -632,3 +632,51 @@ body[data-ds-dark-theme] {
   background: var(--mr-warn-bg);
   color: var(--mr-warn);
 }
+
+/* MoRan: 연수 코드 입력 화면. 칸은 기기 코드 상자(.mr-code)와 같은 면·글자 크기 계열이다. */
+.mr-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 4px 0 0;
+}
+
+.mr-code-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 56px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--mr-side);
+  box-shadow: inset 0 0 0 1px var(--mr-line2);
+  color: var(--mr-fg);
+  font: inherit;
+  font-size: 24px;
+  line-height: 32px;
+  letter-spacing: .12em;
+  font-variant-numeric: tabular-nums;
+  text-transform: uppercase;
+}
+
+.mr-code-input::placeholder {
+  color: var(--mr-fg3);
+}
+
+.mr-code-input:focus-visible {
+  outline: 2px solid var(--mr-accent);
+  outline-offset: 2px;
+}
+
+/* 실패 뒤에도 칸에 초점이 남으므로 테두리를 2px 강조색으로 두어 초점 고리만 있을 때와 가른다. */
+.mr-code-input[aria-invalid='true'] {
+  box-shadow: inset 0 0 0 2px var(--mr-accent);
+}
+
+.mr-error {
+  margin: 0;
+  color: var(--mr-accent);
+  font-size: 13px;
+  line-height: 20px;
+  text-wrap: pretty;
+}
