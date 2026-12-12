@@ -144,6 +144,32 @@ describe('다시 로그인', () => {
     await expect(runMoranSignOut(options, 'reauthenticate')).resolves.toBe('restarting')
     expect(restart).toHaveBeenCalledOnce()
   })
+  const trainingAccount = (expiresAt: string | null) => ({
+    name: null, role: 'teacher' as const, username: 'teacher1', organization: '12월 WOW 직무연수', classroom: null, training: { expiresAt },
+  })
+
+  it('연수 코드 기간이 지난 실행은 기간이 끝났다는 문구로 묻고, 확인하면 로그인 정보를 지우고 재시작한다', async () => {
+    const { path, fetchMock, show, restart, options } = setup('teacher1')
+    const expired = { ...options, account: () => trainingAccount('2026-12-01T00:00:00.000Z'), now: () => Date.parse('2026-12-11T00:00:00.000Z') }
+    await expect(runMoranSignOut(expired, 'reauthenticate')).resolves.toBe('restarting')
+    const shell = moranMessages('ko').shell
+    expect(show).toHaveBeenCalledWith(expect.objectContaining({
+      type: 'warning', message: shell.trainingExpiredTitle, detail: shell.trainingExpiredBody, buttons: [shell.trainingExpiredConfirm, '취소'],
+    }))
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(existsSync(path)).toBe(false)
+    expect(restart).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    ['기간이 남은', '2027-01-10T00:00:00.000Z'],
+    ['끝나는 때를 모르는', null],
+  ])('%s 연수 코드 실행(해지된 코드 등)은 보통 다시 로그인 문구다', async (_label, expiresAt) => {
+    const { show, options } = setup('teacher1', 1)
+    const running = { ...options, account: () => trainingAccount(expiresAt), now: () => Date.parse('2026-12-11T00:00:00.000Z') }
+    await expect(runMoranSignOut(running, 'reauthenticate')).resolves.toBe('cancelled')
+    expect(show).toHaveBeenCalledWith(expect.objectContaining({ message: '다시 로그인해야 해요', buttons: ['다시 로그인', '취소'] }))
+  })
 })
 
 describe('로그아웃', () => {

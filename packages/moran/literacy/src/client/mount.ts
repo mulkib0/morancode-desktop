@@ -11,7 +11,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import type { TypertRemoteContribution } from '@deepseek-ai/dsh-typert-protocol'
 import type {} from '@morancode/literacy/remote'
-import { createHubSource, hubRole } from './hub-source.ts'
+import { createHubSource, hubRole, hubTraining } from './hub-source.ts'
 import { LiteracyPage, type LiteracyHubActions, type LiteracyPageInjected } from './LiteracyPage.tsx'
 import { de, en, es, fr, ja, ko, NS, pt, ru, zh, type LiteracyKey } from './locales.ts'
 import { LiteracyPanelIcon, type LiteracyPanelIconInjected } from './PanelIcon.tsx'
@@ -78,9 +78,12 @@ function registerUi(ctx: Context): void {
     account: () => ctx.remote.literacy.account(),
     listLessons: () => ctx.remote.literacy.listLessons(),
   })
-  // 반 배포 · 받기(U4-deploy-receive): 허브를 읽은 뒤 계정 역할로 반 데이터를 읽는다.
+  // 반 배포 · 받기(U4-deploy-receive): 허브를 읽은 뒤 계정 역할로 반 데이터를 읽는다. 연수 코드 계정은 서버가 거절하므로 읽지 않는다.
   const refresh = (): void => {
-    void source.refresh().then(() => classes.source.refresh(hubRole(source.snapshot.getSnapshot())))
+    void source.refresh().then(() => {
+      const hub = source.snapshot.getSnapshot()
+      return hubTraining(hub) ? undefined : classes.source.refresh(hubRole(hub))
+    })
   }
   const classes = mountDeploy(ctx, { refresh })
   // 수업 만들기 창 · 오른쪽 판 수업 편집 · 대화 머리 칩(U1-studio).

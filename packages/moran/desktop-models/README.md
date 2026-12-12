@@ -11,7 +11,7 @@ MoRanCode Desktop의 모델 프로바이더(행 `moran-models`, Host 쪽), 계�
 - 로그인 없이 연 실행(`MORAN_DESKTOP_LOCAL=1`, Desktop 셸이 정한다)에서는 레이어가 `moran-models` 행을 끄고 `session-title-llm`의 `provider`·`model`을 비운다. 그 실행의 모델은 설정의 모델 탭에서 더한 제공자뿐이다.
 - 레이어의 `workspace-controller` 행은 환경 변수 `MORAN_DOCUMENTS_DIR`가 있으면 그것을 문서 폴더로 쓴다(격리 실행용). 없으면 OS 문서 폴더이고, 기본 작업 폴더는 `<문서>/MoRanCode/default-workspace`다.
 - 호출: `POST /api/cli/chat/completions`(`stream: true`, `stream_options.include_usage`, `session_id`). 글·추론(`reasoning_content`/`reasoning`)·도구 호출 조각·사용량·끝난 까닭을 DSH 청크로 바꾼다.
-- 첫 목록을 받으면 저장된 기본 모델이 `moran`이 아닐 때 `basic`(없으면 가운데 것)으로 한 번 저장하고 `llm/models-updated`를 다시 보낸다.
+- 첫 목록을 받으면 저장된 기본 모델이 `moran`이 아닐 때 `basic`(없으면 `ultrafast`, 없으면 첫 것)으로 한 번 저장하고 `llm/models-updated`를 다시 보낸다. 연수 코드 계정은 `ultrafast`·`deep` 둘만 받으므로 가벼운 `ultrafast`가 기본이다.
 
 ## 자격 증명
 
@@ -32,8 +32,10 @@ MoRanCode Desktop의 모델 프로바이더(행 `moran-models`, Host 쪽), 계�
 | 응답 | 코드 | 글 |
 |---|---|---|
 | 자격 증명 없음, 401 | `ACCOUNT_TOKEN_INVALID` | 다시 로그인 안내. 데스크톱 앱에서는 `desktop-shell`(`src/client/reauth.ts`)이 이 코드로 끝난 새 턴을 보고 셸의 다시 로그인 대화상자를 띄운다(확인하면 로그인 정보를 지우고 환영 창으로 다시 시작) |
+| 401 `training_expired` | `ACCOUNT_TOKEN_INVALID` | 연수 코드 기간(30일)이 끝났다는 안내. 셸의 다시 로그인 대화상자는 그 실행이 연수 코드로 열렸고 기간이 지났으면 기간 끝남 문구로 뜬다 |
 | 계정 바뀜 | `ACCOUNT_TOKEN_INVALID` | 앱을 다시 시작 |
-| 402 | `QUOTA`(`status: 402`) | 서버 글 |
+| 402 `training_limit` | `HTTP_402`(`status: 402`) | 서버 글(연수 코드 30일 기간의 모델별 한도). `QUOTA`로 내면 채팅 UI가 고정 문구로 덮고 예산 카드를 띄우므로 다른 코드로 낸다. 기본 재시도 대상이 아니다 |
+| 그 밖의 402 | `QUOTA`(`status: 402`) | 서버 글 |
 | 403 `classroom_inactive` | `HTTP_403` | 선생님께 물어보기 |
 | `unknown_alias`·`alias_forbidden` | `MODEL_UNSUPPORTED` | 서버 글 |
 | 컨텍스트 초과 글 | `CONTEXT_WINDOW_EXCEEDED` | 서버 글 |

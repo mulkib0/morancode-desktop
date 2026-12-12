@@ -58,6 +58,15 @@ export function createHubSource(remote: HubRemote): HubSource {
 }
 
 /**
+ * 연수 코드 계정인지. 서버가 그 토큰의 리터러시 API를 거절하므로 반 데이터 · 검토 · 제출을 읽지 않고 화면은 한 줄 안내만 그린다.
+ * @param snapshot - 허브 스냅숏.
+ * @returns 읽은 계정이 연수 코드 계정이면 true.
+ */
+export function hubTraining(snapshot: HubSnapshot): boolean {
+  return snapshot.kind === 'ready' && snapshot.account.training === true
+}
+
+/**
  * 스냅숏의 계정 역할. 반 데이터(반 배포 · 받은 수업)를 고를 때 쓴다.
  * @param snapshot - 허브 스냅숏.
  * @returns 역할. 읽기 전 · 실패 · 로그인 없는 실행이면 `null`.

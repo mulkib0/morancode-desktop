@@ -33,7 +33,7 @@ AI 리터러시 공식 호스트 플러그인이다. 수업 파일 묶음을 읽
 ## 하는 일
 
 - 레일: `sidebar.panellist` 줄(id `literacy`, 순서 20, 이름 'AI 리터러시', 학사모 아이콘)과 같은 key의 `main` 화면을 등록한다. 화면을 열 때마다 계정과 수업 목록을 다시 읽는다.
-- 화면: 계정 역할이 `student`면 학생 허브(오늘 할 수업 · 내 수업 · 내 AI 리터러시 · 선생님 피드백), 그 밖(`teacher`, 로그인 없이 연 실행)은 선생님 허브(지금 열린 수업 · 내 수업 플러그인 · 검토할 것 · 내 수업이 다루는 영역)다. 반 서비스가 없어 열린 수업 · 검토 수 · 오늘 할 수업 · 성장 점수 · 피드백은 빈 상태로 그린다. 만들기 · 나눈 수업 · 수업 추가 단추는 동작이 붙기 전까지 잠겨 있다.
+- 화면: 계정 역할이 `student`면 학생 허브(오늘 할 수업 · 내 수업 · 내 AI 리터러시 · 선생님 피드백), 그 밖(`teacher`, 로그인 없이 연 실행)은 선생님 허브(지금 열린 수업 · 내 수업 플러그인 · 검토할 것 · 내 수업이 다루는 영역)다. 반 서비스가 없어 열린 수업 · 검토 수 · 오늘 할 수업 · 성장 점수 · 피드백은 빈 상태로 그린다. 만들기 · 나눈 수업 · 수업 추가 단추는 동작이 붙기 전까지 잠겨 있다. 연수 코드로 연 실행(`credentials.json`의 `kind: 'training'`, 계정의 `training: true`)은 서버가 그 토큰의 리터러시 API를 거절하므로 머리 줄 아래에 '연수 코드로는 수업 기능을 쓸 수 없어요' 한 줄만 그리고, 반 데이터 · 검토 데이터를 서버에 묻지 않는다.
 - 레이어: `@morancode/desktop-models`의 `moran.patch.yml`이 `insert:`로 이 행을 올린다. 패키지는 `@deepseek-ai/dsh`(`apps/cli`)의 `dependencies`에 있다.
 
 ## Remote `literacy`
@@ -69,7 +69,7 @@ AI 리터러시 공식 호스트 플러그인이다. 수업 파일 묶음을 읽
 
 `<문서>`는 `MORAN_DOCUMENTS_DIR`(Desktop 격리 실행)이 있으면 그것, 없으면 `<홈>/Documents`다. 설정한 경로가 절대 경로가 아니면 행을 올릴 때 실패한다.
 
-계정 역할은 `src/account.ts` 한 곳에서 `credentials.json`(`version: 1`, 비지 않은 `token`)의 `role` · `name` · `username` · `organization`을 읽는다. 토큰은 돌려주지 않는다.
+계정 역할은 `src/account.ts` 한 곳에서 `credentials.json`(`version: 1`, 비지 않은 `token`)의 `role` · `name` · `username` · `organization`과 연수 코드 표시 `kind`를 읽는다. 토큰은 돌려주지 않는다.
 
 두 수업 루트는 서비스가 올라올 때 한 번 심볼릭 링크를 푼 실제 경로로 바꾼다(`canonicalLessonRoots`, 아직 없는 폴더는 가장 가까운 있는 조상을 푼다). 작업 공간 레지스트리가 대화 작업 폴더를 실제 경로로 기록하므로(macOS `/var` → `/private/var`), Client가 대화 작업 폴더를 `listLessons`의 `root`와 견줘 수업을 찾으려면 두 값이 같은 꼴이어야 한다.
 

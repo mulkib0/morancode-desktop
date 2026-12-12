@@ -12,7 +12,7 @@ import { RemoteError, TestRemote, usePinnedBrowserLanguages } from '@deepseek-ai
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { LessonId, LessonListing, LessonSummary, LiteracyAccount } from '../src/types.ts'
 import { domainCounts, GrowthMap, growthLevel, TeacherDomainMap } from '../src/client/DomainMap.tsx'
-import { createHubSource, type HubRemote, type HubSnapshot } from '../src/client/hub-source.ts'
+import { createHubSource, hubTraining, type HubRemote, type HubSnapshot } from '../src/client/hub-source.ts'
 import { apply, inject, PANEL_ID } from '../src/client/index.ts'
 import { LiteracyPage, type LiteracyHubActions, type LiteracyPageProps } from '../src/client/LiteracyPage.tsx'
 import { en, ko } from '../src/client/locales.ts'
@@ -92,6 +92,17 @@ describe('LiteracyPage', () => {
     expect(createLesson).toHaveBeenLastCalledWith()
     fireEvent.click(screen.getByRole('button', { name: '나눈 수업' }))
     expect(openShared).toHaveBeenCalledOnce()
+  })
+
+  it('blocks a training-code account with one line and no hub or actions', () => {
+    page({ kind: 'ready', account: { ...TEACHER, training: true }, listing: listing('teacher', [lesson('a')]) }, { createLesson: vi.fn(), openShared: vi.fn() })
+    expect(screen.getByRole('heading', { name: 'AI 리터러시' })).toBeTruthy()
+    expect(screen.getByText('연수 코드로는 수업 기능을 쓸 수 없어요.')).toBeTruthy()
+    expect(screen.queryAllByRole('button')).toHaveLength(0)
+    expect(screen.queryByText('내 수업 플러그인')).toBeNull()
+    expect(hubTraining({ kind: 'ready', account: { ...TEACHER, training: true }, listing: listing('teacher', []) })).toBe(true)
+    expect(hubTraining({ kind: 'ready', account: TEACHER, listing: listing('teacher', []) })).toBe(false)
+    expect(hubTraining({ kind: 'loading' })).toBe(false)
   })
 
   it('shows the empty teacher state with a locked template button', () => {
@@ -278,6 +289,40 @@ describe('client plugin', () => {
     expect(b.slots.entries('main')).toHaveLength(0)
     expect(b.slots.entries('sidebar.panellist')).toHaveLength(0)
     expect(b.remote.unmount).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    ['a teacher', TEACHER, true],
+    ['a training-code account', { ...TEACHER, training: true as const }, false],
+  ])('reads class data after the hub for %s only when the server serves it', async (_label, value, reads) => {
+    const ctx = new Context()
+    onTestFinished(async () => { await ctx.fiber.dispose() })
+    await ctx.plugin(SlotRegistry).await()
+    ctx.provide('locale', new LocaleRuntime(ctx))
+    const teacherClasses = vi.fn(() => Promise.resolve({ ok: true as const, value: { lessons: [], classrooms: [], schedule: { periods: [], timeZone: 'Asia/Seoul' } } }))
+    new MountingRemote(ctx, {
+      literacy: {
+        account: () => Promise.resolve({ ok: true as const, value }),
+        listLessons: () => Promise.resolve({ ok: true as const, value: listing('teacher', []) }),
+      },
+      literacyDeploy: { teacherClasses },
+      literacyClassroom: {},
+    })
+    ctx.provide('uiWorkspace', { openSession: vi.fn() })
+    ctx.provide('layout', { panelInfo: createSnapshotStore<PanelInfo>({ activePanelId: PANEL_ID }), selectPanel: vi.fn() })
+    const slots = ctx.get('slots') as SlotRegistry
+    slots.register({
+      name: 'root',
+      children: {
+        'main': { kind: 'keyed', scope: 'root' }, 'sidebar.panellist': { kind: 'list', scope: 'root' }, 'shell.overlay': { kind: 'list', scope: 'root' },
+      },
+    } as never, () => null)
+    await ctx.plugin({ inject: [...inject], apply }).await()
+    type Injected = { hooks: { hub: { getSnapshot(): HubSnapshot } } }
+    const injected = slots.entries('main')[0]?.inject?.() as Injected
+    await vi.waitFor(() => { expect(injected.hooks.hub.getSnapshot().kind).toBe('ready') })
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(teacherClasses.mock.calls.length > 0).toBe(reads)
   })
 
   it('reads at once when the panel is already open, and unmounts the Remote when the UI fails to register', async () => {

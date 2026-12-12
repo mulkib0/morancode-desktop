@@ -14,7 +14,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import type { HostObservable } from '@deepseek-ai/dsh-client-ui-slots'
 import type {} from '@morancode/literacy/remote'
 import type { DeploymentId, DomainId, LessonId, ShareId } from '@morancode/literacy/types'
-import type { HubSnapshot } from '../hub-source.ts'
+import { hubTraining, type HubSnapshot } from '../hub-source.ts'
 import { NS as HUB_NS } from '../locales.ts'
 import { createChangesTab } from '../studio-changes/ChangesPane.tsx'
 import { createChangesSources } from '../studio-changes/source.ts'
@@ -103,10 +103,10 @@ export function mountReview(ctx: Context, options: ReviewOptions): ReviewContrib
   const shareDialog = createShareDialogControl()
   let ready: { readonly openReview: () => void; readonly openShared: () => void } | undefined
 
-  // 허브를 다시 읽을 때마다(선생님이면) 검토 데이터도 다시 읽는다.
+  // 허브를 다시 읽을 때마다(선생님이면) 검토 데이터도 다시 읽는다. 연수 코드 계정은 서버가 거절하므로 읽지 않는다.
   const follow = (): void => {
     const now = hub.getSnapshot()
-    if (now.kind === 'ready' && now.account.role !== 'student') void source.refresh(source.inbox.getSnapshot().kind === 'ready')
+    if (now.kind === 'ready' && now.account.role !== 'student' && !hubTraining(now)) void source.refresh(source.inbox.getSnapshot().kind === 'ready')
   }
   ctx.effect(() => hub.subscribe(follow), 'moran-literacy: review follows hub')
 

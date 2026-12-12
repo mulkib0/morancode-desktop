@@ -1,7 +1,7 @@
 /** The Desktop account bridge adapter: one read into a sign-in state, the restart actions, and the avatar initial. */
 import { describe, expect, it, vi } from 'vitest'
 import {
-  accountDisplayName, accountInitial, loadAccount, runAccountAction, type MoranAccountActions, type MoranDesktopApi,
+  accountDisplayName, accountInitial, loadAccount, runAccountAction, trainingDaysLeft, type MoranAccountActions, type MoranDesktopApi,
 } from '../src/client/account.ts'
 
 function api(account: MoranDesktopApi['account']): MoranDesktopApi {
@@ -68,6 +68,29 @@ describe('accountDisplayName', () => {
   it('prefers the trimmed name and falls back to the user id', () => {
     expect(accountDisplayName({ name: ' 모란 선생님 ', role: 'teacher', username: 'moran', organization: null, classroom: null })).toBe('모란 선생님')
     expect(accountDisplayName({ name: null, role: 'teacher', username: ' kim ', organization: null, classroom: null })).toBe('kim')
+  })
+  it('names a training-code run by the training, falling back to the user id', () => {
+    const training = { expiresAt: null }
+    expect(accountDisplayName({ name: null, role: 'teacher', username: 'training-0a1b', organization: ' 12월 WOW 직무연수 ', classroom: null, training }))
+      .toBe('12월 WOW 직무연수')
+    expect(accountDisplayName({ name: null, role: 'teacher', username: 'training-0a1b', organization: null, classroom: null, training })).toBe('training-0a1b')
+    expect(accountInitial({ name: null, role: 'teacher', username: 'training-0a1b', organization: '12월 연수', classroom: null, training })).toBe('1')
+  })
+})
+
+describe('trainingDaysLeft', () => {
+  const now = Date.parse('2026-12-11T03:00:00.000Z')
+  it.each([
+    ['2027-01-10T03:00:00.000Z', 30],
+    ['2026-12-12T03:00:00.000Z', 1],
+    ['2026-12-12T03:00:00.001Z', 2],
+    ['2026-12-11T03:00:01.000Z', 1],
+  ])('counts %s as %i days, rounding a partial day up', (expiresAt, days) => {
+    expect(trainingDaysLeft({ expiresAt }, now)).toBe(days)
+  })
+
+  it.each([null, '2026-12-11T03:00:00.000Z', '2026-12-01T00:00:00.000Z', 'later'])('has no count for %s', (expiresAt) => {
+    expect(trainingDaysLeft({ expiresAt }, now)).toBeNull()
   })
 })
 

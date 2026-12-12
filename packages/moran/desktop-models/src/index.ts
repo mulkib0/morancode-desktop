@@ -65,7 +65,7 @@ export function apply(ctx: Context): void {
 }
 
 /**
- * 저장된 기본 모델이 `moran`이 아니면 `basic`(없으면 가운데 것)으로 한 번 저장한다. 이미 `moran`이면(사용자가 고른 뒤) 두고 간다.
+ * 저장된 기본 모델이 `moran`이 아니면 `basic`(없으면 `ultrafast`, 없으면 첫 것)으로 한 번 저장한다. 이미 `moran`이면(사용자가 고른 뒤) 두고 간다.
  * @param ctx - 플러그인 컨텍스트.
  * @param listed - 보이는 모델 id(정렬됨).
  */

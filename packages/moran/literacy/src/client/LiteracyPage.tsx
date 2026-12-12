@@ -1,5 +1,6 @@
 /**
  * `main` 화면 `literacy`: 머리 줄과, 계정 역할에 따라 선생님 허브 또는 학생 허브. 역할을 모르면(로그인 없이 연 실행) 선생님 허브다.
+ * 연수 코드 계정은 서버가 리터러시 API를 거절하므로 허브 대신 한 줄 안내만 그린다(`hubTraining`).
  */
 
 import type { ReactNode } from 'react'
@@ -10,7 +11,7 @@ import type { ClassHub } from './deploy/class-source.ts'
 import type { ClassText } from './deploy/text.ts'
 import { feedbackEntries, growthOf } from './growth/model.ts'
 import type { GrowthSnapshot } from './growth/source.ts'
-import type { HubSnapshot } from './hub-source.ts'
+import { hubTraining, type HubSnapshot } from './hub-source.ts'
 import type { ReviewT } from './review/model.ts'
 import type { ReviewInboxSnapshot } from './review/source.ts'
 import type { TodayActions } from './receive/TodayCards.tsx'
@@ -63,11 +64,12 @@ export function LiteracyPage(props: LiteracyPageProps): ReactNode {
   const classText = props.classText()
   const now = Date.now()
   const student = hub.kind === 'ready' && hub.account.role === 'student'
+  const training = hubTraining(hub)
   return (
     <div className={css.page}>
       <header className={css.head}>
         <h3>{t('panel')}</h3>
-        {hub.kind !== 'ready' ? null : student ? (
+        {hub.kind !== 'ready' || training ? null : student ? (
           <Button variant="outline" icon={<LiteracyIcon name="plus" size={14} />} disabled={actions.addLesson === undefined} onClick={actions.addLesson}>
             {t('hub.add')}
           </Button>
@@ -94,7 +96,8 @@ export function LiteracyPage(props: LiteracyPageProps): ReactNode {
           <Button variant="outline" size="sm" onClick={props.onRetry}>{t('hub.retry')}</Button>
         </p>
       ) : null}
-      {hub.kind !== 'ready' ? null : student
+      {training ? <p className={css.notice}>{t('hub.training')}</p> : null}
+      {hub.kind !== 'ready' || training ? null : student
         ? <StudentHub data={{ lessons: hub.listing.lessons, ...growthData(submissions), inbox: classes.kind === 'student' ? classes.inbox : null }} actions={actions} classText={classText} t={t} />
         : (
           <TeacherHub

@@ -4,7 +4,9 @@ import type { SignInAttemptId } from '@deepseek-ai/dsh-deepseek-account/types'
 
 import { contextBridge, ipcRenderer } from 'electron'
 import { resolveDesktopLocale } from './locale.ts'
-import { WELCOME_IPC, type WelcomeApi, type WelcomeLoginView, type WelcomeNotice, type WelcomeSaveResult } from './welcome-api.ts'
+import {
+  WELCOME_IPC, type WelcomeApi, type WelcomeLoginView, type WelcomeNotice, type WelcomeSaveResult, type WelcomeTrainingResult,
+} from './welcome-api.ts'
 import { moranMessages } from './moran/messages.ts'
 
 const prefix = '--dsh-welcome-locale='
@@ -29,5 +31,7 @@ const api: WelcomeApi = {
   },
   saveApiKey: (value: string) => ipcRenderer.invoke(WELCOME_IPC.saveApiKey, value) as Promise<WelcomeSaveResult>,
   skip: () => ipcRenderer.invoke(WELCOME_IPC.skip) as Promise<void>,
+  // MoRan: 연수 코드로 시작.
+  redeemTrainingCode: (code: string) => ipcRenderer.invoke(WELCOME_IPC.redeemTraining, code) as Promise<WelcomeTrainingResult>,
 }
 contextBridge.exposeInMainWorld('dshWelcome', api)

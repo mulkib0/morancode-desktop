@@ -18,7 +18,17 @@ export interface MoranAccountInfo {
   readonly organization: string | null
   /** Name of the student's classroom; null for teachers, students without one, and sign-ins saved by the moran CLI. */
   readonly classroom: string | null
+  /** Present only in a run opened with a training code; `organization` then holds the training's name. */
+  readonly training?: MoranTrainingInfo
 }
+
+/** The training-code grant of a run opened with one. */
+export interface MoranTrainingInfo {
+  /** When the grant ends (ISO 8601); null when the sign-in file did not record it. */
+  readonly expiresAt: string | null
+}
+
+const DAY_MS = 86_400_000
 
 /** What the shell knows about this run's sign-in. */
 export type MoranAccountState =
@@ -94,12 +104,26 @@ export function runAccountAction(actions: MoranAccountActions, action: MoranAcco
 }
 
 /**
- * The name the account controls show: the display name, falling back to the user id.
+ * The name the account controls show: the display name, falling back to the user id. A training-code run shows the
+ * training's name instead, because its generated user id (`training-<hex>`) means nothing to the teacher.
  * @param account - account to name.
- * @returns the trimmed display name, or the trimmed user id when the name is absent or blank.
+ * @returns the trimmed training name for a training-code run, else the trimmed display name, else the trimmed user id.
  */
 export function accountDisplayName(account: MoranAccountInfo): string {
+  if (account.training !== undefined) return account.organization?.trim() || account.name?.trim() || account.username.trim()
   return account.name?.trim() || account.username.trim()
+}
+
+/**
+ * Whole days left on a training-code grant, rounded up so the last partial day still counts as one.
+ * @param training - the run's training-code grant.
+ * @param now - current time in milliseconds.
+ * @returns days left (at least 1), or null when the end is unknown or already past.
+ */
+export function trainingDaysLeft(training: MoranTrainingInfo, now: number = Date.now()): number | null {
+  if (training.expiresAt === null) return null
+  const left = Date.parse(training.expiresAt) - now
+  return Number.isFinite(left) && left > 0 ? Math.ceil(left / DAY_MS) : null
 }
 
 /**

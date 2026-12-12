@@ -2,7 +2,8 @@
  * 작업 창이 부르는 MoRan 계정 동작(`window.moran`): 계정 정보 읽기, 로그아웃, 계정 전환, 다시 로그인, 로그인, 앱 버전.
  * 로그아웃과 계정 전환은 같은 순서다: 확인 대화상자 → 서버 토큰 끊기(실패해도 진행) → `credentials.json` 삭제 → 앱 재시작.
  * `credentials.json`은 moran CLI와 같이 쓰므로 CLI도 함께 로그아웃된다.
- * 다시 로그인(모델 호출 401 뒤)은 서버가 이미 토큰을 거절했으므로 토큰 끊기를 건너뛴다. 그 사이 CLI가 다른 계정으로
+ * 다시 로그인(모델 호출 401 뒤)은 서버가 이미 토큰을 거절했으므로 토큰 끊기를 건너뛴다. 연수 코드로 연 실행이고 그 기간이 지났으면
+ * 대화상자는 기간이 끝났다는 문구다(서버의 401 `training_expired`와 같은 때). 그 사이 CLI가 다른 계정으로
  * 로그인해 `credentials.json`이 이 실행의 계정과 다르면 지우지 않고 재시작만 한다(새 계정으로 열린다).
  * 세 동작 모두 재시작 전에 로그인 없이 시작하기 표시(`local-start.ts`)도 지운다: 계정이 사라진 다음 실행이 로컬 모드가 아니라 환영 창으로 가야 한다.
  *
@@ -39,6 +40,19 @@ export interface MoranAccountActionsOptions {
   readonly credentialsPath?: () => string
   /** 테스트가 바꿔 끼우는 로그인 없이 시작하기 표시 경로. */
   readonly localStartPath?: () => string
+  /** 테스트가 바꿔 끼우는 지금 시각(밀리초). 연수 코드 기간을 견준다. */
+  readonly now?: () => number
+}
+
+/**
+ * 이 실행이 연수 코드로 열렸고 그 기간이 지났는지.
+ * @param options - 계정과 시계.
+ * @returns 기간이 지났으면 true. 연수 코드 실행이 아니거나 끝나는 때를 모르면 false.
+ */
+function trainingExpired(options: MoranAccountActionsOptions): boolean {
+  const expiresAt = options.account()?.training?.expiresAt
+  if (expiresAt === undefined || expiresAt === null) return false
+  return Date.parse(expiresAt) <= (options.now?.() ?? Date.now())
 }
 
 /** 확인 대화상자를 거쳐 재시작으로 끝나는 계정 동작. */
@@ -58,7 +72,9 @@ export async function runMoranSignOut(
   const copy = {
     'sign-out': { title: m.signOutTitle, detail: m.signOutBody, confirm: m.signOutConfirm },
     'switch': { title: m.switchTitle, detail: m.switchBody, confirm: m.switchConfirm },
-    'reauthenticate': { title: m.reauthTitle, detail: m.reauthBody, confirm: m.reauthConfirm },
+    'reauthenticate': trainingExpired(options)
+      ? { title: m.trainingExpiredTitle, detail: m.trainingExpiredBody, confirm: m.trainingExpiredConfirm }
+      : { title: m.reauthTitle, detail: m.reauthBody, confirm: m.reauthConfirm },
   }[kind]
   const { title } = copy
   const result = await options.show({

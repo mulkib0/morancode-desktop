@@ -13,6 +13,9 @@ import { redactToken } from './credentials.ts'
 export const MESSAGES = {
   signedOut: 'MoRan에 로그인해 있지 않아요. 앱에서 다시 로그인해 주세요.',
   tokenInvalid: 'MoRan 로그인이 만료됐어요. 앱에서 다시 로그인해 주세요.',
+  // 연수 코드 두 줄: 서버 글이 없을 때 쓴다. 계약은 moran `docs/morancode-training-code-2026-12-11.md`.
+  trainingExpired: '연수 코드로 쓸 수 있는 기간(30일)이 끝났어요.',
+  trainingLimit: '이 모델의 연수 코드 한도를 다 썼어요. 다른 모델은 계속 쓸 수 있어요.',
   accountChanged: '다른 MoRan 계정으로 로그인이 바뀌었어요. 앱을 다시 시작해 주세요.',
   classroomInactive: '수업이 잠시 멈춰 있어 MoRan을 쓸 수 없어요. 선생님께 물어보세요.',
   quota: '이번 달 MoRan 사용 한도를 모두 썼어요.',
@@ -68,8 +71,9 @@ export type GatewayOperation = 'session' | 'chat'
 
 /**
  * 게이트웨이 실패를 분류한다.
- * - 401 → `ACCOUNT_TOKEN_INVALID`(다시 로그인 안내. UI가 고정 문구로 바꾸지 않는 코드)
- * - 402 → `QUOTA`(`status: 402`)
+ * - 401 → `ACCOUNT_TOKEN_INVALID`(다시 로그인 안내. UI가 고정 문구로 바꾸지 않는 코드). `training_expired`면 연수 코드 기간 안내
+ * - 402 → `QUOTA`(`status: 402`). `training_limit`(연수 코드 30일 기간 한도, 모델별)은 `HTTP_402`와 서버 글: 채팅 UI가 `QUOTA`를
+ *   고정 문구로 바꾸고 예산 카드(`shell.quota-notice`)를 띄우므로, 서버 글이 그대로 보이게 다른 코드로 낸다. 기본 재시도 대상도 아니다
  * - 403 `classroom_inactive` → `HTTP_403`(재시도하지 않고 안내를 그대로 보인다)
  * - 400·403 `unknown_alias`·`alias_forbidden` → `MODEL_UNSUPPORTED`
  * - 컨텍스트 초과 글 → `CONTEXT_WINDOW_EXCEEDED`(압축이 이어받는다)
@@ -96,7 +100,11 @@ export function gatewayError(
   let message: string
   if (status === 401) {
     code = 'ACCOUNT_TOKEN_INVALID'
-    message = MESSAGES.tokenInvalid
+    // 연수 기간은 코드마다 다를 수 있어(`token_ttl_days`) 서버 글을 먼저 쓴다.
+    message = error.code === 'training_expired' ? serverMessage ?? MESSAGES.trainingExpired : MESSAGES.tokenInvalid
+  } else if (status === 402 && error.code === 'training_limit') {
+    code = 'HTTP_402'
+    message = serverMessage ?? MESSAGES.trainingLimit
   } else if (status === 402) {
     code = QUOTA_EXCEEDED_CODE
     message = serverMessage ?? MESSAGES.quota

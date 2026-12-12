@@ -54,6 +54,28 @@ describe('AccountSection', () => {
     expect(screen.getByText('학생 · 2학년 3반')).toBeTruthy()
   })
 
+  it('shows a training-code run by the training name with the days left', () => {
+    vi.useFakeTimers({ now: Date.parse('2026-12-11T03:00:00.000Z') })
+    try {
+      setup({ kind: 'account', account: {
+        name: null, role: 'teacher', username: 'training-0a1b', organization: '12월 WOW 직무연수', classroom: null,
+        training: { expiresAt: '2027-01-10T03:00:00.000Z' },
+      } })
+    } finally {
+      vi.useRealTimers()
+    }
+    expect(screen.getByText('12월 WOW 직무연수')).toBeTruthy()
+    expect(screen.getByText('연수 코드 · 30일 남음')).toBeTruthy()
+    expect(screen.queryByText(/교사/)).toBeNull()
+  })
+
+  it('shows the training-code label alone when the end is unknown', () => {
+    setup({ kind: 'account', account: {
+      name: null, role: 'teacher', username: 'training-0a1b', organization: '12월 WOW 직무연수', classroom: null, training: { expiresAt: null },
+    } })
+    expect(screen.getByText('연수 코드')).toBeTruthy()
+  })
+
   it('starts switch-account and sign-out through the shell', () => {
     const actions = setup({ kind: 'account', account: { name: '모란 선생님', role: 'teacher', username: 'moran', organization: null, classroom: null } })
     expect(screen.getByText('로그아웃해도 데이터는 지워지지 않아요. 같은 계정으로 다시 로그인할 수 있어요.')).toBeTruthy()

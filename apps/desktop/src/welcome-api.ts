@@ -16,13 +16,28 @@ export const WELCOME_IPC = {
   copyLink: 'dsh-welcome:copy-link',
   state: 'dsh-welcome:state',
   takeNotice: 'dsh-welcome:take-notice',
+  // MoRan: 연수 코드로 시작(`moran/training-code.ts`).
+  redeemTraining: 'dsh-welcome:redeem-training',
 } as const
 
 /** Credential writes return a safe outcome without exposing Host diagnostics. */
 export type WelcomeSaveResult = { readonly ok: true } | { readonly ok: false }
 
-/** One-time notification retained by the main process until Welcome receives it. */
-export type WelcomeNotice = 'session-expired'
+/**
+ * One-time notification retained by the main process until Welcome receives it.
+ * MoRan: `training-expired`는 저장된 연수 코드 자격의 기간이 끝나 환영 창으로 온 실행이다.
+ */
+export type WelcomeNotice = 'session-expired' | 'training-expired'
+
+/**
+ * MoRan 연수 코드 실패 코드. 앞 넷은 서버 계약의 `error.code`이고(`invalid_code` 400, `code_closed` 410, `code_full` 409,
+ * `rate_limited` 429), `network`는 서버에 닿지 못한 것, `server`는 그 밖의 응답, `storage`는 `credentials.json`을 쓰지 못한 것이다.
+ */
+export type MoranTrainingErrorCode =
+  | 'invalid_code' | 'code_closed' | 'code_full' | 'rate_limited' | 'network' | 'server' | 'storage'
+
+/** 연수 코드로 시작한 결과. 성공하면 main이 작업 창을 띄우고 환영 창을 닫는다. 토큰은 넣지 않는다. */
+export type WelcomeTrainingResult = { readonly ok: true } | { readonly ok: false; readonly error: MoranTrainingErrorCode }
 
 type WelcomeEventName = 'auth_page_view' | 'auth_page_click' | 'api_key_save_click'
 
@@ -53,6 +68,13 @@ export interface WelcomeOperations {
    * @returns completion after the workspace opens.
    */
   skip(): Promise<void>
+  /**
+   * MoRan: 연수 코드로 시작한다. 코드를 서버에 내고 받은 자격을 `credentials.json`에 쓴 뒤 계정 모드로 연다.
+   * 없으면(upstream 테스트의 API 목) 환영 창은 그 단추를 그리지 않는다.
+   * @param code - 사용자가 넣은 글(대소문자·하이픈·공백은 main이 지운다).
+   * @returns 성공 또는 화면 문구를 고를 실패 코드.
+   */
+  redeemTrainingCode?(code: string): Promise<WelcomeTrainingResult>
 }
 
 /** The renderer receives localized copy, login operations, and safe account snapshots. */
@@ -130,6 +152,28 @@ export interface MoranWelcomeMessages {
   readonly localOpening: string
   /** 시작 표시를 저장하지 못했을 때 토스트. */
   readonly localFailed: string
+  /** 연수 코드로 시작 단추. */
+  readonly trainingStart: string
+  /** 그 단추 아래 도움말. */
+  readonly trainingHelp: string
+  /** 코드 입력 화면 제목. */
+  readonly trainingTitle: string
+  /** 코드 입력 화면 본문. */
+  readonly trainingBody: string
+  /** 입력 칸 라벨. */
+  readonly trainingCodeLabel: string
+  /** 입력 칸이 비었을 때 보이는 코드 꼴(`ABC-123`). */
+  readonly trainingPlaceholder: string
+  /** 코드를 내는 단추. */
+  readonly trainingSubmit: string
+  /** 코드를 확인하는 동안의 단추 글. */
+  readonly trainingChecking: string
+  /** 첫 화면으로 돌아가는 단추(코드 입력 화면, 로그인 실패 화면). */
+  readonly back: string
+  /** 실패 코드별 한 줄(`MoranTrainingErrorCode`). */
+  readonly trainingErrors: Readonly<Record<MoranTrainingErrorCode, string>>
+  /** 저장된 연수 코드 자격의 기간이 끝나 환영 창으로 왔을 때 토스트. */
+  readonly trainingExpired: string
 }
 
 /** Authentication facts supplied at cold start or after a completed sign-out. */

@@ -21,8 +21,8 @@ export interface MoranClassroom {
 }
 
 /**
- * 원본과 같은 꼴에 데스크톱이 더한 선택 필드(`userId`, `classroom`). 토큰은 이 파일 밖으로 나가지 않는다(렌더러·로그·명령줄 금지).
- * `version`은 1 그대로다: CLI는 모르는 필드를 읽지 않고, CLI가 다시 로그인하며 파일을 새로 쓰면 두 필드가 빠진다.
+ * 원본과 같은 꼴에 데스크톱이 더한 선택 필드(`userId`, `classroom`, `kind`, `expiresAt`). 토큰은 이 파일 밖으로 나가지 않는다(렌더러·로그·명령줄 금지).
+ * `version`은 1 그대로다: CLI는 모르는 필드를 읽지 않고, CLI가 다시 로그인하며 파일을 새로 쓰면 이 필드들이 빠진다.
  */
 export interface MoranCredentials {
   readonly version: 1
@@ -38,6 +38,10 @@ export interface MoranCredentials {
   readonly userId?: string
   /** `/session`의 `classroom`. 반에 든 학생일 때만 있다. 데스크톱이 로그인할 때만 쓴다. */
   readonly classroom?: MoranClassroom
+  /** 연수 코드로 받은 자격이면 `training`(`training-redeem.ts`). 기기 로그인에는 없다. */
+  readonly kind?: 'training'
+  /** 연수 코드 자격이 끝나는 때(ISO 8601). `kind`가 `training`일 때만 쓴다. */
+  readonly expiresAt?: string
   readonly savedAt: string
 }
 
@@ -75,7 +79,7 @@ export function moranClassroomOf(value: unknown): MoranClassroom | undefined {
 
 /**
  * 파일이 없거나, 읽을 수 없거나, 꼴이 맞지 않으면 undefined. 원본과 같이 던지지 않는다.
- * 꼴이 맞지 않는 선택 필드 `userId`·`classroom`은 빼고 돌려준다.
+ * 꼴이 맞지 않는 선택 필드 `userId`·`classroom`·`kind`·`expiresAt`은 빼고 돌려준다. `expiresAt`은 `kind`가 `training`일 때만 남긴다.
  * @param filePath - `credentials.json` 경로.
  * @returns 저장된 로그인.
  */
@@ -88,12 +92,16 @@ export function readMoranCredentials(filePath: string = moranCredentialsPath()):
     return undefined
   }
   if (!isMoranCredentials(parsed)) return undefined
-  const { userId, classroom, ...rest } = parsed
+  const { userId, classroom, kind, expiresAt, ...rest } = parsed
   const checkedClassroom = moranClassroomOf(classroom)
+  const training = kind === 'training'
+  const expires = training && typeof expiresAt === 'string' ? Date.parse(expiresAt) : Number.NaN
   return {
     ...rest,
     ...(typeof userId === 'string' && userId !== '' ? { userId } : {}),
     ...(checkedClassroom === undefined ? {} : { classroom: checkedClassroom }),
+    ...(training ? { kind } : {}),
+    ...(Number.isFinite(expires) ? { expiresAt: new Date(expires).toISOString() } : {}),
   }
 }
 

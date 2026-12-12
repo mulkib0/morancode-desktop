@@ -2,6 +2,7 @@
  * AI 리터러시 패널 문구. ko의 시안 문구는 `.review/orchestration/ai-literacy/design/literacy-design.html` 그대로이고,
  * 시안에 없는 빈 상태 · 불러오기 · 상태 꼬리표 문구와 다른 언어는 Gemini 4 Neon Medium에게 받았다
  * (`.review/orchestration/ai-literacy/work/T0-scaffold/copy-neon-1.md`). 영역 이름은 시안 `DOM` · `DOM_EN` 그대로다(공통 규칙 결정 기록 2026-12-01 T0 검토).
+ * `hub.training`의 ko는 연수 코드 계약 문구 그대로이고, 다른 언어는 Neon 사용 한도가 차서(2026-12-11) 직접 옮겼다.
  */
 
 /** 이 패키지 사전의 네임스페이스. */
@@ -16,6 +17,7 @@ export const en = {
   'hub.loading': 'Loading lessons...',
   'hub.failed': 'Couldn\'t load lessons.',
   'hub.retry': 'Try again',
+  'hub.training': 'Training codes can\'t use lesson features.',
   'teacher.live': 'Live lessons',
   'teacher.live.empty': 'No lesson is open right now.',
   'teacher.lessons': 'My lesson plugins',
@@ -289,6 +291,7 @@ export const ko: Record<LiteracyKey, string> = {
   'hub.loading': '수업을 불러오고 있어요.',
   'hub.failed': '수업을 불러오지 못했어요.',
   'hub.retry': '다시 시도',
+  'hub.training': '연수 코드로는 수업 기능을 쓸 수 없어요.',
   'teacher.live': '지금 열린 수업',
   'teacher.live.empty': '지금 열린 수업이 없어요.',
   'teacher.lessons': '내 수업 플러그인',
@@ -559,6 +562,7 @@ export const zh: Record<LiteracyKey, string> = {
   'hub.loading': '正在加载课程…',
   'hub.failed': '无法加载课程。',
   'hub.retry': '重试',
+  'hub.training': '培训码无法使用课程功能。',
   'teacher.live': '正在进行的课程',
   'teacher.live.empty': '目前没有正在进行的课程。',
   'teacher.lessons': '我的课程插件',
@@ -829,6 +833,7 @@ export const ja: Record<LiteracyKey, string> = {
   'hub.loading': '授業を読み込んでいます…',
   'hub.failed': '授業を読み込めませんでした。',
   'hub.retry': '再試行',
+  'hub.training': '研修コードでは授業機能を使えません。',
   'teacher.live': '実施中の授業',
   'teacher.live.empty': '現在開いている授業はありません。',
   'teacher.lessons': '自分の授業プラグイン',
@@ -1099,6 +1104,7 @@ export const es: Record<LiteracyKey, string> = {
   'hub.loading': 'Cargando lecciones...',
   'hub.failed': 'No se pudieron cargar las lecciones.',
   'hub.retry': 'Reintentar',
+  'hub.training': 'Con un código de formación no se pueden usar las funciones de clase.',
   'teacher.live': 'Lecciones activas',
   'teacher.live.empty': 'No hay ninguna lección abierta ahora.',
   'teacher.lessons': 'Mis complementos de lección',
@@ -1369,6 +1375,7 @@ export const fr: Record<LiteracyKey, string> = {
   'hub.loading': 'Chargement des cours...',
   'hub.failed': 'Impossible de charger les cours.',
   'hub.retry': 'Réessayer',
+  'hub.training': 'Les fonctions de cours ne sont pas disponibles avec un code de formation.',
   'teacher.live': 'Cours en cours',
   'teacher.live.empty': 'Aucun cours n\'est ouvert pour le moment.',
   'teacher.lessons': 'Mes modules de cours',
@@ -1639,6 +1646,7 @@ export const de: Record<LiteracyKey, string> = {
   'hub.loading': 'Unterricht wird geladen...',
   'hub.failed': 'Unterricht konnte nicht geladen werden.',
   'hub.retry': 'Erneut versuchen',
+  'hub.training': 'Mit einem Schulungscode sind die Unterrichtsfunktionen nicht verfügbar.',
   'teacher.live': 'Laufender Unterricht',
   'teacher.live.empty': 'Gerade ist kein Unterricht geöffnet.',
   'teacher.lessons': 'Meine Unterrichts-Plugins',
@@ -1909,6 +1917,7 @@ export const ru: Record<LiteracyKey, string> = {
   'hub.loading': 'Загрузка уроков...',
   'hub.failed': 'Не удалось загрузить уроки.',
   'hub.retry': 'Повторить',
+  'hub.training': 'С кодом обучения функции уроков недоступны.',
   'teacher.live': 'Открытые уроки',
   'teacher.live.empty': 'Сейчас нет открытых уроков.',
   'teacher.lessons': 'Мои плагины уроков',
@@ -2179,6 +2188,7 @@ export const pt: Record<LiteracyKey, string> = {
   'hub.loading': 'Carregando aulas...',
   'hub.failed': 'Não foi possível carregar as aulas.',
   'hub.retry': 'Tentar novamente',
+  'hub.training': 'Com um código de formação não é possível usar as funções de aula.',
   'teacher.live': 'Aulas em andamento',
   'teacher.live.empty': 'Nenhuma aula aberta no momento.',
   'teacher.lessons': 'Meus plugins de aula',

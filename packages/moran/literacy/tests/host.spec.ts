@@ -61,6 +61,15 @@ describe('readLiteracyAccount', () => {
     expect(await readLiteracyAccount(path, 'teacher')).toMatchObject({ role: 'teacher', roleSource: 'override', name: '이하린' })
   })
 
+  it('marks a training-code account and only that', async () => {
+    const dir = await tempDir()
+    const training = await writeCredentials(dir, { role: 'teacher', username: 'training-0a1b', organization: '12월 WOW 직무연수', kind: 'training' })
+    expect(await readLiteracyAccount(training)).toEqual({
+      role: 'teacher', roleSource: 'account', name: null, username: 'training-0a1b', organization: '12월 WOW 직무연수', training: true,
+    })
+    expect(await readLiteracyAccount(await writeCredentials(dir, { role: 'teacher', kind: 'device' }))).not.toHaveProperty('training')
+  })
+
   it('reads a signed-out account from missing, malformed, or unknown-role files', async () => {
     const dir = await tempDir()
     const signedOut = { role: null, roleSource: 'none', name: null, username: null, organization: null }

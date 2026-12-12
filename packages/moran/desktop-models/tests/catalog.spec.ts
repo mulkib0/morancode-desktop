@@ -39,9 +39,23 @@ describe('alias rules', () => {
     expect(aliasFor(noAux, 'aux')?.alias).toBe('basic')
   })
 
-  it('picks basic as the first default, else the middle listed alias', () => {
-    expect(defaultAlias(listedAliases(parseSessionAliases({ aliases: [{ alias: 'ultrafast' }, { alias: 'basic' }, { alias: 'deep' }] }) ?? []))?.alias).toBe('basic')
-    expect(defaultAlias(listedAliases(parseSessionAliases({ aliases: [{ alias: 'ultrafast' }, { alias: 'deep' }, { alias: 'superdeep' }] }) ?? []))?.alias).toBe('deep')
+  it.each([
+    [['ultrafast', 'basic', 'deep'], 'basic'],
+    [['superdeep', 'basic'], 'basic'],
+    // 연수 코드 계정: 비싼 deep이 아니라 ultrafast.
+    [['ultrafast', 'deep'], 'ultrafast'],
+    [['deep', 'ultrafast', 'fast'], 'ultrafast'],
+    [['ultrafast', 'deep', 'superdeep'], 'ultrafast'],
+    // basic도 ultrafast도 없으면 정렬한 목록의 첫 것.
+    [['superdeep', 'deep'], 'deep'],
+    [['superdeep'], 'superdeep'],
+  ] as const)('picks basic, else ultrafast, else the first listed alias: %j → %s', (served, expected) => {
+    const listed = listedAliases(parseSessionAliases({ aliases: served.map(alias => ({ alias })) }) ?? [])
+    expect(defaultAlias(listed)?.alias).toBe(expected)
+  })
+
+  it('has no default for an empty list', () => {
+    expect(defaultAlias([])).toBeUndefined()
   })
 })
 
